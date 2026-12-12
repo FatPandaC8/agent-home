@@ -8,7 +8,7 @@ import (
 
 func scanFixture(t *testing.T, name string) *Result {
 	t.Helper()
-	r, err := Scan("../../testdata/scan/" + name)
+	r, err := Scan("../../../testdata/scan/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestWriteText(t *testing.T) {
 // The repository's own scan must ignore testdata/ fixtures and honour a
 // custom knowledge directory.
 func TestSkipsFixturesAndCustomKnowledgeDir(t *testing.T) {
-	r, err := ScanWith("../..", "docs")
+	r, err := ScanWith("../../..", "docs")
 	if err != nil {
 		t.Fatal(err)
 	}

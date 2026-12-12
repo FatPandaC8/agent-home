@@ -40,11 +40,11 @@ stage_test() {
 }
 
 stage_architecture() {
-  go run ./cmd/pok check repo .
+  go run ./pok check repo .
 }
 
 stage_knowledge() {
-  go run ./cmd/pok check knowledge --knowledge-dir docs .
+  go run ./pok check knowledge --knowledge-dir docs .
 }
 
 hint_format="gofmt -w . then ./verify format"

@@ -17,7 +17,7 @@
 
 - `embed.FS` drops file modes, so `pok adopt` restores the execute bit on `verify` explicitly.
 - `sh -c` timeouts must kill the whole process group, or a child such as `sleep` keeps the
-  output pipe open (see `internal/progress/proc_unix.go`).
+  output pipe open (see `pok/internal/progress/proc_unix.go`).
 - The verify engine exists twice (template and root). `pok check repo` keeps the two identical.
 
 ## Later session: pstack skills (2026-12-13)

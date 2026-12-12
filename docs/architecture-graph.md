@@ -2,13 +2,13 @@
 
 agent-home's modules, their layers, and which may depend on which. `pok check knowledge`
 checks this table for consistency, and `pok check repo` checks every Go import against it
-(see [imports.go](../internal/repocheck/imports.go)).
+(see [imports.go](../pok/internal/repocheck/imports.go)).
 
 ## Overview
 
 ```mermaid
 flowchart TD
-  pok[cmd/pok] --> scan & adopt & knowledge & progress & repocheck & template
+  pok[pok] --> scan & adopt & knowledge & progress & repocheck & template
   repocheck --> knowledge & markdown
   scan --> knowledge
   knowledge --> markdown & progress
@@ -34,15 +34,15 @@ flowchart TD
 
 | Module | Path | Layer | May depend on |
 | --- | --- | --- | --- |
-| cli | `internal/cli/` | foundation | none |
-| markdown | `internal/markdown/` | foundation | cli |
+| cli | `pok/internal/cli/` | foundation | none |
+| markdown | `pok/internal/markdown/` | foundation | cli |
 | template | `embed.go`, `templates/engineering/`, `skills/` | resources | none |
-| progress | `internal/progress/` | checks | cli |
-| knowledge | `internal/knowledge/` | checks | cli, markdown, progress |
-| scan | `internal/scan/` | checks | knowledge |
-| adopt | `internal/adopt/` | checks | none |
-| repocheck | `internal/repocheck/` | checks | cli, knowledge, markdown |
-| pok | `cmd/pok/` | command | cli, knowledge, progress, scan, adopt, repocheck, template |
+| progress | `pok/internal/progress/` | checks | cli |
+| knowledge | `pok/internal/knowledge/` | checks | cli, markdown, progress |
+| scan | `pok/internal/scan/` | checks | knowledge |
+| adopt | `pok/internal/adopt/` | checks | none |
+| repocheck | `pok/internal/repocheck/` | checks | cli, knowledge, markdown |
+| pok | `pok/` | command | cli, knowledge, progress, scan, adopt, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
 | policies | `policies/` | guidance | knowledge, progress, adopt, repocheck, template |
 | conventions | `skills/`, `tools/`, `docs/` | guidance | pok, template, workflows, policies |

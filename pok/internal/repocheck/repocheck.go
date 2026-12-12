@@ -13,14 +13,14 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/FatPandaC8/agent-home/internal/cli"
-	"github.com/FatPandaC8/agent-home/internal/knowledge"
-	"github.com/FatPandaC8/agent-home/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
+	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 )
 
 // Required are the paths that make agent-home what it is.
 var Required = []string{
-	"README.md", "AGENTS.md", "verify", "go.mod", "embed.go", "cmd/pok/main.go",
+	"README.md", "AGENTS.md", "verify", "go.mod", "embed.go", "pok/main.go", "pok/README.md",
 	"templates/engineering/README.md",
 	"templates/engineering/AGENTS.md",
 	"templates/engineering/verify",

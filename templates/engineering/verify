@@ -41,7 +41,7 @@ stage_architecture() {
 
 stage_knowledge() {
   if ! command -v pok >/dev/null 2>&1; then
-    skip "pok not installed: go install github.com/FatPandaC8/agent-home/cmd/pok@latest"
+    skip "pok not installed: go install github.com/FatPandaC8/agent-home/pok@latest"
     return
   fi
   pok check knowledge .

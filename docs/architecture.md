@@ -95,18 +95,19 @@ agent-home/
 ├── README.md                     # what agent-home is, quick start
 ├── verify                        # agent-home's own quality gate
 ├── go.mod                        # Go module; standard library only
-├── embed.go                      # embeds templates/engineering and skills/ into pok
-├── verify_test.go                # tests the verify engine itself
-├── cmd/
-│   └── pok/                      # CLI: flag parsing and dispatch
-├── internal/
-│   ├── cli/                      # finding format, exit codes
-│   ├── markdown/                 # minimal Markdown reader, link and Mermaid checks
-│   ├── progress/                 # tasks.json schema, proof runner
-│   ├── knowledge/                # pok check knowledge: graphs, entry point, fill markers
-│   ├── scan/                     # pok scan: language and tool detection
-│   ├── adopt/                    # pok adopt: non-destructive template install
-│   └── repocheck/                # pok check repo: agent-home self-checks
+├── embed.go                      # embeds templates/engineering and skills/ into pok (must sit above them)
+├── pok/                          # the pok CLI (see pok/README.md)
+│   ├── README.md
+│   ├── main.go                   # flag parsing and dispatch
+│   ├── verify_engine_test.go     # tests the shared verify engine
+│   └── internal/
+│       ├── cli/                  # finding format, exit codes
+│       ├── markdown/             # minimal Markdown reader, link and Mermaid checks
+│       ├── progress/             # tasks.json schema, proof runner
+│       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers
+│       ├── scan/                 # pok scan: language and tool detection
+│       ├── adopt/                # pok adopt: non-destructive template and skill install
+│       └── repocheck/            # pok check repo: agent-home self-checks
 ├── templates/
 │   └── engineering/              # the engineering template (see its README)
 │       ├── AGENTS.md

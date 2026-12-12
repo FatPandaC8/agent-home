@@ -17,7 +17,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/FatPandaC8/agent-home/internal/knowledge"
+	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 )
 
 // Language is a detected language and its file count.

@@ -1,4 +1,4 @@
-package agenthome
+package main
 
 import (
 	"os"
@@ -12,7 +12,7 @@ import (
 // stage section, and returns a function that runs it.
 func gate(t *testing.T, stages string) func(args ...string) (string, int) {
 	t.Helper()
-	b, err := os.ReadFile("templates/engineering/verify")
+	b, err := os.ReadFile("../templates/engineering/verify")
 	if err != nil {
 		t.Fatal(err)
 	}

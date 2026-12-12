@@ -14,12 +14,12 @@ import (
 	"time"
 
 	agenthome "github.com/FatPandaC8/agent-home"
-	"github.com/FatPandaC8/agent-home/internal/adopt"
-	"github.com/FatPandaC8/agent-home/internal/cli"
-	"github.com/FatPandaC8/agent-home/internal/knowledge"
-	"github.com/FatPandaC8/agent-home/internal/progress"
-	"github.com/FatPandaC8/agent-home/internal/repocheck"
-	"github.com/FatPandaC8/agent-home/internal/scan"
+	"github.com/FatPandaC8/agent-home/pok/internal/adopt"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
+	"github.com/FatPandaC8/agent-home/pok/internal/progress"
+	"github.com/FatPandaC8/agent-home/pok/internal/repocheck"
+	"github.com/FatPandaC8/agent-home/pok/internal/scan"
 )
 
 const usage = `pok: tools that make projects legible and checkable for coding agents.

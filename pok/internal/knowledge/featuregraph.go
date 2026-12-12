@@ -3,8 +3,8 @@ package knowledge
 import (
 	"strings"
 
-	"github.com/FatPandaC8/agent-home/internal/cli"
-	"github.com/FatPandaC8/agent-home/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 )
 
 // Feature graph table columns. Docs is optional.

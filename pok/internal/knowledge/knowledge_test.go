@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const validFixture = "../../testdata/knowledge/valid"
+const validFixture = "../../../testdata/knowledge/valid"
 
 // copyFixture copies the valid fixture into a temp dir so a test can break it.
 func copyFixture(t *testing.T) string {
@@ -165,7 +165,7 @@ func TestCheck(t *testing.T) {
 // TestTemplateFreshCopyFails pins the template's adoption behaviour: a fresh
 // copy fails knowledge with an actionable checklist, never silently passes.
 func TestTemplateFreshCopyFails(t *testing.T) {
-	got := Check(Options{Root: "../../templates/engineering"})
+	got := Check(Options{Root: "../../../templates/engineering"})
 	var empty, fill int
 	for _, f := range got {
 		switch {

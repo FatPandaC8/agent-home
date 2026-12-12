@@ -15,7 +15,7 @@ How to change agent-home. Every change ends with `./verify` passing; CI runs the
    template and what it deliberately leaves open.
 2. Keep it language-agnostic, or put the language in the name (`templates/go-service/`).
 3. If `pok adopt` should install it, embed it in [embed.go](../embed.go), add a `--template`
-   flag to `adopt`, and add tests for it to `internal/adopt/`.
+   flag to `adopt`, and add tests for it to `pok/internal/adopt/`.
 4. Add the template to the layout tree in [architecture.md](architecture.md#layout) and to the
    architecture graph.
 
@@ -44,12 +44,12 @@ compatibility, with its license and a `PROVENANCE.md`. `pok check repo` enforces
 Follow the contract in [tools/README.md](../tools/README.md):
 
 1. Name the workflow step it serves.
-2. Put the logic in `internal/<tool>/` and the dispatch in `cmd/pok/main.go`, including a usage line.
+2. Put the logic in `pok/internal/<tool>/` and the dispatch in `pok/main.go`, including a usage line.
 3. Add a module row to [architecture-graph.md](architecture-graph.md) with its allowed
    dependencies. `pok check repo` rejects imports the table does not allow.
 4. Add a feature row to [feature-graph.md](feature-graph.md) with its tests.
 5. Write table-driven tests against fixtures in `testdata/`, covering failing inputs, plus one
-   end-to-end case per exit code in `cmd/pok/main_test.go`.
+   end-to-end case per exit code in `pok/main_test.go`.
 6. Add a row to the command table in `tools/README.md`.
 
 ## Changing policies
@@ -67,7 +67,7 @@ Follow the contract in [tools/README.md](../tools/README.md):
 The part of `verify` below the engine marker is shared between
 [templates/engineering/verify](../templates/engineering/verify) and agent-home's own
 [verify](../verify). Change the template first, copy the section verbatim, and extend
-[verify_test.go](../verify_test.go). `pok check repo` fails if the two copies differ.
+[verify_engine_test.go](../pok/verify_engine_test.go). `pok check repo` fails if the two copies differ.
 
 ## Documentation expectations
 

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/FatPandaC8/agent-home/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 )
 
 // Resolver loads Markdown files under Root (cached) and validates internal

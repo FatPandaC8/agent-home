@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/FatPandaC8/agent-home/internal/cli"
-	"github.com/FatPandaC8/agent-home/internal/knowledge"
-	"github.com/FatPandaC8/agent-home/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
+	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 )
 
 // CheckImports is agent-home's own `architecture` enforcement: every import

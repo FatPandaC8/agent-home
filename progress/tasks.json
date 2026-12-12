@@ -7,7 +7,7 @@
         "Findings print as file:line: problem → fix",
         "Broken links, anchors and Mermaid blocks are reported"
       ],
-      "verify": "go test ./internal/cli/ ./internal/markdown/",
+      "verify": "go test ./pok/internal/cli/ ./pok/internal/markdown/",
       "status": "done"
     },
     {
@@ -17,7 +17,7 @@
         "A fresh template copy fails knowledge with an actionable checklist",
         "verify reports PASS, FAIL and SKIP and fails when nothing ran"
       ],
-      "verify": "go test ./internal/knowledge/ . && shellcheck templates/engineering/verify",
+      "verify": "go test ./pok/internal/knowledge/ . && shellcheck templates/engineering/verify",
       "status": "done"
     },
     {
@@ -27,7 +27,7 @@
         "Python, Node, Go and polyglot fixtures are detected",
         "Existing files are never overwritten; dry run writes nothing"
       ],
-      "verify": "go test ./internal/scan/ ./internal/adopt/",
+      "verify": "go test ./pok/internal/scan/ ./pok/internal/adopt/",
       "status": "done"
     },
     {
@@ -37,7 +37,7 @@
         "Each workflow has frontmatter, Steps and Done when",
         "Each policy links enforcing code or states human review"
       ],
-      "verify": "go run ./cmd/pok check repo .",
+      "verify": "go run ./pok check repo .",
       "status": "done"
     },
     {
@@ -58,7 +58,7 @@
         "pok check repo enforces license and provenance for imported skills",
         "pok adopt installs every skill directory into the project's skills/"
       ],
-      "verify": "go run ./cmd/pok check repo . && go test ./internal/adopt/ ./internal/repocheck/",
+      "verify": "go run ./pok check repo . && go test ./pok/internal/adopt/ ./pok/internal/repocheck/",
       "status": "done"
     },
     {

@@ -10,7 +10,7 @@ and project knowledge that is checked against the code.
 
 ## Requires
 
-- `pok` on `PATH`: `go install github.com/FatPandaC8/agent-home/cmd/pok@latest`.
+- `pok` on `PATH`: `go install github.com/FatPandaC8/agent-home/pok@latest`.
 - Permission to add files to the repository. `pok adopt` never overwrites existing files.
 
 ## Steps

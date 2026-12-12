@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/FatPandaC8/agent-home/internal/cli"
-	"github.com/FatPandaC8/agent-home/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 )
 
 // AgentSpecificFiles are instruction files read by one particular agent.

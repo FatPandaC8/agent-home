@@ -4,20 +4,10 @@ Executable utilities that improve how agents interact with projects. Every tool 
 subcommand of one Go binary, `pok`, so there is one thing to install and one set of
 conventions to learn.
 
-```sh
-go install github.com/FatPandaC8/agent-home/cmd/pok@latest
-```
-
 ## Commands
 
-| Command | Use case | Used by |
-| --- | --- | --- |
-| `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
-| `pok adopt [--dry-run] [dir]` | Install the engineering template and agent-home's skills into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
-| `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
-| `pok tasks [--run] [--timeout T] [dir]` | List tasks, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [verification](../workflows/verification/SKILL.md) |
-| `pok check repo [dir]` | agent-home's self-checks: structure, links, skill frontmatter, policies, verify engine, Go import boundaries | agent-home's own [`verify`](../verify) |
-| `pok version` | Print the build version | — |
+The command list, install instructions and code layout are in [pok/README.md](../pok/README.md).
+This page defines what every command must satisfy.
 
 ## When to add a tool
 
@@ -30,7 +20,7 @@ Name the workflow step it serves. A tool with no caller is not added.
 
 ## Contract
 
-Every command follows these rules. Reviewers check them, and `cmd/pok/main_test.go` covers
+Every command follows these rules. Reviewers check them, and `pok/main_test.go` covers
 each command's exit codes.
 
 ### Interface
@@ -42,7 +32,7 @@ each command's exit codes.
 ### Output
 
 - One fact per line, aligned keys, sorted deterministically.
-- Problems use the shared finding format from [output.go](../internal/cli/output.go):
+- Problems use the shared finding format from [output.go](../pok/internal/cli/output.go):
   `file:line: problem → fix`. Every finding says what to do next.
 - End with a one-line summary (`knowledge: ok`, `knowledge: 3 problems`).
 - Keep output short. Show the first relevant lines and say how to see the rest.
@@ -58,16 +48,16 @@ and never crash. Error messages name the fix ("… is not a directory: create it
 
 ### Code layout
 
-- `internal/<tool>/`: logic, with no dependency on `cmd/` and no global state.
-- `cmd/pok/main.go`: flag parsing and dispatch only, plus a line in its usage text.
+- `pok/internal/<tool>/`: logic, with no dependency on `pok/main.go` and no global state.
+- `pok/main.go`: flag parsing and dispatch only, plus a line in its usage text.
 - No dependencies outside the Go standard library unless the gain is large. Discuss it first.
 
 ### Testing
 
-- Table-driven tests in `internal/<tool>/`, against fixtures in [`testdata/`](../testdata/).
+- Table-driven tests in `pok/internal/<tool>/`, against fixtures in [`testdata/`](../testdata/).
 - Test failing inputs as well as passing ones. Each finding type needs a test that triggers it.
-- One end-to-end case per exit code in `cmd/pok/main_test.go`.
+- One end-to-end case per exit code in `pok/main_test.go`.
 
 ### Documentation
 
-A row in the table above, and the workflow step that uses it.
+A row in the command table in [pok/README.md](../pok/README.md#commands), and the workflow step that uses it.

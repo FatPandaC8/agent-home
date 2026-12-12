@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FatPandaC8/agent-home/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 )
 
 // The real repository is the primary fixture: it must pass its own checks.
 func TestRepositoryPasses(t *testing.T) {
-	if fs := Check("../.."); len(fs) != 0 {
+	if fs := Check("../../.."); len(fs) != 0 {
 		for _, f := range fs {
 			t.Error(f)
 		}

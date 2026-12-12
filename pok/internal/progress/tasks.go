@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FatPandaC8/agent-home/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 )
 
 // Status values, in the order a reader should look at them.

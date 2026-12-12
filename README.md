@@ -21,7 +21,7 @@ new session can resume from.
 ## Quick start: set up a project
 
 ```sh
-go install github.com/FatPandaC8/agent-home/cmd/pok@latest
+go install github.com/FatPandaC8/agent-home/pok@latest
 
 cd your-project
 pok scan                 # what the project already has
