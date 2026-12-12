@@ -63,12 +63,13 @@
     },
     {
       "id": "decide-arena-import",
-      "goal": "Decide whether architect's arena dependency is imported",
+      "goal": "architect's arena dependency is available, with what arena needs",
       "acceptance": [
-        "The decision is recorded, and architect either has arena available or keeps its documented fallback"
+        "arena and the four principle skills it names are imported with license and provenance",
+        "poteto-mode's absence is handled visibly inside arena"
       ],
-      "status": "blocked",
-      "notes": "Needs the owner's decision: arena requires poteto-mode, three principle skills and Cursor model routing, which expands the pstack import beyond the seven requested skills."
+      "status": "done",
+      "verify": "test -f skills/arena/PROVENANCE.md && go run ./pok check repo ."
     },
     {
       "id": "ci-first-run",

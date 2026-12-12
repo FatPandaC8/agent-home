@@ -127,6 +127,7 @@ agent-home/
 │   ├── correct/                  # SKILL.md, LICENSE, PROVENANCE.md in each
 │   ├── reflect/
 │   ├── architect/
+│   ├── arena/                    # plus the four principle-* skills arena uses
 │   ├── how/
 │   ├── why/
 │   ├── in-your-own-words/

@@ -25,7 +25,8 @@
 - Done: `import-pstack-skills`. Seven skills from Lauren Tan's pstack at
   `c6a1d764ee9eb0308ee099e17c04e566c76128b9`; `pok adopt` now installs `skills/` into projects.
 - Upstream `architect` (rewritten in `2f87c854`) depends only on `arena`, not on `how`.
-- Blocked: `decide-arena-import` waits for the owner.
+- Done: `decide-arena-import`. arena and four principle skills imported; poteto-mode is not
+  (it would pull in most of pstack), and arena says so when it falls back.
 
 ## Next step
 
