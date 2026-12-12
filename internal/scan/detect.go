@@ -35,7 +35,7 @@ var languages = map[string]string{
 
 // manifests are files that define a package or build.
 var manifests = map[string][]use{
-	"go.mod":           {{"go build", Build}, {"go test", Test}, {"gofmt", Format}, {"go vet", Lint}},
+	"go.mod":           {{"go build", Build}, {"go test", Test}, {"gofmt", Format}, {"go vet", Lint}, {"go build", Types}},
 	"pyproject.toml":   nil, // content rules below
 	"setup.py":         {{"setuptools", Build}},
 	"setup.cfg":        nil,
@@ -159,9 +159,11 @@ func isCI(rel string) bool {
 	return false
 }
 
-// skipDirs are never descended into: dependencies, build output, caches, VCS.
+// skipDirs are never descended into: dependencies, build output, caches, VCS,
+// and test fixtures (testdata/ holds sample projects, not the project itself).
 var skipDirs = map[string]bool{
-	".git": true, ".hg": true, ".svn": true, "node_modules": true, "vendor": true,
+	"testdata": true,
+	".git":     true, ".hg": true, ".svn": true, "node_modules": true, "vendor": true,
 	"target": true, "dist": true, "build": true, "out": true, ".venv": true, "venv": true,
 	"__pycache__": true, ".mypy_cache": true, ".pytest_cache": true, ".ruff_cache": true,
 	".tox": true, ".next": true, ".nuxt": true, ".turbo": true, ".gradle": true,

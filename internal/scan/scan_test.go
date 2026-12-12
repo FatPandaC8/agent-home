@@ -71,7 +71,7 @@ func TestNode(t *testing.T) {
 func TestGo(t *testing.T) {
 	r := scanFixture(t, "go-module")
 	for _, w := range []struct{ cat, name string }{
-		{Build, "go build"}, {Test, "go test"}, {Format, "gofmt"}, {Lint, "go vet"}, {Lint, "golangci-lint"}, {Build, "make"},
+		{Build, "go build"}, {Types, "go build"}, {Test, "go test"}, {Format, "gofmt"}, {Lint, "go vet"}, {Lint, "golangci-lint"}, {Build, "make"},
 	} {
 		if !hasTool(r, w.cat, w.name, "") {
 			t.Errorf("missing %s %s; tools = %v", w.cat, w.name, r.Tools)
@@ -127,5 +127,25 @@ func TestWriteText(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("output missing %q:\n%s", want, out)
 		}
+	}
+}
+
+// The repository's own scan must ignore testdata/ fixtures and honour a
+// custom knowledge directory.
+func TestSkipsFixturesAndCustomKnowledgeDir(t *testing.T) {
+	r, err := ScanWith("../..", "docs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Languages) != 1 || r.Languages[0].Name != "Go" {
+		t.Errorf("fixture languages leaked into the scan: %v", r.Languages)
+	}
+	for _, m := range r.Manifests {
+		if strings.HasPrefix(m, "testdata/") {
+			t.Errorf("fixture manifest leaked: %s", m)
+		}
+	}
+	if len(r.Knowledge.Missing) != 0 {
+		t.Errorf("knowledge missing = %v", r.Knowledge.Missing)
 	}
 }

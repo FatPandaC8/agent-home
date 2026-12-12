@@ -25,7 +25,8 @@ import (
 const usage = `pok: tools that make projects legible and checkable for coding agents.
 
 Usage:
-  pok scan [--json] [dir]      detect languages, tools, commands, CI, agent files, adoption state
+  pok scan [--json] [--knowledge-dir D] [dir]
+                               detect languages, tools, commands, CI, agent files, adoption state
   pok adopt [--dry-run] [dir]  install the engineering template; never overwrites
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
@@ -137,11 +138,12 @@ func version() string {
 func scanCmd(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pok scan", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "print JSON instead of text")
+	kd := fs.String("knowledge-dir", knowledge.DefaultKnowledgeDir, "directory holding the feature and architecture graphs")
 	dir, ok := parse(fs, args, stderr)
 	if !ok {
 		return cli.ExitUsage
 	}
-	r, err := scan.Scan(dir)
+	r, err := scan.ScanWith(dir, *kd)
 	if err != nil {
 		fmt.Fprintf(stderr, "pok scan: %v\n", err)
 		return cli.ExitUsage

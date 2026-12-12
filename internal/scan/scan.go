@@ -58,17 +58,29 @@ type Result struct {
 	Knowledge  Knowledge   `json:"knowledge"`
 }
 
-// KnowledgeFiles are the template files that mark an adopted project.
-var KnowledgeFiles = []string{
-	knowledge.EntryPoint,
-	"verify",
-	knowledge.DefaultKnowledgeDir + "/feature-graph.md",
-	knowledge.DefaultKnowledgeDir + "/architecture-graph.md",
-	knowledge.DefaultProgressDir + "/tasks.json",
+// KnowledgeFiles are the template files that mark an adopted project, with
+// the graphs looked up in knowledgeDir ("" means the template default).
+func KnowledgeFiles(knowledgeDir string) []string {
+	if knowledgeDir == "" {
+		knowledgeDir = knowledge.DefaultKnowledgeDir
+	}
+	knowledgeDir = strings.TrimSuffix(filepath.ToSlash(knowledgeDir), "/")
+	return []string{
+		knowledge.EntryPoint,
+		"verify",
+		knowledgeDir + "/feature-graph.md",
+		knowledgeDir + "/architecture-graph.md",
+		knowledge.DefaultProgressDir + "/tasks.json",
+	}
 }
 
-// Scan walks root and returns what it finds.
-func Scan(root string) (*Result, error) {
+// Scan walks root and returns what it finds, assuming the default
+// knowledge location.
+func Scan(root string) (*Result, error) { return ScanWith(root, "") }
+
+// ScanWith is Scan with the project's knowledge directory, for projects that
+// keep their graphs outside project-knowledge/.
+func ScanWith(root, knowledgeDir string) (*Result, error) {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err
@@ -133,7 +145,7 @@ func Scan(root string) (*Result, error) {
 
 	r.Commands = commands(abs)
 	r.AgentFiles = agentFiles(abs)
-	for _, k := range KnowledgeFiles {
+	for _, k := range KnowledgeFiles(knowledgeDir) {
 		if _, err := os.Stat(filepath.Join(abs, k)); err == nil {
 			r.Knowledge.Present = append(r.Knowledge.Present, k)
 		} else {
