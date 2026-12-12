@@ -4,6 +4,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -12,14 +13,19 @@ import (
 	"strings"
 	"time"
 
+	agenthome "github.com/FatPandaC8/agent-home"
+	"github.com/FatPandaC8/agent-home/internal/adopt"
 	"github.com/FatPandaC8/agent-home/internal/cli"
 	"github.com/FatPandaC8/agent-home/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/internal/progress"
+	"github.com/FatPandaC8/agent-home/internal/scan"
 )
 
 const usage = `pok: tools that make projects legible and checkable for coding agents.
 
 Usage:
+  pok scan [--json] [dir]      detect languages, tools, commands, CI, agent files, adoption state
+  pok adopt [--dry-run] [dir]  install the engineering template; never overwrites
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
@@ -48,6 +54,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		case "knowledge":
 			return checkKnowledge(args[2:], stdout, stderr)
 		}
+	case "scan":
+		return scanCmd(args[1:], stdout, stderr)
+	case "adopt":
+		return adoptCmd(args[1:], stdout, stderr)
 	case "tasks":
 		return tasks(args[1:], stdout, stderr)
 	case "version":
@@ -118,4 +128,55 @@ func version() string {
 		return "pok " + bi.Main.Version
 	}
 	return "pok (devel)"
+}
+
+func scanCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok scan", flag.ContinueOnError)
+	asJSON := fs.Bool("json", false, "print JSON instead of text")
+	dir, ok := parse(fs, args, stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	r, err := scan.Scan(dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok scan: %v\n", err)
+		return cli.ExitUsage
+	}
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(r); err != nil {
+			fmt.Fprintf(stderr, "pok scan: %v\n", err)
+			return cli.ExitUsage
+		}
+		return cli.ExitOK
+	}
+	scan.WriteText(stdout, r)
+	return cli.ExitOK
+}
+
+func adoptCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok adopt", flag.ContinueOnError)
+	dry := fs.Bool("dry-run", false, "report what would be created without writing")
+	dir, ok := parse(fs, args, stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	r, err := scan.Scan(dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok adopt: %v\n", err)
+		return cli.ExitUsage
+	}
+	var langs []string
+	for _, l := range r.Languages {
+		langs = append(langs, l.Name)
+	}
+	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Target: dir, Languages: langs, DryRun: *dry}
+	acts, err := adopt.Adopt(o)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok adopt: %v\n", err)
+		return cli.ExitFail
+	}
+	adopt.Report(stdout, o, acts)
+	return cli.ExitOK
 }

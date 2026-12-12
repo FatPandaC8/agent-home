@@ -1,0 +1,155 @@
+// Package adopt implements `pok adopt`: it installs the engineering template
+// into a project. It never overwrites, never deletes, and reports every
+// decision, so running it twice is safe and its effect is reviewable.
+package adopt
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// adapterDir holds per-ecosystem stage implementations inside the template.
+const adapterDir = "enforcement/adapters/"
+
+// AdaptersFor maps detected languages to adapter files.
+var AdaptersFor = map[string]string{
+	"Python":     "python.md",
+	"TypeScript": "typescript.md",
+	"JavaScript": "typescript.md",
+	"Go":         "go.md",
+	"Rust":       "rust.md",
+	"Shell":      "shell.md",
+}
+
+// notCopied are template files that describe the template itself.
+var notCopied = map[string]bool{"README.md": true}
+
+// executable files keep their execute bit (embed.FS does not preserve modes).
+var executable = map[string]bool{"verify": true}
+
+// Options controls one adoption.
+type Options struct {
+	Template  fs.FS    // template root
+	Target    string   // project directory; must exist
+	Languages []string // detected languages, used to select adapters
+	DryRun    bool
+}
+
+// Action is what happened (or would happen) to one template file.
+type Action struct {
+	Path    string
+	Created bool
+	Reason  string // why it was skipped
+}
+
+// Adopt copies the template into Target and returns one Action per file.
+func Adopt(o Options) ([]Action, error) {
+	st, err := os.Stat(o.Target)
+	if err != nil || !st.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory: create it first", o.Target)
+	}
+	wanted := map[string]bool{}
+	for _, l := range o.Languages {
+		if a, ok := AdaptersFor[l]; ok {
+			wanted[a] = true
+		}
+	}
+
+	var acts []Action
+	err = fs.WalkDir(o.Template, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if notCopied[p] {
+			return nil
+		}
+		if strings.HasPrefix(p, adapterDir) && !wanted[path.Base(p)] {
+			return nil
+		}
+		dst := filepath.Join(o.Target, filepath.FromSlash(p))
+		if _, err := os.Lstat(dst); err == nil {
+			acts = append(acts, Action{Path: p, Reason: "exists"})
+			return nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		acts = append(acts, Action{Path: p, Created: true})
+		if o.DryRun {
+			return nil
+		}
+		b, err := fs.ReadFile(o.Template, p)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return err
+		}
+		mode := os.FileMode(0o644)
+		if executable[p] {
+			mode = 0o755
+		}
+		// O_EXCL: never clobber a file that appeared since the check above.
+		f, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+		if err != nil {
+			return err
+		}
+		if _, err := f.Write(b); err != nil {
+			f.Close()
+			return err
+		}
+		return f.Close()
+	})
+	return acts, err
+}
+
+// Report prints the actions, the adapters chosen and the next steps.
+func Report(w io.Writer, o Options, acts []Action) {
+	verb := "created"
+	if o.DryRun {
+		verb = "would create"
+	}
+	created, skipped := 0, 0
+	for _, a := range acts {
+		if a.Created {
+			created++
+			fmt.Fprintf(w, "%-13s %s\n", verb, a.Path)
+		} else {
+			skipped++
+			fmt.Fprintf(w, "%-13s %s (%s: merge by hand if needed)\n", "skipped", a.Path, a.Reason)
+		}
+	}
+
+	var adapters []string
+	seen := map[string]bool{}
+	for _, l := range o.Languages {
+		if a, ok := AdaptersFor[l]; ok && !seen[a] {
+			seen[a] = true
+			adapters = append(adapters, strings.TrimSuffix(a, ".md"))
+		}
+	}
+	sort.Strings(adapters)
+	if len(adapters) == 0 {
+		fmt.Fprintln(w, "adapters      none matched; configure verify stages by hand (enforcement/README.md)")
+	} else {
+		fmt.Fprintf(w, "adapters      %s\n", strings.Join(adapters, ", "))
+	}
+
+	if o.DryRun {
+		fmt.Fprintf(w, "adopt: %d would be created, %d skipped (dry run, nothing written)\n", created, skipped)
+		return
+	}
+	fmt.Fprintf(w, "adopt: %d created, %d skipped\n", created, skipped)
+	fmt.Fprint(w, `next:
+  1. ./verify             its failures are the adoption checklist
+  2. fill project-knowledge/ and AGENTS.md until "knowledge" passes
+  3. replace skip lines in verify using enforcement/adapters/
+  4. ./verify passes → commit
+`)
+}
