@@ -93,8 +93,8 @@ func TestCheck(t *testing.T) {
 			mutate: replace(fg, "| Audit log |", "| Login |"),
 			want:   []string{"feature Login is listed twice"}},
 		{name: "no feature table",
-			mutate: write(fg, "# Feature graph\n"),
-			want:   []string{"no table with columns Feature", "anchor #features not found"}},
+			mutate: write(fg, "# Feature graph\n\nThis graph maps features to code.\n\n## Overview\n\nNone yet.\n\n## Features\n\nNone yet.\n"),
+			want:   []string{"no table with columns Feature"}},
 		{name: "undeclared dependency",
 			mutate: replace(ag, "billing, audit", "billing, payments"),
 			want:   []string{"depends on undeclared module payments"}},
@@ -111,7 +111,7 @@ func TestCheck(t *testing.T) {
 			mutate: replace("progress/tasks.json", `"status": "done"`, `"status": "finished"`),
 			want:   []string{`login: invalid status "finished"`}},
 		{name: "entry point too long",
-			mutate: replace("AGENTS.md", "Run `./verify`.", "Run `./verify`."+strings.Repeat("\nfiller", 60)),
+			mutate: replace("AGENTS.md", "Run `./verify`.", "Run `./verify`."+strings.Repeat("\n\nThe tool runs.", 30)),
 			want:   []string{"lines, limit is 60"}},
 		{name: "broken anchor in entry point",
 			mutate: replace("AGENTS.md", "#features", "#nope"),
@@ -166,18 +166,20 @@ func TestCheck(t *testing.T) {
 // copy fails knowledge with an actionable checklist, never silently passes.
 func TestTemplateFreshCopyFails(t *testing.T) {
 	got := Check(Options{Root: "../../../templates/engineering"})
-	var empty, fill int
+	var empty, fill, decisions int
 	for _, f := range got {
 		switch {
 		case strings.Contains(f.Problem, "table is empty"):
 			empty++
 		case f.Problem == "unfilled template section":
 			fill++
+		case strings.Contains(f.Problem, "no decision records"):
+			decisions++
 		default:
 			t.Errorf("unexpected finding on fresh template: %v", f)
 		}
 	}
-	if empty != 2 || fill == 0 {
-		t.Errorf("want 2 empty-table findings and some fill markers, got %d and %d", empty, fill)
+	if empty != 2 || fill == 0 || decisions != 1 {
+		t.Errorf("want 2 empty-table findings, some fill markers and 1 missing-decisions finding, got %d, %d and %d", empty, fill, decisions)
 	}
 }

@@ -26,6 +26,6 @@ stage_architecture() {
 
 ## Notes
 
-- `shfmt -f .` lists shell files by shebang as well as by extension, so extension-less
-  scripts are covered too.
+- `shfmt -f .` finds shell files by shebang as well as by extension. It also finds scripts
+  without an extension.
 - Set the dialect with a shebang per file; `shellcheck` follows it.

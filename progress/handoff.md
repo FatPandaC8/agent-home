@@ -1,40 +1,42 @@
 # Handoff
 
+This note gives the state of agent-home at the end of the last session. The next session starts from it.
+
 ## State
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `5 proofs run, 0 regressions`
+- **`pok tasks --run`:** `9 proofs run, 0 regressions`
 
 ## This session
 
 - Done: `foundation-go-core`, `engineering-template`, `pok-scan-adopt`,
-  `shared-workflows-policies`, `self-hosting`. agent-home went from an empty repository to a
-  self-hosting foundation.
+  `shared-workflows-policies`, `self-hosting`.
+- Done: `import-pstack-skills` and `decide-arena-import`. The repository has twelve skills from
+  Lauren Tan's pstack at `c6a1d764ee9eb0308ee099e17c04e566c76128b9`.
+- Done: `pok-own-folder`. The CLI is in `pok/`. Only `embed.go` stays at the root.
+- Done: `docs-rules`. The new `pok/internal/docrules` package checks scaffold, size, decision
+  records and the ASD-STE100 score. agent-home records nine decisions in `docs/decisions/`.
 - In progress: none.
 
 ## Learned
 
-- `embed.FS` drops file modes, so `pok adopt` restores the execute bit on `verify` explicitly.
-- `sh -c` timeouts must kill the whole process group, or a child such as `sleep` keeps the
-  output pipe open (see `pok/internal/progress/proc_unix.go`).
-- The verify engine exists twice (template and root). `pok check repo` keeps the two identical.
-
-## Later session: pstack skills (2026-12-13)
-
-- Done: `import-pstack-skills`. Seven skills from Lauren Tan's pstack at
-  `c6a1d764ee9eb0308ee099e17c04e566c76128b9`; `pok adopt` now installs `skills/` into projects.
-- Upstream `architect` (rewritten in `2f87c854`) depends only on `arena`, not on `how`.
-- Done: `decide-arena-import`. arena and four principle skills imported; poteto-mode is not
-  (it would pull in most of pstack), and arena says so when it falls back.
+- `embed.FS` drops file modes, so `pok adopt` sets the execute bit on `verify`.
+- A timeout must kill the whole process group. Otherwise a child process keeps the pipe open.
+- The verify engine exists twice. `pok check repo` keeps the two copies identical.
+- Upstream `architect` depends only on `arena`. We did not import poteto-mode, because it
+  pulls in most of pstack. arena tells the user when it falls back.
+- The STE check covers sentence length, paragraph length and passive voice. It does not
+  check the licensed STE dictionary.
 
 ## Next step
 
-Push to GitHub and confirm the `verify` workflow passes (`ci-first-run`).
+Push to GitHub and make sure that the `verify` workflow passes (`ci-first-run`).
 
 ## Open questions and risks
 
-- The template has been exercised on fixtures only. Adopting it in a real project is the next
-  real test of the initialization workflow.
-- `pok adopt` never updates files a project already has. A template-update path
-  (`template-update-path`) needs a design decision first.
+- Only fixtures have used the template so far. A real project is the next real test.
+- `pok adopt` never updates files that a project already has. `template-update-path` needs a
+  decision record first.
+- The passive-voice check is a heuristic. It can miss some passive sentences and flag some
+  active ones.

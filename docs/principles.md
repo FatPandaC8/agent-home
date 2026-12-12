@@ -1,8 +1,8 @@
 # Principles
 
 agent-home combines five bodies of work on making coding agents reliable. This page maps each
-idea to the mechanism that implements it here, because an idea that never became a mechanism
-is just one more instruction for agents to forget.
+idea to the mechanism that implements it. An idea without a mechanism is one more instruction
+for agents to forget.
 
 ## The mapping
 
@@ -16,20 +16,22 @@ is just one more instruction for agents to forget.
 
 ## Consequences we accept
 
-- **The pyramid decides where a rule lives.** A rule enters `AGENTS.md` only after design, static
-  checks and tests have been ruled out, and the entry says why.
-- **There are no enforcement tiers.** There is no "required, recommended, optional". A rule is
-  either enforced by a mechanism or explicitly left to human review.
-- **Documents are subordinate to code.** Graph tables are checked against the filesystem, and the
-  Go import boundaries of agent-home are checked against its own architecture graph. When they
-  disagree, the document is wrong.
-- **Silence is not success.** A gate that verified nothing fails. A `SKIP` is reported as
+- **The pyramid decides where a rule lives.** A rule enters `AGENTS.md` only when design, static
+  checks and tests cannot hold it. The entry then says why.
+- **There are no enforcement tiers.** There is no "required, recommended, optional". A mechanism
+  enforces a rule, or the rule goes to human review, and the policy says which.
+- **Documents are subordinate to code.** `pok` checks graph tables against the filesystem. It also
+  checks agent-home's Go imports against its own architecture graph. When they disagree, the
+  document is wrong.
+- **Silence is not success.** A gate that verified nothing fails. `verify` reports a `SKIP` as
   unverified. A `done` task whose proof stops passing is a regression.
-- **Tools only for real use cases.** Every `pok` command serves a named workflow step. Nothing
-  is built in anticipation.
+- **Tools only for real use cases.** Every `pok` command serves a named workflow step. We build
+  nothing in anticipation.
 - **Agent-neutral by construction.** Plain Markdown, a POSIX shell gate, one Go binary, and
-  `SKILL.md`-format procedures. Agent-specific instruction files are rejected in agent-home and
-  must be pointers in projects.
+  `SKILL.md`-format procedures. `pok` rejects agent-specific instruction files in agent-home. In
+  projects, they may only point to `AGENTS.md`.
+- **Docs are short, structured and plain.** Every document has a scaffold, at most 300 lines and
+  at least 80% of its sentences in ASD-STE100 style. Every decision records its reasons.
 
 ## Sources
 

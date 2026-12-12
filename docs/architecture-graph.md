@@ -9,7 +9,9 @@ checks this table for consistency, and `pok check repo` checks every Go import a
 ```mermaid
 flowchart TD
   pok[pok] --> scan & adopt & knowledge & progress & repocheck & template
-  repocheck --> knowledge & markdown
+  repocheck --> knowledge & markdown & docrules
+  knowledge --> docrules
+  docrules --> markdown
   scan --> knowledge
   knowledge --> markdown & progress
   markdown --> cli
@@ -36,12 +38,13 @@ flowchart TD
 | --- | --- | --- | --- |
 | cli | `pok/internal/cli/` | foundation | none |
 | markdown | `pok/internal/markdown/` | foundation | cli |
+| docrules | `pok/internal/docrules/` | foundation | cli, markdown |
 | template | `embed.go`, `templates/engineering/`, `skills/` | resources | none |
 | progress | `pok/internal/progress/` | checks | cli |
-| knowledge | `pok/internal/knowledge/` | checks | cli, markdown, progress |
+| knowledge | `pok/internal/knowledge/` | checks | cli, docrules, markdown, progress |
 | scan | `pok/internal/scan/` | checks | knowledge |
 | adopt | `pok/internal/adopt/` | checks | none |
-| repocheck | `pok/internal/repocheck/` | checks | cli, knowledge, markdown |
+| repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
 | pok | `pok/` | command | cli, knowledge, progress, scan, adopt, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
 | policies | `policies/` | guidance | knowledge, progress, adopt, repocheck, template |

@@ -95,7 +95,33 @@ Configure stages in this order; each one makes the next more trustworthy.
   - `progress/tasks.json` is valid and every `done` task has a proof command;
   - `AGENTS.md` stays under 60 lines, and agent-specific files only point to it;
   - links and Mermaid blocks in project knowledge are valid;
-  - no `<!-- fill: … -->` template markers remain.
+  - no `<!-- fill: … -->` template markers remain;
+  - every document follows the [docs rules](#docs-rules);
+  - at least one decision record exists, and every record is complete.
+
+## Docs rules
+
+`pok check knowledge` applies these rules to `AGENTS.md`, `project-knowledge/` and `progress/`.
+
+| Rule | Check |
+| --- | --- |
+| Scaffold | The first heading is the only H1. A plain sentence follows it. Heading levels never skip. |
+| Size | At most 300 non-blank lines. Split larger documents by topic. |
+| Style | At least 80% of sentences follow the checkable ASD-STE100 rules: at most 20 words in a numbered step, at most 25 elsewhere, at most 6 sentences in a paragraph, active voice. |
+| Typed documents | Required sections, in order, for the documents below. |
+| Decisions | `decisions/NNNN-title.md`, a Status and a Date, and every section filled in. |
+
+| Document | Required sections, in order |
+| --- | --- |
+| `overview.md` | Purpose, Scope, Stack, Commands, Glossary |
+| `architecture.md` | Context, Layers, Invariants, Data flow, External dependencies |
+| `feature-graph.md` | Overview, Features |
+| `architecture-graph.md` | Overview, Modules |
+| `progress/handoff.md` | State, This session, Learned, Next step, Open questions and risks |
+| `decisions/NNNN-*.md` | Context, Options considered, Decision, Reasons, Consequences, Enforced by |
+
+The style check does not cover the ASD-STE100 dictionary of approved words. ASD licenses that
+dictionary, so review covers word choice.
 
 ## Adapters
 

@@ -1,30 +1,29 @@
 # Architecture
 
-agent-home is a central repository of resources that make software projects legible and
-checkable for coding agents. It is not an agent runtime, an orchestrator or a multi-agent
-framework. It never runs agents; it shapes the repositories agents work in.
+This document explains how agent-home is built and which properties must always hold. It is for
+contributors and for agents that change agent-home.
 
-## Components
+## Context
+
+agent-home holds resources that make software projects legible and checkable for coding agents.
+It is not an agent runtime, an orchestrator or a multi-agent framework. It never runs agents. It
+shapes the repositories that agents work in.
 
 | Component | Responsibility | Consumed by |
 | --- | --- | --- |
-| [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge with the Feature and Architecture Graphs, progress tracking | projects, through `pok adopt` |
-| [`workflows/`](../workflows/) | Agent procedures shared by all projects: initialization, task execution, verification, continuity | agents, read directly or installed as skills |
-| [`skills/`](../skills/README.md) | Specialised capabilities for recurring problems, including seven imported from pstack with license and provenance | agents; installed into projects by `pok adopt` |
-| [`tools/`](../tools/README.md) → `pok` | Deterministic operations agents would otherwise compose by hand: scan, adopt, check, tasks | agents, each project's `verify`, agent-home's own `verify` |
+| [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge, progress tracking | projects, through `pok adopt` |
+| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution, verification, continuity | agents |
+| [`skills/`](../skills/README.md) | Specialised capabilities, including skills imported from pstack with license and provenance | agents; `pok adopt` installs them into projects |
+| [`pok/`](../pok/README.md) | The CLI: deterministic operations that agents would otherwise compose by hand | agents, each project's `verify`, agent-home's own `verify` |
+| [`tools/`](../tools/README.md) | The contract every `pok` command follows | contributors |
 | [`policies/`](../policies/README.md) | Cross-project rules, each tied to the code that enforces it | agents and reviewers |
-| [`docs/`](.) | Documentation about agent-home itself | contributors |
-
-The Go code behind `pok` is split into modules with declared dependencies; see
-[architecture-graph.md](architecture-graph.md). [feature-graph.md](feature-graph.md) maps
-each feature to its code and tests.
-
-## How the parts relate
+| [`docs/`](overview.md) | agent-home's own project knowledge | contributors |
 
 ```mermaid
 flowchart LR
   subgraph agent-home
     T[templates/engineering]
+    S[skills]
     W[workflows]
     P[policies]
     K[pok]
@@ -33,53 +32,88 @@ flowchart LR
     PA[AGENTS.md]
     PV[verify]
     PK[project-knowledge/]
-    PP[progress/]
+    PS[skills/]
   end
-  K -- "pok adopt copies" --> PA & PV & PK & PP
+  K -- "pok adopt copies" --> PA & PV & PK & PS
   PV -- "knowledge stage runs" --> K
   W -- "steps call" --> K
-  W -- "steps run" --> PV
   P -- "enforced by" --> K
 ```
 
-1. `pok adopt` copies the template into a project. From then on, the copy belongs to the project.
-2. The project's `verify` runs `pok check knowledge` in its `knowledge` stage, so a project depends
+## Layers
+
+[architecture-graph.md](architecture-graph.md) gives each module its layer. Lower layers never
+depend on higher ones.
+
+| Layer | Level | Holds |
+| --- | --- | --- |
+| foundation | 0 | Output format, Markdown reading, docs rules |
+| resources | 0 | The template and skills, embedded into `pok` |
+| checks | 1 | Each `pok` command's logic |
+| command | 2 | `pok/main.go`: flag parsing and dispatch |
+| guidance | 3 | Workflows, policies, conventions and docs, which link to the code |
+
+## Invariants
+
+| Invariant | Why | Enforced by |
+| --- | --- | --- |
+| Go imports follow the architecture graph | Boundaries that only exist in prose erode | `pok check repo` ([imports.go](../pok/internal/repocheck/imports.go)) |
+| Go code uses only the standard library | Projects install one binary with no supply chain | `pok check repo` ([repocheck.go](../pok/internal/repocheck/repocheck.go)) |
+| agent-home has no agent-specific instruction files | It must work for every agent | `pok check repo` |
+| Both copies of the `verify` engine are identical | One engine, one behaviour | `pok check repo` |
+| Docs have a scaffold, at most 300 lines and 80% ASD-STE100 style | Agents and people read them quickly | [docrules](../pok/internal/docrules/docrules.go) |
+| Every decision records its reasons | A future session must not undo it by accident | [decisions.go](../pok/internal/docrules/decisions.go) |
+| `pok adopt` never overwrites a file | A project's own work comes first | [adopt.go](../pok/internal/adopt/adopt.go) |
+| agent-home holds no facts about one project | Shared resources stay reusable | review |
+
+## Data flow
+
+1. `pok adopt` copies the template and skills into a project. From then on, the copy belongs to
+   the project.
+2. The project's `verify` runs `pok check knowledge` in its `knowledge` stage. A project depends
    on the `pok` binary, not on a checkout of agent-home.
-3. Workflows are procedures written in terms of `pok` and `./verify`. They tell an agent *when*
-   to run which check. The checks themselves live in code.
-4. Policies state the rules, and each one links to the code that enforces it.
+3. Workflows tell an agent *when* to run which check. The checks live in code.
+4. Policies state the rules. Each policy links to the code that enforces it.
+
+## External dependencies
+
+| Dependency | Used for | Failure behaviour |
+| --- | --- | --- |
+| Go toolchain (version in `go.mod`) | Build and test `pok`; install it in projects | `verify` stops at `types` or `test` |
+| Node.js with `npx` | Run `markdownlint-cli2` (pinned in `verify`) | The `lint` stage fails |
+| `shellcheck` | Lint both `verify` scripts | The `lint` stage fails |
+| GitHub Actions | Run `./verify` on push and pull request | CI fails; local `./verify` still works |
+| pstack (cursor/plugins) | Source of the imported skills, pinned by commit | No runtime link; updates need a new import |
 
 ## Shared resources and project knowledge
 
 | | Shared (agent-home) | Project-specific (in each project) |
 | --- | --- | --- |
-| What | Template structure, workflows, policies, `pok` | Facts about one codebase: its features, modules, invariants, tasks, decisions |
+| What | Template structure, workflows, policies, skills, `pok` | Facts about one codebase: features, modules, invariants, tasks, decisions |
 | Where | this repository | the project's `AGENTS.md`, `project-knowledge/`, `progress/` |
 | Changes | through agent-home's contribution process | with the project's own code changes |
-| Source of truth | this repository | the project's **code**; documents are checked against it |
+| Source of truth | this repository | the project's **code**; `pok` checks documents against it |
 
 Rules that follow from this split:
 
 - agent-home contains no facts about any particular project, and no agent-specific files.
-- A project never needs to copy agent-home. It needs the template once, and the `pok`
-  binary for checks.
-- Language-specific configuration (linter rules, import contracts) lives in the project. The
-  template only offers adapters as starting points.
-- Template updates do not flow into adopted projects automatically. That is deliberate for
-  this milestone. Re-running `pok adopt` adds new template files without touching existing ones.
+- A project never needs to copy agent-home. It needs the template once and the `pok` binary.
+- Language-specific configuration lives in the project. The template only offers adapters.
+- Template updates do not flow into adopted projects. Re-running `pok adopt` adds new template
+  files and leaves existing ones alone.
 
 ## Two graphs, no codebase graph
 
-Project knowledge has exactly two graphs, both Markdown documents (not databases):
+Project knowledge has exactly two graphs. Both are Markdown documents, not databases.
 
 - The **Feature Graph** maps features to code, tests and docs. It answers "what do I touch, and
   what proves it still works?"
-- The **Architecture Graph** maps modules to layers and allowed dependencies. It answers
-  "may this code depend on that?"
+- The **Architecture Graph** maps modules to layers and allowed dependencies. It answers "may this
+  code depend on that?"
 
-Both are tables checked against the filesystem, with a small Mermaid overview on top for
-humans. There is no codebase graph: navigating code is the job of code tools (search, language
-servers, `pok scan`), and a hand-maintained code graph would go stale.
+Both are tables that `pok` checks against the filesystem, with a small Mermaid overview for
+people. There is no codebase graph. Code tools (search, language servers, `pok scan`) navigate
+code, and a hand-made code graph would go stale.
 
 ## Layout
 
@@ -103,6 +137,7 @@ agent-home/
 │   └── internal/
 │       ├── cli/                  # finding format, exit codes
 │       ├── markdown/             # minimal Markdown reader, link and Mermaid checks
+│       ├── docrules/             # docs rules: size, scaffolds, decisions, ASD-STE100 style
 │       ├── progress/             # tasks.json schema, proof runner
 │       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers
 │       ├── scan/                 # pok scan: language and tool detection
@@ -136,13 +171,15 @@ agent-home/
 ├── policies/                     # cross-project rules with enforcement links
 ├── progress/                     # agent-home's own tasks.json and handoff
 ├── testdata/                     # fixture projects for pok's tests
-└── docs/
+└── docs/                         # agent-home's own project knowledge (pok check knowledge --knowledge-dir docs)
+    ├── overview.md
     ├── architecture.md           # this file
     ├── architecture-graph.md
     ├── feature-graph.md
     ├── principles.md             # the five sources, mapped to mechanisms
-    └── contribution.md
+    ├── contribution.md
+    └── decisions/                # why agent-home is built this way
 ```
 
-`pok check repo` verifies that every entry above exists, and that every top-level entry of the
-repository is listed.
+`pok check repo` verifies that every entry above exists. It also verifies that the tree lists
+every top-level entry of the repository.

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/docrules"
 	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
 )
@@ -54,10 +55,25 @@ func Check(o Options) []cli.Finding {
 	_, pf := progress.Load(o.Root, path.Join(o.ProgressDir, "tasks.json"))
 	out = append(out, pf...)
 
-	// Every Markdown file in the knowledge set must have working links and
-	// sane diagrams; adopted knowledge must have no unfilled template markers.
+	// The typed documents must exist; their scaffolds are checked below.
+	for _, rel := range []string{
+		path.Join(o.KnowledgeDir, "overview.md"),
+		path.Join(o.KnowledgeDir, "architecture.md"),
+		path.Join(o.ProgressDir, "handoff.md"),
+	} {
+		if !r.Exists(rel) {
+			out = append(out, cli.Finding{File: rel, Problem: "missing",
+				Fix: "run `pok adopt` or copy it from templates/engineering"})
+		}
+	}
+	out = append(out, docrules.CheckDecisions(r, path.Join(o.KnowledgeDir, "decisions"))...)
+
+	// Every Markdown file in the knowledge set must have working links,
+	// sane diagrams and follow the docs rules; adopted knowledge must have no
+	// unfilled template markers. Decision records are checked above.
 	if d, err := r.Load(EntryPoint); err == nil {
 		out = append(out, CheckFillMarkers(d)...)
+		out = append(out, docrules.CheckDoc(d)...)
 	}
 	for _, dir := range []string{o.KnowledgeDir, o.ProgressDir} {
 		for _, rel := range markdownFiles(o.Root, dir) {
@@ -67,12 +83,20 @@ func Check(o Options) []cli.Finding {
 			}
 			out = append(out, r.CheckLinks(d)...)
 			out = append(out, markdown.CheckFences(d)...)
+			if !isDecisionRecord(rel, o.KnowledgeDir) {
+				out = append(out, docrules.CheckDoc(d)...)
+			}
 			if dir == o.KnowledgeDir {
 				out = append(out, CheckFillMarkers(d)...)
 			}
 		}
 	}
 	return out
+}
+
+// isDecisionRecord reports files checked by docrules.CheckDecisions.
+func isDecisionRecord(rel, knowledgeDir string) bool {
+	return path.Dir(rel) == path.Join(knowledgeDir, "decisions") && path.Base(rel) != docrules.DecisionTemplate
 }
 
 // FillMarker starts an HTML comment that marks a template section still to

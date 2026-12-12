@@ -78,7 +78,22 @@ Deleting or skipping tests, adding suppressions, loosening configuration, or sof
 
 **Enforced by:** human review: a diff cannot tell a justified relaxation from an evasion
 
-### 11. Irreversible actions need a human
+### 11. Decisions are recorded with their reasons
+
+A decision that shapes structure, boundaries, invariants or tooling gets a numbered record. The
+record lists the options considered, the decision, the reasons, the consequences and what
+enforces it. Each project keeps at least one record.
+
+**Enforced by:** [decisions.go](../pok/internal/docrules/decisions.go) (format and completeness); human review: whether a change needed a record
+
+### 12. Docs are short, structured and plain
+
+Every document starts with one H1 and a purpose line and never skips a heading level. It has at
+most 300 content lines. At least 80% of its sentences follow the checkable ASD-STE100 rules.
+
+**Enforced by:** [docrules.go](../pok/internal/docrules/docrules.go), [ste.go](../pok/internal/docrules/ste.go)
+
+### 13. Irreversible actions need a human
 
 Destructive migrations, data deletion, force pushes, publishing and anything visible outside
 the repository need explicit human confirmation first.

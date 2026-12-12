@@ -72,6 +72,27 @@
       "verify": "test -f skills/arena/PROVENANCE.md && go run ./pok check repo ."
     },
     {
+      "id": "pok-own-folder",
+      "goal": "The pok CLI lives in its own pok/ folder with a README",
+      "acceptance": [
+        "pok/main.go and pok/internal/ exist; no cmd/ or internal/ at the root",
+        "pok/README.md documents install, commands and code layout"
+      ],
+      "verify": "test -f pok/README.md && go vet ./pok",
+      "status": "done"
+    },
+    {
+      "id": "docs-rules",
+      "goal": "Docs record decisions with reasons and follow a strict scaffold, a 300-line limit and 80% ASD-STE100",
+      "acceptance": [
+        "pok check knowledge and pok check repo enforce scaffold, size, typed sections and the STE score",
+        "Decision records need options, decision, reasons, consequences and enforcement",
+        "agent-home records its own decisions in docs/decisions/"
+      ],
+      "verify": "go test ./pok/internal/docrules/ ./pok/internal/knowledge/ && go run ./pok check knowledge --knowledge-dir docs .",
+      "status": "done"
+    },
+    {
       "id": "ci-first-run",
       "goal": "The GitHub Actions workflow passes on the remote",
       "acceptance": [

@@ -1,5 +1,9 @@
 # Feature graph
 
+This graph maps each feature to its code, tests and docs.
+
+## Overview
+
 ```mermaid
 flowchart LR
   export[Invoice export] --> login[Login]

@@ -5,6 +5,8 @@ description: Carry one change from objective to verified result in small, checke
 
 # Task execution
 
+Take one change from its objective to a verified result, in small steps that each end in a check.
+
 ## Steps
 
 1. **Define done before coding.** Add or update an entry in `progress/tasks.json`:

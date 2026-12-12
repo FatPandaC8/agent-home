@@ -1,5 +1,11 @@
 # Architecture graph
 
+This graph lists the modules and the modules each one may import.
+
+## Overview
+
+A module may depend only on modules in its own layer or a lower layer.
+
 ## Layers
 
 | Layer | Level |

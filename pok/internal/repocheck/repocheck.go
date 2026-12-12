@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/docrules"
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
 )
@@ -71,6 +72,20 @@ func Check(root string) []cli.Finding {
 		out = append(out, r.CheckLinks(d)...)
 		out = append(out, markdown.CheckFences(d)...)
 		dir := path.Dir(rel)
+		switch {
+		case path.Base(rel) == "SKILL.md" && r.Exists(path.Join(dir, ProvenanceFile)):
+			// Upstream text is kept verbatim: only the size limit applies.
+			out = append(out, docrules.CheckSize(d)...)
+		case strings.HasPrefix(rel, "templates/") && docrules.Scaffolds[path.Base(rel)] != nil,
+			path.Base(rel) == docrules.DecisionTemplate:
+			// Template documents are blanks: their structure is the scaffold
+			// itself, so only the generic rules apply.
+			out = append(out, docrules.CheckSize(d)...)
+			out = append(out, docrules.CheckScaffold(d)...)
+			out = append(out, docrules.CheckSTE(d)...)
+		default:
+			out = append(out, docrules.CheckDoc(d)...)
+		}
 		if path.Base(rel) == "SKILL.md" && (path.Dir(dir) == "workflows" || path.Dir(dir) == "skills") {
 			imported := r.Exists(path.Join(dir, ProvenanceFile))
 			out = append(out, CheckSkill(d, imported)...)
@@ -85,6 +100,7 @@ func Check(root string) []cli.Finding {
 		out = append(out, CheckPolicies(d)...)
 	}
 	out = append(out, CheckVerifyEngine(root, "verify", "templates/engineering/verify")...)
+	out = append(out, CheckStdlibOnly(root)...)
 	out = append(out, CheckLayoutTree(r, "docs/architecture.md")...)
 	out = append(out, CheckImports(root, "docs/architecture-graph.md")...)
 	return out
@@ -311,6 +327,22 @@ func CheckVerifyEngine(root, copyRel, tmplRel string) []cli.Finding {
 		return []cli.Finding{{File: copyRel, Line: line + n,
 			Problem: "verify engine differs from " + tmplRel,
 			Fix:     "change the engine in the template first, then copy it here verbatim"}}
+	}
+	return nil
+}
+
+// CheckStdlibOnly keeps pok free of third-party modules: go.mod may not
+// require anything.
+func CheckStdlibOnly(root string) []cli.Finding {
+	b, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return nil // reported as a missing required path
+	}
+	for i, l := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(l), "require") {
+			return []cli.Finding{{File: "go.mod", Line: i + 1, Problem: "go.mod requires a third-party module",
+				Fix: "use the standard library, or record a decision in docs/decisions/ that changes this invariant"}}
+		}
 	}
 	return nil
 }

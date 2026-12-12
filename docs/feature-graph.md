@@ -22,6 +22,7 @@ flowchart LR
 | Quality gate | `templates/engineering/verify`, `verify` | `pok/verify_engine_test.go` | `templates/engineering/enforcement/README.md` |
 | Knowledge check | `pok/internal/knowledge/` | `pok/internal/knowledge/knowledge_test.go`, `testdata/knowledge/valid/` | `templates/engineering/enforcement/README.md` |
 | Task tracking and proofs | `pok/internal/progress/` | `pok/internal/progress/tasks_test.go` | `templates/engineering/progress/README.md` |
+| Docs rules (scaffold, size, decisions, ASD-STE100) | `pok/internal/docrules/` | `pok/internal/docrules/docrules_test.go`, `pok/internal/docrules/ste_test.go` | `docs/decisions/0008-docs-rules.md` |
 | Markdown links and diagrams | `pok/internal/markdown/` | `pok/internal/markdown/markdown_test.go` | `docs/contribution.md` |
 | Repository self-check | `pok/internal/repocheck/` | `pok/internal/repocheck/repocheck_test.go` | `docs/contribution.md` |
 | pok command line | `pok/`, `pok/internal/cli/` | `pok/main_test.go`, `pok/internal/cli/output_test.go` | `tools/README.md` |

@@ -205,3 +205,15 @@ func TestCheckProvenance(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckStdlibOnly(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, "go.mod"), []byte("module m\n\ngo 1.26\n"), 0o644)
+	if fs := CheckStdlibOnly(root); len(fs) != 0 {
+		t.Errorf("stdlib-only module flagged: %v", fs)
+	}
+	os.WriteFile(filepath.Join(root, "go.mod"), []byte("module m\n\ngo 1.26\n\nrequire example.com/x v1.0.0\n"), 0o644)
+	if fs := CheckStdlibOnly(root); len(fs) != 1 || fs[0].Line != 5 {
+		t.Errorf("want one finding on line 5, got %v", fs)
+	}
+}

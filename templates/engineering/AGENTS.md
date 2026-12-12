@@ -32,6 +32,8 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 - Work from `progress/tasks.json`. Keep one task `in-progress`; finish it before starting another.
 - A change to a feature or module updates its graph row in the same change.
 - End every session by updating `progress/tasks.json` and `progress/handoff.md`.
+- Record each structural decision in `project-knowledge/decisions/`, with its reasons.
+- Docs: one H1, a purpose line, at most 300 lines, short active sentences (ASD-STE100).
 - If a mistake could happen again, add a check or test that catches it. Add a rule
   here only when no tool can enforce it.
 

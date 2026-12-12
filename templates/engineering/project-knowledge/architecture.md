@@ -1,7 +1,8 @@
 # Architecture
 
-How the system is shaped and which properties must always hold. The module-level structure
-lives in [architecture-graph.md](architecture-graph.md) and is checked by `./verify knowledge`.
+This document gives the shape of the system and the properties that must always hold.
+[architecture-graph.md](architecture-graph.md) holds the module structure, and
+`./verify knowledge` checks it.
 
 ## Context
 
