@@ -1,0 +1,108 @@
+# Enforcement
+
+Reliability comes from mechanisms, not from instructions. This document maps each
+quality concern to the `./verify` stage that enforces it, strongest mechanism first.
+
+## Rules, configurations and checks
+
+Keep these three apart. A rule nobody checks is a wish.
+
+| Term | What it is | Example | Lives in |
+|---|---|---|---|
+| Rule | A statement of what must hold | "Domain code never imports the HTTP layer" | [architecture.md](../project-knowledge/architecture.md), decision records |
+| Configuration | The rule expressed for a tool | an import-linter contract, an ESLint rule | tool config files in the project |
+| Check | A command that fails when the rule breaks | `lint-imports` | a stage in [`verify`](../verify) |
+
+Every rule should end up as a configuration plus a check. If it cannot, record it in
+[AGENTS.md](../AGENTS.md) under "Project-specific rules", along with the reason.
+
+## The pyramid
+
+Use the lowest level that can hold a rule. Lower levels are cheaper to trust:
+the compiler does not forget, and a test does not get tired.
+
+| Level | Mechanism | `verify` stage |
+|---|---|---|
+| 1 | Architecture, API design, invariants | [architecture](#architecture), [types](#types) |
+| 2 | Formatting, linting, static analysis, type checking | [format](#format), [lint](#lint), [types](#types) |
+| 3 | Automated tests | [test](#test) |
+| 4 | Runtime and knowledge verification | [test](#test), [knowledge](#knowledge) |
+| 5 | Prose instructions | [AGENTS.md](../AGENTS.md) (checked for length and links only) |
+| 6 | Human review | not automated: reserve it for judgment calls |
+
+## When an agent makes a mistake
+
+1. Fix the immediate problem.
+2. Ask which level could have prevented it, starting at level 1:
+   - Can the design make the wrong state impossible, for example with a narrower API or a type?
+   - Can a linter rule, type or static check flag it?
+   - Can a test reproduce it?
+3. Add that mechanism and make sure `./verify` fails without the fix.
+4. Only if levels 1–4 cannot hold it, add one line to AGENTS.md, with the reason.
+
+## Stages
+
+Each stage is a function in [`verify`](../verify). A stage passes when its commands exit 0.
+Configure stages in this order; each one makes the next more trustworthy.
+
+### format
+
+- **Catches:** formatting noise in diffs, and churn between agents with different habits.
+- **Rule:** the formatter's output is the canonical form. Nobody argues style.
+- **Check:** the formatter in check mode. It must fail, not rewrite, inside `verify`.
+- **Fix loop:** run the formatter in write mode, then `./verify format`.
+
+### lint
+
+- **Catches:** bug patterns, unsafe constructs, banned APIs, and leftover debug code.
+- **Rule:** start from the linter's recommended set; every disabled rule needs a comment saying why.
+- **Check:** the linter with warnings treated as errors.
+- **Do not:** add inline suppressions to get green. A suppression is a decision and needs a reason.
+
+### types
+
+- **Catches:** interface mismatches, null misuse, and wrong argument shapes, before runtime.
+- **Rule:** use the strictest mode the codebase can sustain, ratcheted up over time and never relaxed.
+- **Check:** the type checker, or a full compile for compiled languages.
+- **No type system:** keep the stage as `skip "language has no static types"`, so the gap stays visible.
+
+### test
+
+- **Catches:** behavior regressions. It is the only stage that checks what the code *does*.
+- **Rule:** every feature in [feature-graph.md](../project-knowledge/feature-graph.md) names its tests;
+  the `knowledge` stage enforces that.
+- **Check:** the fast test suite. Put slow end-to-end suites in a separate stage only if they
+  are too slow to run on every change.
+- **Do not:** delete or weaken a failing test to pass. Fix the code, or prove the test wrong.
+
+### architecture
+
+- **Catches:** dependencies that cross the boundaries in
+  [architecture-graph.md](../project-knowledge/architecture-graph.md).
+- **Rule:** the "May depend on" column of the module table.
+- **Check:** a language-specific import or dependency checker configured to match that table.
+  The graph is the spec and the tool is the enforcement; keep them in sync.
+- **Strongest form:** make the boundary a compile-time one (separate packages, crates or modules
+  with restricted visibility), so no checker is needed.
+
+### knowledge
+
+- **Catches:** documentation that drifts from the code, and progress records that no longer parse.
+- **Check:** `pok check knowledge .` (from agent-home). It verifies that:
+  - every path in both graphs exists;
+  - every feature has tests or an explicit `untested: <reason>`;
+  - architecture dependencies name declared modules, form no cycles and respect layer levels;
+  - `progress/tasks.json` is valid and every `done` task has a proof command;
+  - `AGENTS.md` stays under 60 lines, and agent-specific files only point to it;
+  - links and Mermaid blocks in project knowledge are valid;
+  - no `<!-- fill: … -->` template markers remain.
+
+## Adapters
+
+Copy-ready stage bodies for common ecosystems. These are starting points: pin tool versions
+in the project, not here. `pok adopt` copies only the adapters matching the languages it
+detects. All adapters live in
+[agent-home's template](https://github.com/FatPandaC8/agent-home/tree/main/templates/engineering/enforcement/adapters).
+
+For an ecosystem with no adapter, configure each stage with that ecosystem's formatter,
+linter, type checker, test runner and import checker, following the stage definitions above.

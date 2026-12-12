@@ -1,0 +1,39 @@
+# AGENTS.md
+
+Entry point for every coding agent and human contributor. Keep it a map, not a manual:
+at most 60 lines, details live in the linked documents.
+
+## Project
+
+<!-- fill: one or two sentences on what this project does and for whom. -->
+More: [project-knowledge/overview.md](project-knowledge/overview.md).
+
+## Done means `./verify` passes
+
+- Run `./verify` before reporting any work as finished. A non-zero exit means not done.
+- `./verify <stage>` runs one stage: `format`, `lint`, `types`, `test`, `architecture`, `knowledge`.
+- Fix `FAIL` lines top to bottom. Report `SKIP` lines as unverified, never as passed.
+
+## Where to look
+
+| Need | Read |
+|---|---|
+| Purpose, scope, commands, glossary | [overview.md](project-knowledge/overview.md) |
+| Layers, boundaries, invariants | [architecture.md](project-knowledge/architecture.md) |
+| Code and tests behind a feature | [feature-graph.md](project-knowledge/feature-graph.md) |
+| Which module may depend on which | [architecture-graph.md](project-knowledge/architecture-graph.md) |
+| Why something is the way it is | [decisions/](project-knowledge/decisions/) |
+| Current work and how to prove it | [tasks.json](progress/tasks.json), [handoff.md](progress/handoff.md) |
+| How quality is enforced | [enforcement/README.md](enforcement/README.md) |
+
+## Working rules
+
+- Work from `progress/tasks.json`. Keep one task `in-progress`; finish it before starting another.
+- A change to a feature or module updates its graph row in the same change.
+- End every session by updating `progress/tasks.json` and `progress/handoff.md`.
+- If a mistake could happen again, add a check or test that catches it. Add a rule
+  here only when no tool can enforce it.
+
+## Project-specific rules
+
+<!-- fill: rules no tool can enforce, each with its reason. Delete this section if there are none. -->

@@ -1,0 +1,144 @@
+#!/bin/sh
+# shellcheck disable=SC2034,SC2329 # stage_* and hint_* are looked up by name
+# verify: this project's single quality gate.
+#
+#   ./verify               run every stage, in order
+#   ./verify test lint     run only the named stages
+#   ./verify --list        list stages
+#   ./verify -v            print full output of every stage
+#
+# Exit 0 means every configured stage passed and at least one stage ran.
+# Agents, humans and CI all run exactly this; nothing else defines "done".
+#
+# Configure a stage by replacing its `skip` line with real commands.
+# Stage meaning and order: enforcement/README.md
+# Copy-ready implementations: enforcement/adapters/
+#
+# Each stage runs in a subshell with `set -e`: any failing command fails the
+# stage, and `cd` or `exit` inside a stage cannot affect other stages.
+
+STAGES="format lint types test architecture knowledge"
+
+stage_format() {
+  skip "not configured (enforcement/README.md#format)"
+}
+
+stage_lint() {
+  skip "not configured (enforcement/README.md#lint)"
+}
+
+stage_types() {
+  skip "not configured (enforcement/README.md#types)"
+}
+
+stage_test() {
+  skip "not configured (enforcement/README.md#test)"
+}
+
+stage_architecture() {
+  skip "not configured (enforcement/README.md#architecture)"
+}
+
+stage_knowledge() {
+  if ! command -v pok >/dev/null 2>&1; then
+    skip "pok not installed: go install github.com/FatPandaC8/agent-home/cmd/pok@latest"
+    return
+  fi
+  pok check knowledge .
+}
+
+# One line per stage, printed under a failure: the first thing to try.
+hint_format="run the formatter in write mode, then ./verify format"
+hint_lint="fix the reported lines; do not disable rules to get green"
+hint_types="fix the type errors at the reported locations"
+hint_test="fix the code or the test, whichever is wrong; never delete a failing test to pass"
+hint_architecture="a dependency crosses a boundary: see project-knowledge/architecture-graph.md"
+hint_knowledge="update project-knowledge/ or progress/ to match the code"
+
+# ===== engine: keep identical in every copy (checked by pok check repo) =====
+
+set -u
+cd "$(dirname "$0")" || exit 2
+
+verbose=0
+selected=""
+for arg in "$@"; do
+  case $arg in
+    -v | --verbose) verbose=1 ;;
+    -l | --list)
+      for s in $STAGES; do printf '%s\n' "$s"; done
+      exit 0
+      ;;
+    -h | --help)
+      sed -n '3,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    -*)
+      printf 'verify: unknown option %s (try --help)\n' "$arg" >&2
+      exit 2
+      ;;
+    *)
+      case " $STAGES " in
+        *" $arg "*) selected="$selected $arg" ;;
+        *)
+          printf 'verify: unknown stage %s; stages: %s\n' "$arg" "$STAGES" >&2
+          exit 2
+          ;;
+      esac
+      ;;
+  esac
+done
+[ -n "$selected" ] || selected=$STAGES
+
+tmp=$(mktemp -d) || exit 2
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT TERM
+skip_file=$tmp/skip
+
+# skip REASON: mark the current stage as not verified, with the reason.
+skip() { printf '%s\n' "$*" >"$skip_file"; }
+
+passed=0
+failed=0
+skipped=0
+for stage in $selected; do
+  : >"$skip_file"
+  start=$(date +%s)
+  (
+    set -e
+    "stage_$stage"
+  ) >"$tmp/out" 2>&1
+  code=$?
+  secs=$(($(date +%s) - start))
+
+  if [ "$code" -eq 0 ] && [ -s "$skip_file" ]; then
+    skipped=$((skipped + 1))
+    printf '%-13s SKIP  %s\n' "$stage" "$(cat "$skip_file")"
+  elif [ "$code" -eq 0 ]; then
+    passed=$((passed + 1))
+    printf '%-13s PASS  (%ss)\n' "$stage" "$secs"
+    [ "$verbose" -eq 1 ] && sed 's/^/    /' "$tmp/out"
+  else
+    failed=$((failed + 1))
+    printf '%-13s FAIL  (exit %s, %ss)\n' "$stage" "$code" "$secs"
+    if [ "$verbose" -eq 1 ]; then
+      sed 's/^/    /' "$tmp/out"
+    else
+      lines=$(wc -l <"$tmp/out")
+      [ "$lines" -gt 40 ] && printf '    … %s earlier lines hidden (./verify -v %s)\n' "$((lines - 40))" "$stage"
+      tail -n 40 "$tmp/out" | sed 's/^/    /'
+    fi
+    eval "hint=\${hint_$stage:-}"
+    [ -n "$hint" ] && printf '    → %s\n' "$hint"
+  fi
+done
+
+printf 'verify: %s passed, %s failed, %s skipped\n' "$passed" "$failed" "$skipped"
+if [ "$failed" -gt 0 ]; then
+  exit 1
+fi
+if [ "$passed" -eq 0 ]; then
+  printf 'verify: nothing was verified; configure a stage (enforcement/README.md)\n'
+  exit 1
+fi
+exit 0
