@@ -18,6 +18,7 @@ import (
 	"github.com/FatPandaC8/agent-home/internal/cli"
 	"github.com/FatPandaC8/agent-home/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/internal/progress"
+	"github.com/FatPandaC8/agent-home/internal/repocheck"
 	"github.com/FatPandaC8/agent-home/internal/scan"
 )
 
@@ -28,6 +29,7 @@ Usage:
   pok adopt [--dry-run] [dir]  install the engineering template; never overwrites
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
+  pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
                                list tasks; --run re-runs each task's verify command
   pok version                  print the version
@@ -53,6 +55,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		switch args[1] {
 		case "knowledge":
 			return checkKnowledge(args[2:], stdout, stderr)
+		case "repo":
+			return checkRepo(args[2:], stdout, stderr)
 		}
 	case "scan":
 		return scanCmd(args[1:], stdout, stderr)
@@ -179,4 +183,13 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	adopt.Report(stdout, o, acts)
 	return cli.ExitOK
+}
+
+func checkRepo(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok check repo", flag.ContinueOnError)
+	dir, ok := parse(fs, args, stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	return cli.Report(stdout, "repo", repocheck.Check(dir))
 }

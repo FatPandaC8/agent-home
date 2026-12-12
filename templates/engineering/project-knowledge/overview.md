@@ -10,13 +10,13 @@ What this project is, for anyone arriving with no context. Keep it factual and s
 ## Scope
 
 | In scope | Out of scope |
-|---|---|
+| --- | --- |
 | <!-- fill: what the project does --> | <!-- fill: what it deliberately does not do --> |
 
 ## Stack
 
 | Concern | Choice |
-|---|---|
+| --- | --- |
 | Language(s) | <!-- fill: e.g. Python 3.12 --> |
 | Framework(s) | <!-- fill: or "none" --> |
 | Build / package | <!-- fill: e.g. uv, npm, cargo --> |
@@ -26,7 +26,7 @@ What this project is, for anyone arriving with no context. Keep it factual and s
 ## Commands
 
 | Command | Purpose |
-|---|---|
+| --- | --- |
 | `./verify` | Full quality gate. Done means this exits 0. |
 | <!-- fill: run, build, migrate, seed, … --> | |
 
@@ -35,7 +35,7 @@ What this project is, for anyone arriving with no context. Keep it factual and s
 Domain terms an agent would otherwise guess at.
 
 | Term | Meaning |
-|---|---|
+| --- | --- |
 | <!-- fill: term --> | <!-- fill: definition, and the code name if different --> |
 
 ## Keeping this accurate

@@ -8,7 +8,7 @@ quality concern to the `./verify` stage that enforces it, strongest mechanism fi
 Keep these three apart. A rule nobody checks is a wish.
 
 | Term | What it is | Example | Lives in |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Rule | A statement of what must hold | "Domain code never imports the HTTP layer" | [architecture.md](../project-knowledge/architecture.md), decision records |
 | Configuration | The rule expressed for a tool | an import-linter contract, an ESLint rule | tool config files in the project |
 | Check | A command that fails when the rule breaks | `lint-imports` | a stage in [`verify`](../verify) |
@@ -22,7 +22,7 @@ Use the lowest level that can hold a rule. Lower levels are cheaper to trust:
 the compiler does not forget, and a test does not get tired.
 
 | Level | Mechanism | `verify` stage |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Architecture, API design, invariants | [architecture](#architecture), [types](#types) |
 | 2 | Formatting, linting, static analysis, type checking | [format](#format), [lint](#lint), [types](#types) |
 | 3 | Automated tests | [test](#test) |

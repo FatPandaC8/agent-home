@@ -7,7 +7,7 @@ not in anticipation.
 ## Skill, workflow, tool or policy?
 
 | If it is… | It belongs in | Example |
-|---|---|---|
+| --- | --- | --- |
 | A sequence of steps that applies to most work | [`workflows/`](../workflows/) | verification before claiming done |
 | Specialised know-how for one kind of problem, used on demand | `skills/` | diagnosing flaky tests; writing a database migration safely |
 | A deterministic operation an agent would otherwise compose by hand | [`tools/`](../tools/README.md) (`pok`) | scanning a repository |

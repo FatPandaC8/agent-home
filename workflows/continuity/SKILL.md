@@ -1,6 +1,6 @@
 ---
 name: continuity
-description: Leave work resumable by a session with no memory of this one, and resume from evidence. Use at the end of every session, when the context window is getting full, before handing work to another agent or person, and at the start of a session that continues earlier work.
+description: Leave work resumable by a session with no memory of this one, and resume from evidence. Use when ending a session, when the context window is getting full, before handing work to another agent or person, and when starting a session that continues earlier work.
 ---
 
 # Continuity
@@ -8,7 +8,9 @@ description: Leave work resumable by a session with no memory of this one, and r
 The next session will not remember this one. Everything it needs must be in the repository,
 and every claim must be re-checkable by a command.
 
-## Ending a session
+## Steps
+
+### Ending a session
 
 1. **Tasks.** Update `progress/tasks.json` truthfully:
    - `done` only if its `verify` command passes now.
@@ -24,7 +26,7 @@ and every claim must be re-checkable by a command.
 5. **Commit**, if the project's workflow allows it, mentioning the task ids, so `git log` becomes
    part of the record.
 
-## Resuming a session
+### Resuming a session
 
 1. Read `AGENTS.md`, then `progress/handoff.md`.
 2. Run `pok tasks` to see what is in progress and what is blocked.

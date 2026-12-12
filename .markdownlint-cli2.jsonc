@@ -1,0 +1,15 @@
+// Markdown lint for agent-home, run by the lint stage of ./verify.
+{
+  "config": {
+    "default": true,
+    // Long lines are fine in tables and prose; wrapping is a style choice.
+    "MD013": false,
+    // Tables and templates repeat headings such as "Steps" under different parents.
+    "MD024": { "siblings_only": true },
+    // SKILL.md files start with frontmatter; markdownlint handles that, but keep
+    // the rule explicit so a template may open with a fill marker if needed.
+    "MD041": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["testdata/**", "node_modules/**", "bin/**"]
+}

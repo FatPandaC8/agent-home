@@ -17,7 +17,7 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 ## Where to look
 
 | Need | Read |
-|---|---|
+| --- | --- |
 | Purpose, scope, commands, glossary | [overview.md](project-knowledge/overview.md) |
 | Layers, boundaries, invariants | [architecture.md](project-knowledge/architecture.md) |
 | Code and tests behind a feature | [feature-graph.md](project-knowledge/feature-graph.md) |

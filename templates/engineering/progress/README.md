@@ -4,7 +4,7 @@ State that must survive the end of a session. A new session reads these two file
 re-runs the proofs instead of reconstructing the conversation.
 
 | File | Holds | Format |
-|---|---|---|
+| --- | --- | --- |
 | [tasks.json](tasks.json) | What is planned, in progress, blocked or done, and how to prove each | JSON, checked by `pok check knowledge` |
 | [handoff.md](handoff.md) | What the last session learned that the task list cannot say | Markdown, overwritten each session |
 
@@ -29,7 +29,7 @@ Decisions that outlive a session belong in
 ```
 
 | Field | Required | Rule |
-|---|---|---|
+| --- | --- | --- |
 | `id` | yes | kebab-case and unique; never reuse an id |
 | `goal` | yes | one sentence describing the outcome, not the activity |
 | `acceptance` | yes | at least one observable condition |

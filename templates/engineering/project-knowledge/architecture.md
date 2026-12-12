@@ -24,7 +24,7 @@ Properties that must hold everywhere. Each one names the mechanism that enforces
 [enforcement/README.md](../enforcement/README.md#the-pyramid) for how to choose one.
 
 | Invariant | Why | Enforced by |
-|---|---|---|
+| --- | --- | --- |
 | <!-- fill: e.g. "Money is never a float" --> | <!-- fill --> | <!-- fill: type, lint rule, test path, or "review" --> |
 
 ## Data flow
@@ -34,7 +34,7 @@ Properties that must hold everywhere. Each one names the mechanism that enforces
 ## External dependencies
 
 | Dependency | Used for | Failure behaviour |
-|---|---|---|
+| --- | --- | --- |
 | <!-- fill --> | | |
 
 ## Keeping this accurate

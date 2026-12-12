@@ -1,0 +1,59 @@
+{
+  "tasks": [
+    {
+      "id": "foundation-go-core",
+      "goal": "pok has shared finding output and a Markdown reader that validates links, anchors and Mermaid blocks",
+      "acceptance": ["Findings print as file:line: problem → fix", "Broken links, anchors and Mermaid blocks are reported"],
+      "verify": "go test ./internal/cli/ ./internal/markdown/",
+      "status": "done"
+    },
+    {
+      "id": "engineering-template",
+      "goal": "Projects get a language-agnostic template with AGENTS.md, a staged verify gate, enforcement guidance and checkable knowledge",
+      "acceptance": ["A fresh template copy fails knowledge with an actionable checklist", "verify reports PASS, FAIL and SKIP and fails when nothing ran"],
+      "verify": "go test ./internal/knowledge/ . && shellcheck templates/engineering/verify",
+      "status": "done"
+    },
+    {
+      "id": "pok-scan-adopt",
+      "goal": "pok scan detects a project's stack and pok adopt installs the template without overwriting",
+      "acceptance": ["Python, Node, Go and polyglot fixtures are detected", "Existing files are never overwritten; dry run writes nothing"],
+      "verify": "go test ./internal/scan/ ./internal/adopt/",
+      "status": "done"
+    },
+    {
+      "id": "shared-workflows-policies",
+      "goal": "Four shared workflows and the policies exist and pass structural checks",
+      "acceptance": ["Each workflow has frontmatter, Steps and Done when", "Each policy links enforcing code or states human review"],
+      "verify": "go run ./cmd/pok check repo .",
+      "status": "done"
+    },
+    {
+      "id": "self-hosting",
+      "goal": "agent-home passes its own gate, including import boundaries checked against its architecture graph",
+      "acceptance": ["./verify exits 0 locally", "CI runs ./verify only"],
+      "verify": "./verify",
+      "status": "done"
+    },
+    {
+      "id": "ci-first-run",
+      "goal": "The GitHub Actions workflow passes on the remote",
+      "acceptance": ["The verify workflow run on main is green"],
+      "status": "blocked",
+      "notes": "Needs the commits pushed to GitHub; not pushed in the foundation session."
+    },
+    {
+      "id": "prebuilt-pok-binaries",
+      "goal": "Projects can install pok without a Go toolchain",
+      "acceptance": ["Tagged releases publish pok binaries for linux, macOS and windows", "README documents the download"],
+      "status": "todo"
+    },
+    {
+      "id": "template-update-path",
+      "goal": "An adopted project can see which template files changed since adoption",
+      "acceptance": ["A command lists template files that differ from the project's copy without modifying anything"],
+      "status": "todo",
+      "notes": "Deliberately out of scope for the foundation milestone; design before building."
+    }
+  ]
+}

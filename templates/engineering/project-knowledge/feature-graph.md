@@ -22,7 +22,7 @@ flowchart LR
 <!-- fill: one row per user-visible feature, then delete this marker. -->
 
 | Feature | Code | Tests | Docs |
-|---|---|---|---|
+| --- | --- | --- | --- |
 
 ## Rules
 

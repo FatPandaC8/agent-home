@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Establish with external evidence whether work is actually done, and report the result honestly. Use before claiming any task is complete, before committing, and whenever asked whether something works.
+description: Establish with external evidence whether work is actually done, and report the result honestly. Use when about to claim a task is complete, before committing, and whenever asked whether something works.
 ---
 
 # Verification

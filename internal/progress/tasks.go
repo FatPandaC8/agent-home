@@ -122,10 +122,14 @@ func Load(root, rel string) (*File, []cli.Finding) {
 // Summary prints tasks grouped by status, most actionable first.
 func Summary(w io.Writer, f *File) {
 	counts := map[string]int{}
+	width := 0
+	for _, t := range f.Tasks {
+		width = max(width, len(t.ID))
+	}
 	for _, s := range statusOrder {
 		for _, t := range f.Tasks {
 			if t.Status == s {
-				fmt.Fprintf(w, "%-12s %-24s %s\n", t.Status, t.ID, t.Goal)
+				fmt.Fprintf(w, "%-12s %-*s  %s\n", t.Status, width, t.ID, t.Goal)
 				counts[s]++
 			}
 		}

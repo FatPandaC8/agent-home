@@ -7,7 +7,7 @@ is the only file it does not copy.
 ## What a project gets
 
 | Path | Purpose |
-|---|---|
+| --- | --- |
 | [`AGENTS.md`](AGENTS.md) | The single, agent-neutral entry point: a short map to everything below |
 | [`verify`](verify) | The quality gate: `format → lint → types → test → architecture → knowledge` |
 | [`enforcement/`](enforcement/README.md) | Which mechanism enforces what, and adapters per ecosystem |

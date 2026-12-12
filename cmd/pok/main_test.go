@@ -26,6 +26,8 @@ func TestRun(t *testing.T) {
 		{[]string{"tasks", valid}, 0, "2 tasks: 0 in-progress, 0 blocked, 1 todo, 1 done"},
 		{[]string{"tasks", "--run", valid}, 0, "1 proofs run, 0 regressions"},
 		{[]string{"tasks", "--progress-dir", "nope", valid}, 1, "missing tasks file"},
+		{[]string{"check", "repo", "../.."}, 0, "repo: ok"},
+		{[]string{"check", "repo", valid}, 1, "required path is missing"},
 		{[]string{"scan", "../../testdata/scan/go-module"}, 0, "test          go test (go.mod)"},
 		{[]string{"scan", "--json", "../../testdata/scan/go-module"}, 0, `"category": "lint"`},
 		{[]string{"adopt", "--dry-run", "../../testdata/scan/go-module"}, 0, "would create  enforcement/adapters/go.md"},

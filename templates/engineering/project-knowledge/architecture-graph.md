@@ -23,14 +23,14 @@ a lower one.
 <!-- fill: your layers, then delete this marker. Remove the table if the project has no layering. -->
 
 | Layer | Level |
-|---|---|
+| --- | --- |
 
 ## Modules
 
 <!-- fill: one row per module or top-level component, then delete this marker. -->
 
 | Module | Path | Layer | May depend on |
-|---|---|---|---|
+| --- | --- | --- | --- |
 
 ## Rules
 
