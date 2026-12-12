@@ -36,7 +36,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | cli | `internal/cli/` | foundation | none |
 | markdown | `internal/markdown/` | foundation | cli |
-| template | `embed.go`, `templates/engineering/` | resources | none |
+| template | `embed.go`, `templates/engineering/`, `skills/` | resources | none |
 | progress | `internal/progress/` | checks | cli |
 | knowledge | `internal/knowledge/` | checks | cli, markdown, progress |
 | scan | `internal/scan/` | checks | knowledge |

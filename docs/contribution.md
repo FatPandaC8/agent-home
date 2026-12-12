@@ -35,7 +35,9 @@ How to change agent-home. Every change ends with `./verify` passing; CI runs the
 
 Follow [skills/README.md](../skills/README.md): the admission criteria, the layout, and the same
 frontmatter and section rules as workflows. A skill with no demonstrated recurring problem is
-rejected.
+rejected. To import a skill from elsewhere, follow
+[Imported skills](../skills/README.md#imported-skills): upstream text unchanged except for
+compatibility, with its license and a `PROVENANCE.md`. `pok check repo` enforces both.
 
 ## Adding a tool
 

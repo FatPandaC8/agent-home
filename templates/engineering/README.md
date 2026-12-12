@@ -2,7 +2,9 @@
 
 A language-agnostic starting point that makes a project understandable and checkable by
 coding agents and humans alike. `pok adopt <project>` copies it into a project. This README
-is the only file it does not copy.
+is the only file it does not copy. `pok adopt` also installs agent-home's skills into the
+project's `skills/`; they live in [agent-home's `skills/`](../../skills/README.md), not here, so
+there is one copy to maintain.
 
 ## What a project gets
 
@@ -18,6 +20,7 @@ is the only file it does not copy.
 | [`project-knowledge/decisions/`](project-knowledge/decisions/0000-template.md) | Decision records that name their enforcement |
 | [`progress/`](progress/README.md) | `tasks.json` (schema-checked, each task carrying its proof) and `handoff.md` |
 | [`workflows/`](workflows/README.md) | Where project-specific agent procedures go |
+| `skills/` | agent-home's [skills](../../skills/README.md#imported-skills) (`correct`, `reflect`, `architect`, `how`, `why`, `in-your-own-words`, `sharpen`), each with its license and provenance |
 
 ## Adopting it
 

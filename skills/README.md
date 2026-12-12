@@ -1,8 +1,8 @@
 # Skills
 
 Reusable, specialised agent capabilities: guidance for one recognisable, recurring problem.
-This directory is empty on purpose. A skill is added when a real problem has recurred,
-not in anticipation.
+`pok adopt` installs every skill here into a project's `skills/`. This README stays in
+agent-home.
 
 ## Skill, workflow, tool or policy?
 
@@ -52,6 +52,42 @@ description: Find the cause of a test that passes and fails intermittently. Use 
 ## Done when
 ```
 
+## Imported skills
+
+Skills taken from elsewhere keep their upstream methodology and text. agent-home changes only
+what compatibility requires, and records every change.
+
+| Skill | What it does | Upstream |
+| --- | --- | --- |
+| [correct](correct/SKILL.md) | Turns repeated agent mistakes into architecture, types, lints or tests, highest level first | pstack |
+| [reflect](reflect/SKILL.md) | Mines the session for durable learnings and proposes edits to existing skills | pstack |
+| [architect](architect/SKILL.md) | Sketches two shapes (types, signatures, modules) before code and picks one | pstack |
+| [how](how/SKILL.md) | Explains how a subsystem works, through one read-only exploring subagent | pstack |
+| [why](why/SKILL.md) | Explains why something is the way it is, from commits and PR discussions, with citations | pstack |
+| [in-your-own-words](in-your-own-words/SKILL.md) | Restates the user's goals and problem before work starts | pstack |
+| [sharpen](sharpen/SKILL.md) | Rewrites a task to be deeper rather than bigger | pstack |
+
+pstack is Lauren Tan's skill collection in [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack),
+MIT-licensed. Each skill's `PROVENANCE.md` pins the upstream commit and lists every change as
+upstream text next to agent-home text, plus the limitations that remain.
+
+Dependencies outside this set:
+
+- `architect` uses the pstack skill `arena` for large or contested designs. `arena` is not
+  imported, because it needs more pstack skills (`poteto-mode` and three principle skills) and
+  Cursor's model routing. Without it, `architect` sketches alone and says so.
+- `how` and `why` refer to each other, and both are imported.
+
+To import a skill:
+
+1. Copy upstream `SKILL.md` and its supporting files unchanged.
+2. Copy the upstream license verbatim to `LICENSE` in the skill directory.
+3. Make only compatibility changes: agent-specific tool calls, paths and trigger wording.
+   Keep the agent-specific form as an example next to the neutral one.
+4. Write `PROVENANCE.md` with `Author`, `Upstream`, `Path`, `Revision` (full commit SHA),
+   `License` and `Modified` fields, each change as upstream text next to agent-home text,
+   and the remaining limitations.
+
 ## Checked rules
 
 `pok check repo` enforces these for every `SKILL.md` in `skills/` and `workflows/`:
@@ -61,6 +97,9 @@ description: Find the cause of a test that passes and fails intermittently. Use 
 - `description` is at most 1024 characters and contains `Use when`, so agents know when to
   apply it.
 - The body has `## Steps` and `## Done when` sections: procedures with exit criteria, not essays.
+  Imported skills (those with a `PROVENANCE.md`) are exempt, so their upstream text stays intact.
+- An imported skill has a non-empty `LICENSE` and a `PROVENANCE.md` with every required field,
+  pinned to a full commit SHA.
 - All links resolve.
 
 ## Maintenance

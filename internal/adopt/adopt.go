@@ -34,9 +34,13 @@ var notCopied = map[string]bool{"README.md": true}
 // executable files keep their execute bit (embed.FS does not preserve modes).
 var executable = map[string]bool{"verify": true}
 
+// SkillsDir is where a project keeps its skills, relative to its root.
+const SkillsDir = "skills"
+
 // Options controls one adoption.
 type Options struct {
 	Template  fs.FS    // template root
+	Skills    fs.FS    // optional: one subdirectory per skill, installed under SkillsDir
 	Target    string   // project directory; must exist
 	Languages []string // detected languages, used to select adapters
 	DryRun    bool
@@ -63,28 +67,40 @@ func Adopt(o Options) ([]Action, error) {
 	}
 
 	var acts []Action
-	err = fs.WalkDir(o.Template, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+	err = install(o, o.Template, "", &acts, func(p string) bool {
+		if notCopied[p] {
+			return false
+		}
+		return !strings.HasPrefix(p, adapterDir) || wanted[path.Base(p)]
+	})
+	if err == nil && o.Skills != nil {
+		// Only skill directories are installed; top-level files (the README
+		// describing agent-home's skill conventions) stay in agent-home.
+		err = install(o, o.Skills, SkillsDir, &acts, func(p string) bool { return strings.Contains(p, "/") })
+	}
+	return acts, err
+}
+
+// install copies every file of src accepted by keep to Target/prefix,
+// appending one Action per file.
+func install(o Options, src fs.FS, prefix string, acts *[]Action, keep func(string) bool) error {
+	return fs.WalkDir(src, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !keep(p) {
 			return err
 		}
-		if notCopied[p] {
-			return nil
-		}
-		if strings.HasPrefix(p, adapterDir) && !wanted[path.Base(p)] {
-			return nil
-		}
-		dst := filepath.Join(o.Target, filepath.FromSlash(p))
+		rel := path.Join(prefix, p)
+		dst := filepath.Join(o.Target, filepath.FromSlash(rel))
 		if _, err := os.Lstat(dst); err == nil {
-			acts = append(acts, Action{Path: p, Reason: "exists"})
+			*acts = append(*acts, Action{Path: rel, Reason: "exists"})
 			return nil
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
-		acts = append(acts, Action{Path: p, Created: true})
+		*acts = append(*acts, Action{Path: rel, Created: true})
 		if o.DryRun {
 			return nil
 		}
-		b, err := fs.ReadFile(o.Template, p)
+		b, err := fs.ReadFile(src, p)
 		if err != nil {
 			return err
 		}
@@ -92,7 +108,7 @@ func Adopt(o Options) ([]Action, error) {
 			return err
 		}
 		mode := os.FileMode(0o644)
-		if executable[p] {
+		if executable[rel] {
 			mode = 0o755
 		}
 		// O_EXCL: never clobber a file that appeared since the check above.
@@ -106,7 +122,6 @@ func Adopt(o Options) ([]Action, error) {
 		}
 		return f.Close()
 	})
-	return acts, err
 }
 
 // Report prints the actions, the adapters chosen and the next steps.

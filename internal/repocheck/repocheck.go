@@ -72,7 +72,11 @@ func Check(root string) []cli.Finding {
 		out = append(out, markdown.CheckFences(d)...)
 		dir := path.Dir(rel)
 		if path.Base(rel) == "SKILL.md" && (path.Dir(dir) == "workflows" || path.Dir(dir) == "skills") {
-			out = append(out, CheckSkill(d)...)
+			imported := r.Exists(path.Join(dir, ProvenanceFile))
+			out = append(out, CheckSkill(d, imported)...)
+			if imported {
+				out = append(out, CheckProvenance(r, dir)...)
+			}
 		}
 	}
 	out = append(out, checkSkillDirs(root)...)
@@ -109,8 +113,9 @@ func markdownFiles(root string) []string {
 
 var skillNameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// CheckSkill enforces the SKILL.md conventions in skills/README.md.
-func CheckSkill(d *markdown.Doc) []cli.Finding {
+// CheckSkill enforces the SKILL.md conventions in skills/README.md. An
+// imported skill keeps its upstream body, so only its metadata is checked.
+func CheckSkill(d *markdown.Doc, imported bool) []cli.Finding {
 	var out []cli.Finding
 	add := func(line int, problem, fix string) {
 		out = append(out, cli.Finding{File: d.Path, Line: line, Problem: problem, Fix: fix})
@@ -137,10 +142,57 @@ func CheckSkill(d *markdown.Doc) []cli.Finding {
 	case !strings.Contains(desc, "Use when"):
 		add(2, "description does not say when to use it", "add a sentence starting with \"Use when\"")
 	}
+	if imported {
+		return out
+	}
 	for _, h := range []string{"steps", "done-when"} {
 		if !d.HasAnchor(h) {
 			add(0, "missing section "+map[string]string{"steps": "## Steps", "done-when": "## Done when"}[h],
 				"procedures need numbered steps and checkable exit criteria")
+		}
+	}
+	return out
+}
+
+// ProvenanceFile marks a skill imported from elsewhere and records where
+// it came from, under which license, and what agent-home changed.
+const ProvenanceFile = "PROVENANCE.md"
+
+// provenanceFields must each appear as "- **Field:** value".
+var provenanceFields = []string{"Author", "Upstream", "Path", "Revision", "License", "Modified"}
+
+var commitSHARe = regexp.MustCompile(`\b[0-9a-f]{40}\b`)
+
+// CheckProvenance requires an imported skill to carry its license text and a
+// complete provenance record pinned to an exact upstream commit.
+func CheckProvenance(r *markdown.Resolver, dir string) []cli.Finding {
+	var out []cli.Finding
+	lic := path.Join(dir, "LICENSE")
+	if b, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(lic))); err != nil || len(bytes.TrimSpace(b)) == 0 {
+		out = append(out, cli.Finding{File: lic, Problem: "imported skill without its license text",
+			Fix: "copy the upstream LICENSE file verbatim"})
+	}
+	rel := path.Join(dir, ProvenanceFile)
+	d, err := r.Load(rel)
+	if err != nil {
+		return append(out, cli.Finding{File: rel, Problem: err.Error()})
+	}
+	for _, f := range provenanceFields {
+		prefix := "- **" + f + ":**"
+		val, line := "", 0
+		for i, l := range d.Lines {
+			if strings.HasPrefix(l, prefix) {
+				val, line = strings.TrimSpace(strings.TrimPrefix(l, prefix)), i+1
+				break
+			}
+		}
+		switch {
+		case line == 0 || val == "":
+			out = append(out, cli.Finding{File: rel, Line: line, Problem: "provenance has no " + f,
+				Fix: "add a line \"" + prefix + " <value>\" (see skills/README.md#imported-skills)"})
+		case f == "Revision" && !commitSHARe.MatchString(val):
+			out = append(out, cli.Finding{File: rel, Line: line, Problem: "revision is not a full commit SHA",
+				Fix: "pin the exact upstream commit (40 hex characters)"})
 		}
 	}
 	return out

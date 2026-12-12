@@ -26,7 +26,7 @@ func files(t *testing.T, root string) []string {
 
 func TestAdoptEmptyProject(t *testing.T) {
 	dir := t.TempDir()
-	o := Options{Template: agenthome.EngineeringTemplate(), Target: dir, Languages: []string{"Python", "JavaScript"}}
+	o := Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Target: dir, Languages: []string{"Python", "JavaScript"}}
 	acts, err := Adopt(o)
 	if err != nil {
 		t.Fatal(err)
@@ -40,12 +40,13 @@ func TestAdoptEmptyProject(t *testing.T) {
 		"enforcement/adapters/python.md", "enforcement/adapters/typescript.md",
 		"project-knowledge/feature-graph.md", "project-knowledge/architecture-graph.md",
 		"project-knowledge/decisions/0000-template.md", "progress/tasks.json", "workflows/README.md",
+		"skills/how/SKILL.md", "skills/how/LICENSE", "skills/how/PROVENANCE.md", "skills/architect/SKILL.md",
 	} {
 		if !got[want] {
 			t.Errorf("missing %s in %v", want, got)
 		}
 	}
-	for _, unwanted := range []string{"README.md", "enforcement/adapters/go.md", "enforcement/adapters/rust.md", "enforcement/adapters/shell.md"} {
+	for _, unwanted := range []string{"README.md", "skills/README.md", "enforcement/adapters/go.md", "enforcement/adapters/rust.md", "enforcement/adapters/shell.md"} {
 		if got[unwanted] {
 			t.Errorf("should not copy %s", unwanted)
 		}

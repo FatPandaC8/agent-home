@@ -10,7 +10,7 @@ framework. It never runs agents; it shapes the repositories agents work in.
 | --- | --- | --- |
 | [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge with the Feature and Architecture Graphs, progress tracking | projects, through `pok adopt` |
 | [`workflows/`](../workflows/) | Agent procedures shared by all projects: initialization, task execution, verification, continuity | agents, read directly or installed as skills |
-| [`skills/`](../skills/README.md) | Specialised capabilities for recurring problems; empty until a problem earns one | agents |
+| [`skills/`](../skills/README.md) | Specialised capabilities for recurring problems, including seven imported from pstack with license and provenance | agents; installed into projects by `pok adopt` |
 | [`tools/`](../tools/README.md) → `pok` | Deterministic operations agents would otherwise compose by hand: scan, adopt, check, tasks | agents, each project's `verify`, agent-home's own `verify` |
 | [`policies/`](../policies/README.md) | Cross-project rules, each tied to the code that enforces it | agents and reviewers |
 | [`docs/`](.) | Documentation about agent-home itself | contributors |
@@ -95,7 +95,7 @@ agent-home/
 ├── README.md                     # what agent-home is, quick start
 ├── verify                        # agent-home's own quality gate
 ├── go.mod                        # Go module; standard library only
-├── embed.go                      # embeds templates/engineering into pok
+├── embed.go                      # embeds templates/engineering and skills/ into pok
 ├── verify_test.go                # tests the verify engine itself
 ├── cmd/
 │   └── pok/                      # CLI: flag parsing and dispatch
@@ -122,7 +122,14 @@ agent-home/
 │   ├── task-execution/
 │   ├── verification/
 │   └── continuity/
-├── skills/                       # convention only, no skills yet
+├── skills/                       # convention + imported pstack skills (installed by pok adopt)
+│   ├── correct/                  # SKILL.md, LICENSE, PROVENANCE.md in each
+│   ├── reflect/
+│   ├── architect/
+│   ├── how/
+│   ├── why/
+│   ├── in-your-own-words/
+│   └── sharpen/
 ├── tools/                        # tool contract and command index
 ├── policies/                     # cross-project rules with enforcement links
 ├── progress/                     # agent-home's own tasks.json and handoff

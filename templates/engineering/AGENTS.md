@@ -25,6 +25,7 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 | Why something is the way it is | [decisions/](project-knowledge/decisions/) |
 | Current work and how to prove it | [tasks.json](progress/tasks.json), [handoff.md](progress/handoff.md) |
 | How quality is enforced | [enforcement/README.md](enforcement/README.md) |
+| A skill named in a request (`how`, `why`, `architect`, …) | `skills/<name>/SKILL.md` |
 
 ## Working rules
 

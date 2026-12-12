@@ -27,7 +27,7 @@ const usage = `pok: tools that make projects legible and checkable for coding ag
 Usage:
   pok scan [--json] [--knowledge-dir D] [dir]
                                detect languages, tools, commands, CI, agent files, adoption state
-  pok adopt [--dry-run] [dir]  install the engineering template; never overwrites
+  pok adopt [--dry-run] [dir]  install the engineering template and skills; never overwrites
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
   pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
@@ -177,7 +177,7 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	for _, l := range r.Languages {
 		langs = append(langs, l.Name)
 	}
-	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Target: dir, Languages: langs, DryRun: *dry}
+	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Target: dir, Languages: langs, DryRun: *dry}
 	acts, err := adopt.Adopt(o)
 	if err != nil {
 		fmt.Fprintf(stderr, "pok adopt: %v\n", err)

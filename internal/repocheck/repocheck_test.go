@@ -31,7 +31,7 @@ func TestCheckSkill(t *testing.T) {
 		strings.Replace(good, "## Steps\n\n1. x\n", "Just do it well.\n", 1): "missing section ## Steps",
 	}
 	for in, want := range cases {
-		fs := CheckSkill(markdown.Parse("skills/demo/SKILL.md", []byte(in)))
+		fs := CheckSkill(markdown.Parse("skills/demo/SKILL.md", []byte(in)), false)
 		if want == "" {
 			if len(fs) != 0 {
 				t.Errorf("unexpected findings: %v", fs)
@@ -157,5 +157,51 @@ func TestCheckImports(t *testing.T) {
 		!strings.Contains(got[0]+got[1], "b/b.go:5: module b imports c") ||
 		!strings.Contains(got[0]+got[1], "Go package orphan is not in the architecture graph") {
 		t.Errorf("unexpected findings:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+func TestImportedSkill(t *testing.T) {
+	// An imported skill keeps its upstream body: no Steps/Done when required,
+	// but metadata rules still apply.
+	body := "---\nname: demo\ndescription: Does a thing. Use when invoked as /demo.\n---\n\nDo the thing.\n"
+	if fs := CheckSkill(markdown.Parse("skills/demo/SKILL.md", []byte(body)), true); len(fs) != 0 {
+		t.Errorf("imported skill held to local body rules: %v", fs)
+	}
+	noTrigger := strings.Replace(body, " Use when invoked as /demo.", "", 1)
+	if fs := CheckSkill(markdown.Parse("skills/demo/SKILL.md", []byte(noTrigger)), true); len(fs) != 1 {
+		t.Errorf("imported skill metadata not checked: %v", fs)
+	}
+}
+
+func TestCheckProvenance(t *testing.T) {
+	full := "# Provenance\n\n- **Author:** A\n- **Upstream:** https://example.com/r\n- **Path:** `s/SKILL.md`\n" +
+		"- **Revision:** `c6a1d764ee9eb0308ee099e17c04e566c76128b9`\n- **License:** MIT\n- **Modified:** no\n"
+	cases := []struct {
+		name, prov, license string
+		want                []string
+	}{
+		{"complete", full, "MIT License\n", nil},
+		{"no license file", full, "", []string{"without its license text"}},
+		{"missing author", strings.Replace(full, "- **Author:** A\n", "", 1), "MIT\n", []string{"provenance has no Author"}},
+		{"short revision", strings.Replace(full, "c6a1d764ee9eb0308ee099e17c04e566c76128b9", "c6a1d76", 1), "MIT\n", []string{"not a full commit SHA"}},
+	}
+	for _, c := range cases {
+		root := t.TempDir()
+		dir := filepath.Join(root, "skills", "demo")
+		os.MkdirAll(dir, 0o755)
+		os.WriteFile(filepath.Join(dir, ProvenanceFile), []byte(c.prov), 0o644)
+		if c.license != "" {
+			os.WriteFile(filepath.Join(dir, "LICENSE"), []byte(c.license), 0o644)
+		}
+		fs := CheckProvenance(markdown.NewResolver(root), "skills/demo")
+		if len(fs) != len(c.want) {
+			t.Errorf("%s: want %v, got %v", c.name, c.want, fs)
+			continue
+		}
+		for i, w := range c.want {
+			if !strings.Contains(fs[i].Problem, w) {
+				t.Errorf("%s: want %q, got %v", c.name, w, fs[i])
+			}
+		}
 	}
 }

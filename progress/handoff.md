@@ -20,6 +20,13 @@
   output pipe open (see `internal/progress/proc_unix.go`).
 - The verify engine exists twice (template and root). `pok check repo` keeps the two identical.
 
+## Later session: pstack skills (2026-12-13)
+
+- Done: `import-pstack-skills`. Seven skills from Lauren Tan's pstack at
+  `c6a1d764ee9eb0308ee099e17c04e566c76128b9`; `pok adopt` now installs `skills/` into projects.
+- Upstream `architect` (rewritten in `2f87c854`) depends only on `arena`, not on `how`.
+- Blocked: `decide-arena-import` waits for the owner.
+
 ## Next step
 
 Push to GitHub and confirm the `verify` workflow passes (`ci-first-run`).

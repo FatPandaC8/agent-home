@@ -13,7 +13,7 @@ go install github.com/FatPandaC8/agent-home/cmd/pok@latest
 | Command | Use case | Used by |
 | --- | --- | --- |
 | `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
-| `pok adopt [--dry-run] [dir]` | Install the engineering template into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
+| `pok adopt [--dry-run] [dir]` | Install the engineering template and agent-home's skills into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
 | `pok tasks [--run] [--timeout T] [dir]` | List tasks, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [verification](../workflows/verification/SKILL.md) |
 | `pok check repo [dir]` | agent-home's self-checks: structure, links, skill frontmatter, policies, verify engine, Go import boundaries | agent-home's own [`verify`](../verify) |
