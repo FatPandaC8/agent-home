@@ -13,7 +13,7 @@ there is one copy to maintain.
 | [`AGENTS.md`](AGENTS.md) | The single, agent-neutral entry point: a short map to everything below |
 | [`verify`](verify) | The quality gate: `format → lint → types → test → architecture → knowledge` |
 | [`.github/workflows/verify.yml`](.github/workflows/verify.yml) | CI: installs `pok`, runs `./verify` and the task proofs |
-| [`enforcement/`](enforcement/README.md) | Which mechanism enforces what, and adapters per ecosystem |
+| [`enforcement/`](enforcement/README.md) | Which mechanism enforces what, and what each `verify` stage must check |
 | [`project-knowledge/overview.md`](project-knowledge/overview.md) | Purpose, scope, stack, commands, glossary |
 | [`project-knowledge/architecture.md`](project-knowledge/architecture.md) | Layers, invariants, data flow |
 | [`project-knowledge/feature-graph.md`](project-knowledge/feature-graph.md) | Feature → code → tests → docs, checked against the filesystem |
@@ -26,12 +26,12 @@ there is one copy to maintain.
 ## Adopting it
 
 1. `pok scan <project>`: see what the project already has.
-2. `pok adopt <project>`: copies the template. Existing files are never overwritten, and only
-   adapters for detected languages are copied.
+2. `pok adopt <project>`: copies the template. Existing files are never overwritten.
 3. `cd <project> && ./verify`. It fails at first, and that is intended: the failures are
    the adoption checklist.
    - `knowledge` lists every unfilled `<!-- fill: … -->` marker and every empty graph.
-   - `SKIP` stages are the ones still to configure from `enforcement/adapters/`.
+   - `SKIP` stages are the ones still to write. Write each one with the project's own tools,
+     following `enforcement/README.md`.
 4. Work through the list until `./verify` passes. The shared
    [initialization workflow](../../workflows/initialization/SKILL.md) is the step-by-step version.
 

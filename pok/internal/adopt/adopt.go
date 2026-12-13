@@ -12,22 +12,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
 	"strings"
 )
-
-// adapterDir holds per-ecosystem stage implementations inside the template.
-const adapterDir = "enforcement/adapters/"
-
-// AdaptersFor maps detected languages to adapter files.
-var AdaptersFor = map[string]string{
-	"Python":     "python.md",
-	"TypeScript": "typescript.md",
-	"JavaScript": "typescript.md",
-	"Go":         "go.md",
-	"Rust":       "rust.md",
-	"Shell":      "shell.md",
-}
 
 // notCopied are template files that describe the template itself.
 var notCopied = map[string]bool{"README.md": true}
@@ -40,11 +26,10 @@ const SkillsDir = "skills"
 
 // Options controls one adoption.
 type Options struct {
-	Template  fs.FS    // template root
-	Skills    fs.FS    // optional: one subdirectory per skill, installed under SkillsDir
-	Workflows fs.FS    // optional: one subdirectory per workflow, installed under SkillsDir too
-	Target    string   // project directory; must exist
-	Languages []string // detected languages, used to select adapters
+	Template  fs.FS  // template root
+	Skills    fs.FS  // optional: one subdirectory per skill, installed under SkillsDir
+	Workflows fs.FS  // optional: one subdirectory per workflow, installed under SkillsDir too
+	Target    string // project directory; must exist
 	DryRun    bool
 	Force     bool // update only: take the template's version on a conflict
 }
@@ -62,14 +47,13 @@ func Adopt(o Options) ([]Action, error) {
 	if err != nil || !st.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory: create it first", o.Target)
 	}
-	wanted := wantedAdapters(o.Languages)
 	lock, err := ReadLock(o.Target)
 	if err != nil {
 		return nil, err
 	}
 
 	var acts []Action
-	for _, src := range sources(o, wanted, nil) {
+	for _, src := range sources(o) {
 		if err := install(o, src.fsys, src.prefix, &acts, src.keep, lock); err != nil {
 			return acts, err
 		}
@@ -87,18 +71,12 @@ type source struct {
 	keep   func(string) bool
 }
 
-// sources lists what a project receives: the template (only the adapters
-// in wanted, or that the project already has when has is given), then the
-// skill and workflow directories. Top-level files of skills/ and
-// workflows/ stay in agent-home.
-func sources(o Options, wanted map[string]bool, has func(rel string) bool) []source {
+// sources lists what a project receives: the template, then the skill
+// and workflow directories. Top-level files of skills/ and workflows/ stay
+// in agent-home.
+func sources(o Options) []source {
 	dirsOnly := func(p string) bool { return strings.Contains(p, "/") }
-	out := []source{{o.Template, "", func(p string) bool {
-		if notCopied[p] {
-			return false
-		}
-		return !strings.HasPrefix(p, adapterDir) || wanted[path.Base(p)] || has != nil && has(p)
-	}}}
+	out := []source{{o.Template, "", func(p string) bool { return !notCopied[p] }}}
 	if o.Skills != nil {
 		out = append(out, source{o.Skills, SkillsDir, dirsOnly})
 	}
@@ -107,17 +85,6 @@ func sources(o Options, wanted map[string]bool, has func(rel string) bool) []sou
 		out = append(out, source{o.Workflows, SkillsDir, dirsOnly})
 	}
 	return out
-}
-
-// wantedAdapters maps the languages to adapter file names.
-func wantedAdapters(langs []string) map[string]bool {
-	wanted := map[string]bool{}
-	for _, l := range langs {
-		if a, ok := AdaptersFor[l]; ok {
-			wanted[a] = true
-		}
-	}
-	return wanted
 }
 
 // install copies every file of src accepted by keep to Target/prefix,
@@ -164,7 +131,7 @@ func install(o Options, src fs.FS, prefix string, acts *[]Action, keep func(stri
 	})
 }
 
-// Report prints the actions, the adapters chosen and the next steps.
+// Report prints the actions and the next steps.
 func Report(w io.Writer, o Options, acts []Action) {
 	verb := "created"
 	if o.DryRun {
@@ -181,21 +148,6 @@ func Report(w io.Writer, o Options, acts []Action) {
 		}
 	}
 
-	var adapters []string
-	seen := map[string]bool{}
-	for _, l := range o.Languages {
-		if a, ok := AdaptersFor[l]; ok && !seen[a] {
-			seen[a] = true
-			adapters = append(adapters, strings.TrimSuffix(a, ".md"))
-		}
-	}
-	sort.Strings(adapters)
-	if len(adapters) == 0 {
-		fmt.Fprintln(w, "adapters      none matched; configure verify stages by hand (enforcement/README.md)")
-	} else {
-		fmt.Fprintf(w, "adapters      %s\n", strings.Join(adapters, ", "))
-	}
-
 	if o.DryRun {
 		fmt.Fprintf(w, "adopt: %d would be created, %d skipped (dry run, nothing written)\n", created, skipped)
 		return
@@ -204,7 +156,7 @@ func Report(w io.Writer, o Options, acts []Action) {
 	fmt.Fprint(w, `next:
   1. ./verify             its failures are the adoption checklist
   2. fill project-knowledge/ and AGENTS.md until "knowledge" passes
-  3. replace skip lines in verify using enforcement/adapters/
+  3. write each verify stage for this project (enforcement/README.md); pok scan lists the tools it found
   4. ./verify passes → commit
 `)
 }

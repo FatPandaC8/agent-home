@@ -1,2 +1,16 @@
 # To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.
-tasks: []
+tasks:
+  - id: sign-when-judgment
+    goal: Every plan declares the paths it touches; the human approves a plan only when those paths include a protected path, and pok checks that the work stays inside them
+    status: todo
+    acceptance:
+      - A plan whose touches avoid every path in progress/protected.yaml runs without approval
+      - A plan whose touches include a protected path cannot run until the human approves it
+      - pok tasks done refuses a diff that changes a file outside the plan's touches, or a protected file or a weakened check under an unapproved plan
+    verify: go test ./pok/internal/plan/ ./pok/internal/progress/ ./pok/internal/diffcheck/ ./pok/
+  - id: code-needs-task
+    goal: pok check diff fails a change to source code that is not recorded through a task
+    status: todo
+    acceptance:
+      - pok check diff fails a diff that changes source code but nothing in progress/
+    verify: go test ./pok/internal/diffcheck/

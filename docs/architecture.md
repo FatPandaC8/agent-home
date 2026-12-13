@@ -101,9 +101,10 @@ Rules that follow from this split:
 
 - agent-home contains no facts about any particular project, and no agent-specific files.
 - A project never needs to copy agent-home. It needs the template once and the `pok` binary.
-- Language-specific configuration lives in the project. The template only offers adapters.
-- Template updates do not flow into adopted projects. Re-running `pok adopt` adds new template
-  files and leaves existing ones alone.
+- Language-specific configuration lives in the project. The template ships no tool commands:
+  each project writes its own `verify` stages.
+- `pok adopt update` brings template changes into adopted projects. It never overwrites a file
+  that the project changed.
 
 ## Two graphs, no codebase graph
 
@@ -155,8 +156,7 @@ agent-home/
 │       ├── AGENTS.md
 │       ├── verify
 │       ├── .github/workflows/    # CI for adopted projects
-│       ├── enforcement/
-│       │   └── adapters/         # python, typescript, go, rust, shell
+│       ├── enforcement/          # what each verify stage must enforce
 │       ├── project-knowledge/
 │       │   └── decisions/
 │       ├── progress/

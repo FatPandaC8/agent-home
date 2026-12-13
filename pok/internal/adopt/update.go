@@ -72,13 +72,9 @@ func Update(o Options) ([]Action, error) {
 	if err != nil {
 		return nil, err
 	}
-	has := func(rel string) bool {
-		_, err := os.Lstat(filepath.Join(o.Target, filepath.FromSlash(rel)))
-		return err == nil
-	}
 	inTemplate := map[string]bool{}
 	var acts []Action
-	for _, src := range sources(o, wantedAdapters(o.Languages), has) {
+	for _, src := range sources(o) {
 		err := fs.WalkDir(src.fsys, ".", func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !src.keep(p) {
 				return err

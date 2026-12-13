@@ -137,12 +137,10 @@ A project on another CI system deletes this file and runs the same commands ther
 The style check does not cover the ASD-STE100 dictionary of approved words. ASD licenses that
 dictionary, so review covers word choice.
 
-## Adapters
+## Writing the stages
 
-Copy-ready stage bodies for common ecosystems. These are starting points: pin tool versions
-in the project, not here. `pok adopt` copies only the adapters matching the languages it
-detects. All adapters live in
-[agent-home's template](https://github.com/FatPandaC8/agent-home/tree/main/templates/engineering/enforcement/adapters).
-
-For an ecosystem with no adapter, configure each stage with that ecosystem's formatter,
-linter, type checker, test runner and import checker, following the stage definitions above.
+The template ships no tool commands. Each project writes its own stage bodies when it adopts
+the template, because the right tool and its version belong to the project. Use the tools
+that `pok scan` finds, and prefer a command that the project already runs, such as
+`npm run lint`. For each stage, choose the formatter, linter, type checker, test runner or
+import checker that does what the stage definition above says.

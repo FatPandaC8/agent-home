@@ -168,3 +168,10 @@ tasks:
     acceptance:
       - Step 1 of the task-execution workflow tells plan writers how to write a grep check that cannot match text that was already there
     verify: grep -q 'grep -x' workflows/task-execution/SKILL.md
+  - id: drop-adapters
+    goal: The template ships no language adapters; the agent writes each verify stage for its project during initialization
+    status: done
+    acceptance:
+      - templates/engineering/enforcement/adapters/ no longer exists and pok adopt selects nothing by language
+      - The initialization workflow tells the agent to write each verify stage for the project
+    verify: test ! -e templates/engineering/enforcement/adapters && go test ./pok/internal/adopt/

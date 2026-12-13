@@ -12,7 +12,6 @@
 #
 # Configure a stage by replacing its `skip` line with real commands.
 # Stage meaning and order: enforcement/README.md
-# Copy-ready implementations: enforcement/adapters/
 #
 # Each stage runs in a subshell with `set -e`: any failing command fails the
 # stage, and `cd` or `exit` inside a stage cannot affect other stages.

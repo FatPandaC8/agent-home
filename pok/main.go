@@ -236,16 +236,7 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return cli.ExitUsage
 	}
-	r, err := scan.Scan(dir)
-	if err != nil {
-		fmt.Fprintf(stderr, "pok adopt: %v\n", err)
-		return cli.ExitUsage
-	}
-	var langs []string
-	for _, l := range r.Languages {
-		langs = append(langs, l.Name)
-	}
-	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, Languages: langs, DryRun: *dry}
+	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, DryRun: *dry}
 	if update {
 		o.Force = *force
 		acts, err := adopt.Update(o)

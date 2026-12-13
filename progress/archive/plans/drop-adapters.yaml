@@ -1,0 +1,62 @@
+# Plan for task drop-adapters. pok rewrites this file: put notes in `notes`, not in comments.
+task: drop-adapters
+goal: The template ships no language adapters; the agent writes each verify stage for its project during initialization
+status: completed
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T15:47:04Z"
+  hash: sha256:3b2c0be97852b21e
+nodes:
+  - id: remove
+    task: 'Delete templates/engineering/enforcement/adapters/. In pok adopt, remove adapterDir, AdaptersFor, wantedAdapters, Options.Languages and the adapters line of the report; pok adopt no longer scans languages; its next steps say to write each verify stage from enforcement/README.md. Update the adopt, update and main tests. In the same node, rewrite every document that names adapters: the comment in templates/engineering/verify, templates/engineering/README.md, templates/engineering/enforcement/README.md, workflows/initialization/SKILL.md (the agent writes each stage, using pok scan as a hint), docs/architecture.md and pok/README.md. Write decision 0021, which notes that pok adopt update deletes the adapter files that a project never edited.'
+    depends_on: []
+    expected_output: No adapter files or mentions remain in the template, the workflows, the adopt code or those docs, and the tests pass
+    verification: test ! -e templates/engineering/enforcement/adapters && ! grep -rqi adapter templates/engineering workflows/initialization pok/internal/adopt pok/README.md docs/architecture.md && test -f docs/decisions/0021-no-language-adapters.md && go test ./pok/... && go run ./pok check repo .
+    status: completed
+    evidence:
+      at: "2026-12-13T15:48:06Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok	0.143s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/adopt	0.025s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/cli	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/diffcheck	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/docrules	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/knowledge	0.047s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/markdown	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/plan	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/progress	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/repocheck	0.039s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/scan	0.003s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/source	(cached)
+        repo: ok
+  - id: gate
+    task: Run the gate, the task proofs and the diff check
+    depends_on: [remove]
+    expected_output: All pass
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: completed
+    evidence:
+      at: "2026-12-13T15:48:09Z"
+      exit: 0
+      output: |-
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  ci-first-run
+        PASS  template-update-path
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work
+        PASS  grep-check-rule
+        PASS  drop-adapters (status in-progress: proof passes, confirm acceptance and mark done)
+        PASS  sign-when-judgment (status todo: proof passes, confirm acceptance and mark done)
+        PASS  code-needs-task (status todo: proof passes, confirm acceptance and mark done)
+        25 proofs run, 0 regressions
+        diff: ok

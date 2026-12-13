@@ -1,0 +1,27 @@
+# Plan for task code-needs-task. pok rewrites this file: put notes in `notes`, not in comments.
+task: code-needs-task
+goal: pok check diff fails a change to source code that is not recorded through a task
+status: approved
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T15:47:04Z"
+  hash: sha256:edfb3ab600ec902a
+nodes:
+  - id: rule
+    task: In diffcheck, when the diff changes a source file (a file whose extension source.Language knows, outside source.SkipDirs) and changes no file under the progress directory, report "source code changed without a task" with the fix to do the work through pok tasks. A decision record does not cover it. Add a --progress-dir flag to pok check diff (default progress). Tests in pok/internal/diffcheck and pok/main_test.go.
+    depends_on: []
+    expected_output: A code change without a progress/ change fails; with one, or with no code change, it passes
+    verification: go test ./pok/internal/diffcheck/ ./pok/ && go build -o /dev/null ./pok
+    status: pending
+  - id: docs
+    task: Describe the rule in the pok check diff row of pok/README.md and in templates/engineering/enforcement/README.md; write decision 0023
+    depends_on: [rule]
+    expected_output: A reader knows that a code change must come with a task change, and why
+    verification: grep -q "without a task" pok/README.md && grep -q "without a task" templates/engineering/enforcement/README.md && test -f docs/decisions/0023-code-changes-need-a-task.md && go run ./pok check repo .
+    status: pending
+  - id: gate
+    task: Run the gate, the task proofs and the diff check
+    depends_on: [docs]
+    expected_output: All pass
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: pending

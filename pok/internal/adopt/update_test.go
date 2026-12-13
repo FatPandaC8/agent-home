@@ -15,7 +15,7 @@ import (
 func adopted(t *testing.T) (Options, string) {
 	t.Helper()
 	dir := t.TempDir()
-	o := Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, Languages: []string{"Go"}}
+	o := Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir}
 	if _, err := Adopt(o); err != nil {
 		t.Fatal(err)
 	}
@@ -263,21 +263,21 @@ func TestUpdateKeepsVerifyWithoutMarker(t *testing.T) {
 	}
 }
 
-func TestUpdateAdapters(t *testing.T) {
+func TestUpdateLeavesProjectFilesInSharedFolders(t *testing.T) {
 	o, dir := adopted(t)
-	put(t, dir, "enforcement/adapters/rust.md", "old rust\n") // an adapter the project added by hand, not in the lock
+	put(t, dir, "enforcement/ours.md", "our stage notes\n") // written by the project, not in the lock
 	acts, err := Update(o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(outcome(acts, "enforcement/adapters/rust.md"), Conflict) || outcome(acts, "enforcement/adapters/python.md") != "absent" {
-		t.Errorf("adapters: rust %s, python %s", outcome(acts, "enforcement/adapters/rust.md"), outcome(acts, "enforcement/adapters/python.md"))
+	if outcome(acts, "enforcement/ours.md") != "absent" || read(t, dir, "enforcement/ours.md") != "our stage notes\n" {
+		t.Error("update touched a project file in a shared folder")
 	}
 }
 
 func TestShared(t *testing.T) {
 	for rel, want := range map[string]bool{
-		"skills/how/SKILL.md": true, "enforcement/adapters/go.md": true, "progress/README.md": true,
+		"skills/how/SKILL.md": true, "enforcement/stages.md": true, "progress/README.md": true,
 		"AGENTS.md": false, "progress/tasks.yaml": false, "project-knowledge/overview.md": false,
 		"skillsx/a.md": false, "verify": false,
 	} {

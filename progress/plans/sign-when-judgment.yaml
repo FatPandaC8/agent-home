@@ -1,0 +1,51 @@
+# Plan for task sign-when-judgment. pok rewrites this file: put notes in `notes`, not in comments.
+task: sign-when-judgment
+goal: Every plan declares the paths it touches; the human approves a plan only when those paths include a protected path, and pok checks that the work stays inside them
+status: approved
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T15:47:04Z"
+  hash: sha256:2f74a05043df43b2
+nodes:
+  - id: task-base
+    task: 'Add an optional base field to tasks: pok tasks start writes the HEAD commit there when the project is a git repository. Tests in pok/internal/progress.'
+    depends_on: []
+    expected_output: A started task records the commit it started from
+    verification: go test ./pok/internal/progress/
+    status: pending
+  - id: changed-files
+    task: 'Add diffcheck.Files: the paths that differ between a commit and the working tree, untracked files included. Tests in pok/internal/diffcheck.'
+    depends_on: []
+    expected_output: Files lists committed, uncommitted and untracked changes since a commit
+    verification: go test ./pok/internal/diffcheck/
+    status: pending
+  - id: protected
+    task: In pok/internal/plan, read progress/protected.yaml (a list of path patterns; missing file = empty list; progress/protected.yaml itself is always protected). A pattern ending in / matches everything below it; any other pattern is a path.Match glob. Add Match(pattern, path) and Overlaps(a, b), which is true when the literal parts before the first wildcard of a and b are equal or one is a parent directory of the other, so that it errs toward approval. Tests.
+    depends_on: []
+    expected_output: Patterns match paths as documented, and overlap errs toward approval
+    verification: go test ./pok/internal/plan/
+    status: pending
+  - id: plan-gate
+    task: Add a top-level touches list (path patterns) to plans. It is part of the approval hash only when it is not empty, so archived approvals stay valid. A plan without approval must have touches; an approved plan without touches keeps today's rules. A plan without approval may run when no touches pattern overlaps a protected pattern; when one overlaps, no node may be running or completed until the human approves, and the finding names the protected path. Plan status is draft only until a node starts. Tests.
+    depends_on: [protected]
+    expected_output: An unprotected plan runs without approval; a plan that touches a protected path cannot run until it is approved
+    verification: go test ./pok/internal/plan/
+    status: pending
+  - id: done-gate
+    task: 'pok tasks done compares the working tree with the task base, ignoring progress/ except progress/protected.yaml. When the plan has touches, it refuses a changed file that no touches pattern matches (fix: add it to touches, which needs a new approval if the plan was approved, or undo the change). Under a plan without approval, it also refuses a changed protected file, any weakening change that diffcheck finds, and a task without a base. Tests in pok/main_test.go.'
+    depends_on: [task-base, changed-files, plan-gate]
+    expected_output: Work outside touches is refused; protected or weakening changes are refused without approval; work inside touches finishes
+    verification: go test ./pok/ && go build -o /dev/null ./pok
+    status: pending
+  - id: docs
+    task: Add templates/engineering/progress/protected.yaml with defaults (verify, .github/, AGENTS.md, the dependency manifests, project-knowledge/decisions/, project-knowledge/architecture-graph.md) and agent-home's own progress/protected.yaml (go.mod, go.sum, verify, templates/engineering/verify, .github/, AGENTS.md, policies/, docs/decisions/, docs/architecture-graph.md). Document touches and protected.yaml in templates/engineering/progress/README.md and templates/engineering/progress/plans/README.md; in workflows/task-execution/SKILL.md, step 1 declares touches and step 2 stops for approval only when pok plan check says a protected path is touched; update templates/engineering/AGENTS.md, policy 13 and pok/README.md. Write decision 0022.
+    depends_on: [done-gate]
+    expected_output: A reader knows how to declare touches, which paths need approval and how to change that list
+    verification: test -f templates/engineering/progress/protected.yaml && test -f progress/protected.yaml && grep -q "protected.yaml" workflows/task-execution/SKILL.md && grep -q "touches" templates/engineering/progress/plans/README.md && test -f docs/decisions/0022-approval-by-protected-paths.md && go run ./pok check repo .
+    status: pending
+  - id: gate
+    task: Run the gate, the task proofs and the diff check
+    depends_on: [docs]
+    expected_output: All pass
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: pending
