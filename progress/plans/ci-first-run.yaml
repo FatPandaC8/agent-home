@@ -1,0 +1,26 @@
+# Plan for task ci-first-run. pok rewrites this file: put notes in `notes`, not in comments.
+task: ci-first-run
+goal: The committed tree passes ./verify in a fresh clone and the verify workflow on GitHub is green
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T14:32:15Z"
+  hash: sha256:297b00dfc58f3165
+nodes:
+  - id: fix-ignore
+    task: Replace the coverage.* line in .gitignore with patterns that match only coverage reports, and commit pok/internal/knowledge/coverage.go
+    depends_on: []
+    expected_output: coverage.go is tracked and no source file is ignored
+    verification: '! git check-ignore -q pok/internal/knowledge/coverage.go && git ls-files --error-unmatch pok/internal/knowledge/coverage.go >/dev/null && test -z "$(git ls-files --others --ignored --exclude-standard -- "*.go" "*.md" "*.sh")"'
+    status: running
+  - id: clean-clone
+    task: Run the gate in a fresh clone of the committed tree, the way CI sees it
+    depends_on: [fix-ignore]
+    expected_output: ./verify passes in the clone
+    verification: d=$(mktemp -d) && git clone -q "$PWD" "$d/r" && cd "$d/r" && ./verify
+    status: pending
+  - id: ci-green
+    task: Push main to origin and wait for the verify workflow
+    depends_on: [clean-clone]
+    expected_output: The verify run for the pushed commit succeeded
+    verification: test "$(gh run list --commit "$(git rev-parse HEAD)" --workflow verify --json conclusion -q '.[0].conclusion')" = success
+    status: pending

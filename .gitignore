@@ -1,4 +1,6 @@
 /bin/
 *.test
 *.out
-coverage.*
+# Coverage reports only; a broad coverage.* also hid coverage.go.
+coverage.html
+*.coverprofile

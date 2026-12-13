@@ -85,10 +85,12 @@ tasks:
     verify: go test ./pok/internal/adopt/ ./pok/internal/plan/ ./pok/internal/knowledge/
   - id: ci-first-run
     goal: The GitHub Actions workflow passes on the remote
-    status: blocked
+    status: in-progress
     acceptance:
       - The verify workflow run on main is green
-    notes: Needs the commits pushed to GitHub; not pushed in the foundation session.
+      - A fresh clone of the committed tree passes ./verify
+    verify: d=$(mktemp -d) && git clone -q "$PWD" "$d/r" && cd "$d/r" && ./verify
+    notes: 'Main is red since 23bf87e: .gitignore line coverage.* hid pok/internal/knowledge/coverage.go, so it was never committed.'
   - id: prebuilt-pok-binaries
     goal: Projects can install pok without a Go toolchain
     status: todo
@@ -96,11 +98,14 @@ tasks:
       - Tagged releases publish pok binaries for linux, macOS and windows
       - README documents the download
   - id: template-update-path
-    goal: An adopted project can see which template files changed since adoption
+    goal: pok adopt update brings an adopted project's template files to the latest version and leaves every other file alone
     status: todo
     acceptance:
-      - A command lists template files that differ from the project's copy without modifying anything
-    notes: Deliberately out of scope for the foundation milestone; design before building.
+      - Shared template files (skills, workflows, enforcement guides, format READMEs, the verify engine) are replaced by the latest version
+      - Template files the project fills in (AGENTS.md, project knowledge, tasks, handoff, CI, verify stages) are created when missing and never overwritten
+      - Files that are not in the template are never touched
+      - --dry-run shows every action and writes nothing
+    verify: go test ./pok/internal/adopt/
   - id: tasks-yaml-todo
     goal: Tasks are a YAML to-do list that agents change through pok
     status: done

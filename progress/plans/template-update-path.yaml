@@ -1,0 +1,26 @@
+# Plan for task template-update-path. pok rewrites this file: put notes in `notes`, not in comments.
+task: template-update-path
+goal: pok adopt update replaces shared template files with the latest version, creates missing ones, and never touches project-owned or non-template files
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T14:32:15Z"
+  hash: sha256:8b7a7938bbd1c94d
+nodes:
+  - id: update-command
+    task: 'Add adopt.Update and pok adopt update [--dry-run] [dir]. Shared files are replaced: skills/ (skills and workflows), enforcement/, progress/README.md, progress/plans/README.md, project-knowledge/decisions/0000-template.md, workflows/README.md. In verify only the engine below the engine marker is replaced. Other template files are created when missing and kept otherwise. Non-template files are never read or written. Tests cover each case.'
+    depends_on: []
+    expected_output: pok adopt update reports updated, created, kept and unchanged files; dry run writes nothing
+    verification: go test ./pok/internal/adopt/ && go build -o /dev/null ./pok
+    status: pending
+  - id: docs
+    task: Document pok adopt update in pok/README.md and templates/engineering/README.md, restate policy 7 (adopt never overwrites; update overwrites only shared files), and write decision 0018
+    depends_on: [update-command]
+    expected_output: Docs list which files update replaces and which it never touches
+    verification: grep -q "pok adopt update" pok/README.md && grep -q "pok adopt update" templates/engineering/README.md && grep -q "pok adopt update" policies/README.md && test -f docs/decisions/0018-adopt-update.md
+    status: pending
+  - id: gate
+    task: Run the gate, the task proofs, the diff check, and an end-to-end update on a fresh adoption
+    depends_on: [docs]
+    expected_output: All pass; a changed shared file is restored, a changed AGENTS.md and a project file are kept
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs . && d=$(mktemp -d) && go run ./pok adopt "$d" >/dev/null && echo junk >> "$d/skills/how/SKILL.md" && echo mine > "$d/AGENTS.md" && echo own > "$d/notes.txt" && go run ./pok adopt update "$d" | grep -q "updated  *skills/how/SKILL.md" && ! grep -q junk "$d/skills/how/SKILL.md" && test "$(cat "$d/AGENTS.md")" = mine && test "$(cat "$d/notes.txt")" = own
+    status: pending
