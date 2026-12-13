@@ -1,0 +1,49 @@
+# Plan for task grep-check-rule. pok rewrites this file: put notes in `notes`, not in comments.
+task: grep-check-rule
+goal: The task-execution workflow has a rule for grep checks, so a plan check cannot match its own plan or text that was already there
+status: completed
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T15:11:06Z"
+  hash: sha256:3e7d50d8863404a7
+nodes:
+  - id: rule
+    task: 'Add a rule to step 1 of workflows/task-execution/SKILL.md, next to the node-boundary rules: a verification that uses grep searches only the files the node changes, never a folder that holds the plan, and looks for a unique marker or a whole line (grep -x)'
+    depends_on: []
+    expected_output: Step 1 states the rule with the reason and names grep -x
+    verification: grep -q 'grep -x' workflows/task-execution/SKILL.md && go run ./pok check repo .
+    status: completed
+    evidence:
+      at: "2026-12-13T15:11:15Z"
+      exit: 0
+      output: 'repo: ok'
+  - id: gate
+    task: Run the gate, the task proofs and the diff check
+    depends_on: [rule]
+    expected_output: All pass
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: completed
+    evidence:
+      at: "2026-12-13T15:11:21Z"
+      exit: 0
+      output: |-
+        PASS  self-hosting
+        PASS  import-pstack-skills
+        PASS  decide-arena-import
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  ci-first-run
+        PASS  template-update-path
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work
+        PASS  grep-check-rule (status in-progress: proof passes, confirm acceptance and mark done)
+        22 proofs run, 0 regressions
+        diff: ok

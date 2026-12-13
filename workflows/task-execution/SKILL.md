@@ -36,6 +36,10 @@ flowchart LR
      Put such commands in the last node.
    - Put a removal or rename in the same node as every document and link that names it.
      Otherwise the node cannot pass until a later node runs.
+   - When a verification uses grep, search only the files that the node changes. Do not search
+     a folder that holds the plan, because the plan names the same words. Look for a unique
+     marker, or match a whole line with `grep -x`. A common word can already be in the file, and
+     then the check can never pass.
    - A small task can have one node. Every task has a plan.
 2. **Verify the plan.** Run `pok plan check`. It checks three criteria:
    - completeness: every node has a task, an expected output and a verification;
