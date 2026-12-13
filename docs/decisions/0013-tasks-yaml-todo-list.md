@@ -35,7 +35,8 @@ too heavy for ideas that wait. YAML matches the plans and is easy to read. Statu
 ## Consequences
 
 `tasks.json` is no longer read, and `pok check knowledge` reports a file that is left over. Only
-one task is in progress at a time. `pok` rewrites the file, so YAML comments are lost.
+one task is in progress at a time. `pok` rewrites the file, so YAML comments are lost. The
+`scan` module now imports `progress` to learn the file name.
 
 ## Enforced by
 

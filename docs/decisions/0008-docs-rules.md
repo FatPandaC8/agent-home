@@ -35,4 +35,5 @@ keep their text and only meet the size limit.
 
 ## Enforced by
 
-`pok/internal/docrules` in `pok check knowledge` and `pok check repo`.
+`pok/internal/docrules` in `pok check knowledge` and `pok check repo`. So `knowledge` and
+`repocheck` both import `docrules`.

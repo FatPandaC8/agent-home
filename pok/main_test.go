@@ -30,6 +30,8 @@ func TestRun(t *testing.T) {
 		{[]string{"tasks", "--progress-dir", "nope", valid}, 1, "missing tasks file"},
 		{[]string{"check", "repo", ".."}, 0, "repo: ok"},
 		{[]string{"check", "repo", valid}, 1, "required path is missing"},
+		{[]string{"check", "diff", "--base", "0000000000000000000000000000000000000000", ".."}, 0, "nothing to compare"},
+		{[]string{"check", "diff", "--base", "no-such-ref", ".."}, 2, "git merge-base"},
 		{[]string{"scan", "../testdata/scan/go-module"}, 0, "test          go test (go.mod)"},
 		{[]string{"scan", "--json", "../testdata/scan/go-module"}, 0, `"category": "lint"`},
 		{[]string{"adopt", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  enforcement/adapters/go.md"},

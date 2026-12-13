@@ -59,6 +59,8 @@ flowchart LR
    - When all nodes are completed, run `./verify` and `pok tasks --run`. Then compare the
      whole result with the plan's goal and the task's `acceptance`.
    - Update the graphs, `architecture.md` and the decision records in the same change.
+   - Run `pok check diff --base <main branch>`. A weakened check or a structural change needs
+     a decision record that names it.
 5. **Report.** Tell the human:
    - what the work achieved, compared with the goal;
    - which nodes are completed and which are blocked, with the reason for each block;

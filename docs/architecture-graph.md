@@ -8,7 +8,8 @@ checks this table for consistency, and `pok check repo` checks every Go import a
 
 ```mermaid
 flowchart TD
-  pok[pok] --> scan & adopt & knowledge & plan & progress & repocheck & template
+  pok[pok] --> scan & adopt & knowledge & plan & progress & repocheck & diffcheck & template
+  diffcheck --> knowledge & docrules
   knowledge --> plan
   plan --> progress & cli
   repocheck --> knowledge & markdown & docrules
@@ -48,9 +49,10 @@ flowchart TD
 | scan | `pok/internal/scan/` | checks | knowledge, progress |
 | adopt | `pok/internal/adopt/` | checks | none |
 | repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
-| pok | `pok/` | command | cli, knowledge, plan, progress, scan, adopt, repocheck, template |
+| diffcheck | `pok/internal/diffcheck/` | checks | cli, docrules, knowledge, markdown |
+| pok | `pok/` | command | cli, diffcheck, knowledge, plan, progress, scan, adopt, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
-| policies | `policies/` | guidance | knowledge, plan, progress, adopt, repocheck, template |
+| policies | `policies/` | guidance | diffcheck, knowledge, plan, progress, adopt, repocheck, template |
 | conventions | `skills/`, `tools/`, `docs/` | guidance | pok, template, workflows, policies |
 
 ## Notes

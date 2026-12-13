@@ -77,7 +77,7 @@ sentence of instructions.
 Deleting or skipping tests, adding suppressions, loosening configuration, or softening a
 `verify` stage needs explicit human approval and a decision record.
 
-**Enforced by:** human review: a diff cannot tell a justified relaxation from an evasion
+**Enforced by:** [diffcheck.go](../pok/internal/diffcheck/diffcheck.go) (a decision record must name each weakened check); human review: whether the human approved it
 
 ### 11. Decisions are recorded with their reasons
 
@@ -85,7 +85,7 @@ A decision that shapes structure, boundaries, invariants or tooling gets a numbe
 record lists the options considered, the decision, the reasons, the consequences and what
 enforces it. Each project keeps at least one record.
 
-**Enforced by:** [decisions.go](../pok/internal/docrules/decisions.go) (format and completeness); human review: whether a change needed a record
+**Enforced by:** [decisions.go](../pok/internal/docrules/decisions.go) (format and completeness), [diffcheck.go](../pok/internal/diffcheck/diffcheck.go) (new dependencies, modules, edges and top-level directories need a record); human review for other decisions
 
 ### 12. Docs are short, structured and plain
 

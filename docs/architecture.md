@@ -147,7 +147,8 @@ agent-home/
 │       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers
 │       ├── scan/                 # pok scan: language and tool detection
 │       ├── adopt/                # pok adopt: non-destructive template and skill install
-│       └── repocheck/            # pok check repo: agent-home self-checks
+│       ├── repocheck/            # pok check repo: agent-home self-checks
+│       └── diffcheck/            # pok check diff: changes that need a decision record
 ├── templates/
 │   └── engineering/              # the engineering template (see its README)
 │       ├── AGENTS.md

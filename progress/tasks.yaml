@@ -117,7 +117,12 @@ tasks:
     verify: go test ./pok/internal/adopt/ && test -f templates/engineering/.github/workflows/verify.yml
   - id: diff-checks
     goal: pok check diff fails weakened checks and structural changes without a decision record
-    status: todo
+    status: done
+    acceptance:
+      - Deleted tests, suppressions, changed lint config and new skips in verify need a record that names them
+      - New dependencies, modules, module edges and top-level directories need a record that names them
+      - CI runs pok check diff on every push and pull request
+    verify: go test ./pok/internal/diffcheck/ && go run ./pok check diff --knowledge-dir docs .
   - id: signed-approvals
     goal: Plan approvals must come from a commit signed by a listed human
     status: todo

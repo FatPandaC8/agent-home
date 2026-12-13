@@ -39,4 +39,5 @@ that point needs review.
 ## Enforced by
 
 [check.go](../../pok/internal/plan/check.go) in `pok check knowledge` and `pok plan check`;
-human review for correctness, scope and the approval.
+human review for correctness, scope and the approval. Policy 13 in `policies` links to the
+`plan` module.

@@ -16,6 +16,7 @@ import (
 	agenthome "github.com/FatPandaC8/agent-home"
 	"github.com/FatPandaC8/agent-home/pok/internal/adopt"
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/diffcheck"
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/pok/internal/plan"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
@@ -31,6 +32,8 @@ Usage:
   pok adopt [--dry-run] [dir]  install the engineering template and skills; never overwrites
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
+  pok check diff [--base REF] [--knowledge-dir D] [dir]
+                               fail weakened checks and structural changes that no decision record names
   pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
                                list the to-do list; --run re-runs each task's verify command
@@ -72,6 +75,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return checkKnowledge(args[2:], stdout, stderr)
 		case "repo":
 			return checkRepo(args[2:], stdout, stderr)
+		case "diff":
+			return checkDiff(args[2:], stdout, stderr)
 		}
 	case "scan":
 		return scanCmd(args[1:], stdout, stderr)
@@ -375,4 +380,27 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "%s: %s\n", id, f.Task(id).Status)
 	return cli.ExitOK
+}
+
+// checkDiff serves step 4 of the task-execution workflow and CI: a change
+// that weakens a check or alters the structure needs a decision record
+// that names it, in the same change.
+func checkDiff(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok check diff", flag.ContinueOnError)
+	base := fs.String("base", "HEAD", "the commit to compare with; its merge base with HEAD is used")
+	kd := fs.String("knowledge-dir", knowledge.DefaultKnowledgeDir, "directory holding decisions/")
+	dir, ok := parse(fs, args, stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	if strings.Trim(*base, "0") == "" {
+		fmt.Fprintln(stdout, "diff: no base commit (a new branch); nothing to compare")
+		return cli.ExitOK
+	}
+	changes, findings, err := diffcheck.Check(diffcheck.Options{Root: dir, Base: *base, KnowledgeDir: *kd})
+	if err != nil {
+		fmt.Fprintf(stderr, "pok: %v\n", err)
+		return cli.ExitUsage
+	}
+	return diffcheck.Report(stdout, changes, findings)
 }
