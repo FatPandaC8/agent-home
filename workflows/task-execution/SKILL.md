@@ -38,9 +38,15 @@ flowchart LR
    - verifiability: every verification is a command or names what a human reviews.
 
    `pok` cannot check correctness or scope. Show the plan to the human and ask two questions:
-   "Does this plan solve the right problem?" and "Does it stay inside the task?" When the human
-   agrees, run `pok plan approve --by <name> <plan>`, then `pok tasks start <task>`. Do not
-   execute before this step.
+   "Does this plan solve the right problem?" and "Does it stay inside the task?" Commit the plan,
+   then ask the human to approve it with their own signing key:
+
+   ```sh
+   pok plan approve --by <name> <plan> && git commit -S -m "Approve plan <task>" -- <plan>
+   ```
+
+   Never run these two commands yourself. CI rejects an approval without the human's signature.
+   Then run `pok tasks start <task>`. Do not execute before this step.
 3. **Execute.** Run `pok plan next <plan>`. It lists the `READY` nodes.
    - Set a node to `status: running` before you start it.
    - Run `READY` nodes in parallel only when they do not change the same files.

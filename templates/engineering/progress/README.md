@@ -7,6 +7,7 @@ re-runs the proofs instead of reconstructing the conversation.
 | --- | --- | --- |
 | [tasks.yaml](tasks.yaml) | The to-do list: what needs doing, in priority order, and how to prove each | YAML, changed through `pok tasks` |
 | [handoff.md](handoff.md) | What the last session learned that the task list cannot say | Markdown, overwritten each session |
+| [approvers](approvers) | The SSH keys of the humans who may approve plans | git allowed signers format |
 | [plans/](plans/README.md) | One approved DAG plan per task, with each node's status and evidence | YAML, checked by `pok check knowledge` |
 
 Decisions that outlive a session belong in

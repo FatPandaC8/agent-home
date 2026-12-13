@@ -125,7 +125,12 @@ tasks:
     verify: go test ./pok/internal/diffcheck/ && go run ./pok check diff --knowledge-dir docs .
   - id: signed-approvals
     goal: Plan approvals must come from a commit signed by a listed human
-    status: todo
+    status: done
+    acceptance:
+      - pok plan check --signed fails an approval that is uncommitted, unsigned, or signed by someone other than its approver
+      - A change to progress/approvers needs a signature from a previous approver
+      - CI runs pok plan check --signed
+    verify: go test -run TestCheckSigned ./pok/internal/plan/
   - id: graph-coverage
     goal: Every source file belongs to a module, and a declared architecture cannot skip its stage
     status: todo

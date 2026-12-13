@@ -27,5 +27,7 @@ jobs:
         run: ./verify
       - name: Task proofs
         run: go run ./pok tasks --run
+      - name: Plans are approved by a signed human commit
+        run: go run ./pok plan check --signed .
       - name: Changes need decision records
         run: go run ./pok check diff --knowledge-dir docs --base "${{ github.event.pull_request.base.sha || github.event.before }}"

@@ -31,5 +31,7 @@ jobs:
         run: ./verify
       - name: Task proofs
         run: pok tasks --run
+      - name: Plans are approved by a signed human commit
+        run: pok plan check --signed
       - name: Changes need decision records
         run: pok check diff --base "${{ github.event.pull_request.base.sha || github.event.before }}"

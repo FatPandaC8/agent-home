@@ -1,0 +1,5 @@
+# Humans who may approve plans, in git's allowed signers format, one per line:
+#   <name> namespaces="git" <SSH public key>
+# The name is the one passed to `pok plan approve --by`. Each person also sets
+# git to sign with that key: git config gpg.format ssh; git config user.signingkey <key file>
+# After the first commit, a change to this file needs a signature from a listed approver.

@@ -64,6 +64,12 @@ keep YAML comments. Write notes in `notes`.
 - The approval stores a hash of the goal and of each node's id, task, dependencies, expected
   output and verification. A change to any of these needs a new approval.
 - Status, notes, `waiting_on` and evidence can change without a new approval.
+- The human approves. They run `pok plan approve` and commit the plan with their SSH signing key
+  (`git commit -S`). In CI, `pok plan check --signed` finds the commit that wrote the approval. It
+  checks that a listed approver signed it, and that the signer is the approval's `by`.
+- `progress/approvers` lists the approvers' SSH public keys, one per line:
+  `<name> namespaces="git" <public key>`. A later change to it must carry a signature from an
+  approver in the previous version. Agents do not hold these keys.
 - A node can be `running` or `completed` only after its dependencies are `completed`.
 - A node can be `completed` only with evidence: exit code 0, or a human confirmation.
 
@@ -72,7 +78,8 @@ keep YAML comments. Write notes in `notes`.
 | Command | Does |
 | --- | --- |
 | `pok plan check` | Checks every plan. `./verify` runs this check in its `knowledge` stage. |
-| `pok plan approve --by <name> <plan>` | Records the human's approval and the hash. |
+| `pok plan approve --by <name> <plan>` | Records the human's approval and the hash. The human runs it. |
+| `pok plan check --signed` | Also checks that each approval is a commit signed by its approver. CI runs it. |
 | `pok plan next <plan>` | Lists ready, running, waiting and blocked nodes. Refreshes `waiting_on`. |
 | `pok plan verify <plan> <node>` | Runs the verification and records the evidence. |
 | `pok plan verify --confirmed "<text>" <plan> <node>` | Records a human review. |

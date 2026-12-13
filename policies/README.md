@@ -100,7 +100,7 @@ The agent writes a DAG plan before it acts. `pok` checks completeness, executabi
 verifiability. The human confirms correctness and scope, then approves. A node is completed only
 with evidence that `pok` records. A change to the plan after approval needs a new approval.
 
-**Enforced by:** [check.go](../pok/internal/plan/check.go) (structure, approval hash, evidence, a plan for every in-progress task); human review: correctness and scope, and who wrote the approval
+**Enforced by:** [check.go](../pok/internal/plan/check.go) (structure, approval hash, evidence, a plan for every in-progress task); [signed.go](../pok/internal/plan/signed.go) (a listed human signed the approval commit, in CI); human review: correctness and scope
 
 ### 14. Irreversible actions need a human
 
