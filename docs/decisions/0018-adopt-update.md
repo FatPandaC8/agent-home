@@ -2,7 +2,7 @@
 
 This record explains how an adopted project gets template changes without losing its own work.
 
-- **Status:** accepted
+- **Status:** superseded by 0019
 - **Date:** 2026-12-13
 
 ## Context

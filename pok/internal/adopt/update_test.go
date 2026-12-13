@@ -2,10 +2,12 @@ package adopt
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	agenthome "github.com/FatPandaC8/agent-home"
 )
@@ -62,76 +64,187 @@ func TestUpdateFreshAdoptionChangesNothing(t *testing.T) {
 	}
 }
 
-func TestUpdate(t *testing.T) {
-	o, dir := adopted(t)
-	original := read(t, dir, "skills/how/SKILL.md")
-	template := read(t, dir, "verify")
+// tpl builds a small template version: AGENTS.md is project-owned,
+// enforcement/README.md and the skills are shared.
+func tpl(v string, extra map[string]string) (fs.FS, fs.FS) {
+	t := fstest.MapFS{
+		"AGENTS.md":             {Data: []byte("agents " + v + "\n")},
+		"enforcement/README.md": {Data: []byte("enforcement " + v + "\n")},
+		"verify":                {Data: []byte("#!/bin/sh\nstages\n" + EngineMarker + "\nengine " + v + "\n")},
+	}
+	s := fstest.MapFS{"keep/SKILL.md": {Data: []byte("keep " + v + "\n")}}
+	for k, c := range extra {
+		s[k] = &fstest.MapFile{Data: []byte(c)}
+	}
+	return t, s
+}
 
-	put(t, dir, "skills/how/SKILL.md", original+"local edit\n")    // shared: replaced
-	put(t, dir, "enforcement/README.md", "stale\n")                // shared: replaced
-	put(t, dir, "AGENTS.md", "# AGENTS.md\n\nOur project.\n")      // project-owned: kept
-	put(t, dir, "notes.txt", "mine\n")                             // not in the template: untouched
-	put(t, dir, "skills/ours/SKILL.md", "our own skill\n")         // not in the template: untouched
-	os.Remove(filepath.Join(dir, "progress/plans/README.md"))      // missing: created
-	os.Remove(filepath.Join(dir, "project-knowledge/overview.md")) // missing project-owned: created
-	stages := strings.Replace(template, `skip "not configured (enforcement/README.md#test)"`, "go test ./...", 1)
-	i := strings.Index(stages, EngineMarker)
-	put(t, dir, "verify", stages[:i]+EngineMarker+"\nold engine\n") // verify: stages kept, engine replaced
+func versions(t *testing.T) (Options, string) {
+	t.Helper()
+	dir := t.TempDir()
+	o := Options{Target: dir}
+	o.Template, o.Skills = tpl("v1", map[string]string{"gone/SKILL.md": "gone\n", "edited-gone/SKILL.md": "edited gone\n"})
+	if _, err := Adopt(o); err != nil {
+		t.Fatal(err)
+	}
+	o.Template, o.Skills = tpl("v2", nil)
+	return o, dir
+}
 
-	// A dry run reports but writes nothing.
-	o.DryRun = true
+func TestUpdateUntouchedFilesTakeTheTemplate(t *testing.T) {
+	o, dir := versions(t)
 	acts, err := Update(o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := outcome(acts, "skills/how/SKILL.md"); got != Updated {
-		t.Errorf("dry run: skills/how/SKILL.md %s", got)
-	}
-	if !strings.Contains(read(t, dir, "skills/how/SKILL.md"), "local edit") {
-		t.Error("dry run wrote a file")
-	}
-	if _, err := os.Stat(filepath.Join(dir, "progress/plans/README.md")); err == nil {
-		t.Error("dry run created a file")
-	}
-
-	o.DryRun = false
-	acts, err = Update(o)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for rel, want := range map[string]string{
-		"skills/how/SKILL.md":            Updated,
-		"enforcement/README.md":          Updated,
-		"verify":                         Updated,
-		"AGENTS.md":                      Kept,
-		"progress/plans/README.md":       "created",
-		"project-knowledge/overview.md":  "created",
-		"skills/task-execution/SKILL.md": Unchanged,
-		"notes.txt":                      "absent",
-		"skills/ours/SKILL.md":           "absent",
+		"AGENTS.md": Updated, "enforcement/README.md": Updated, "skills/keep/SKILL.md": Updated, "verify": Updated,
 	} {
 		if got := outcome(acts, rel); got != want {
 			t.Errorf("%s: %s, want %s", rel, got, want)
 		}
 	}
-	if read(t, dir, "skills/how/SKILL.md") != original {
-		t.Error("shared skill not restored")
+	if read(t, dir, "AGENTS.md") != "agents v2\n" || !strings.HasSuffix(read(t, dir, "verify"), "engine v2\n") {
+		t.Error("untouched files were not updated")
 	}
-	if read(t, dir, "AGENTS.md") != "# AGENTS.md\n\nOur project.\n" || read(t, dir, "notes.txt") != "mine\n" || read(t, dir, "skills/ours/SKILL.md") != "our own skill\n" {
-		t.Error("a project file changed")
+	lock, _ := ReadLock(dir)
+	if lock["AGENTS.md"] != digest("AGENTS.md", []byte("agents v2\n")) {
+		t.Error("lock not updated")
 	}
-	v := read(t, dir, "verify")
-	if !strings.Contains(v, "go test ./...") || strings.Contains(v, "old engine") || !strings.HasSuffix(v, template[strings.Index(template, EngineMarker):]) {
-		t.Errorf("verify: stages or engine wrong:\n%s", v)
+}
+
+func TestUpdateSharedEditIsAConflict(t *testing.T) {
+	o, dir := versions(t)
+	put(t, dir, "skills/keep/SKILL.md", "keep v1\nlocal edit\n")
+	put(t, dir, "verify", "#!/bin/sh\nmy stages\n"+EngineMarker+"\npatched engine\n")
+	acts, _ := Update(o)
+	for _, rel := range []string{"skills/keep/SKILL.md", "verify"} {
+		if got := outcome(acts, rel); !strings.HasPrefix(got, Conflict) {
+			t.Errorf("%s: %s, want a conflict", rel, got)
+		}
+	}
+	if !strings.Contains(read(t, dir, "skills/keep/SKILL.md"), "local edit") || Conflicts(acts) != 2 {
+		t.Error("a conflicting file was replaced")
+	}
+	// The conflict stays until resolved.
+	if acts, _ := Update(o); Conflicts(acts) != 2 {
+		t.Error("conflict reported only once")
+	}
+	o.Force = true
+	acts, _ = Update(o)
+	if Conflicts(acts) != 0 || read(t, dir, "skills/keep/SKILL.md") != "keep v2\n" {
+		t.Error("--force did not replace the edited skill")
+	}
+	if v := read(t, dir, "verify"); !strings.Contains(v, "my stages") || !strings.HasSuffix(v, "engine v2\n") {
+		t.Errorf("--force verify:\n%s", v)
+	}
+}
+
+func TestUpdateProjectEditIsNeverOverwritten(t *testing.T) {
+	o, dir := versions(t)
+	put(t, dir, "AGENTS.md", "our agents\n")
+	acts, _ := Update(o)
+	if got := outcome(acts, "AGENTS.md"); !strings.HasPrefix(got, Merge) {
+		t.Errorf("AGENTS.md: %s, want merge by hand", got)
+	}
+	if Conflicts(acts) != 0 {
+		t.Error("merge by hand counted as a conflict")
+	}
+	o.Force = true
+	acts, _ = Update(o) // reported once, and --force does not touch it
+	if got := outcome(acts, "AGENTS.md"); got != Kept || read(t, dir, "AGENTS.md") != "our agents\n" {
+		t.Errorf("second run: %s, %q", got, read(t, dir, "AGENTS.md"))
+	}
+}
+
+func TestUpdateDeletesRemovedFiles(t *testing.T) {
+	o, dir := versions(t)
+	put(t, dir, "skills/edited-gone/SKILL.md", "edited gone\nmine\n")
+	acts, _ := Update(o)
+	if outcome(acts, "skills/gone/SKILL.md") != Deleted || !strings.HasPrefix(outcome(acts, "skills/edited-gone/SKILL.md"), Conflict) {
+		t.Errorf("gone: %s, edited-gone: %s", outcome(acts, "skills/gone/SKILL.md"), outcome(acts, "skills/edited-gone/SKILL.md"))
+	}
+	if _, err := os.Stat(filepath.Join(dir, "skills/gone")); err == nil {
+		t.Error("skills/gone was not removed")
+	}
+	if read(t, dir, "skills/edited-gone/SKILL.md") != "edited gone\nmine\n" {
+		t.Error("an edited removed file was deleted")
+	}
+	o.Force = true
+	if acts, _ := Update(o); outcome(acts, "skills/edited-gone/SKILL.md") != Deleted {
+		t.Error("--force did not delete the edited removed file")
+	}
+	lock, _ := ReadLock(dir)
+	if _, ok := lock["skills/gone/SKILL.md"]; ok {
+		t.Error("lock keeps a deleted file")
+	}
+}
+
+func TestUpdateWithoutLock(t *testing.T) {
+	o, dir := versions(t)
+	os.Remove(filepath.Join(dir, LockFile))
+	put(t, dir, "notes.txt", "mine\n")
+	acts, _ := Update(o)
+	for rel, want := range map[string]string{
+		"enforcement/README.md": Conflict, "AGENTS.md": Kept, "skills/gone/SKILL.md": "absent", "notes.txt": "absent",
+	} {
+		if got := outcome(acts, rel); !strings.HasPrefix(got, want) {
+			t.Errorf("%s: %s, want %s", rel, got, want)
+		}
+	}
+	if read(t, dir, "AGENTS.md") != "agents v1\n" || read(t, dir, "notes.txt") != "mine\n" {
+		t.Error("an untracked file changed")
+	}
+}
+
+func TestUpdateDryRunWritesNothing(t *testing.T) {
+	o, dir := versions(t)
+	before := read(t, dir, LockFile)
+	o.DryRun = true
+	acts, _ := Update(o)
+	if outcome(acts, "skills/gone/SKILL.md") != Deleted || outcome(acts, "AGENTS.md") != Updated {
+		t.Errorf("dry run outcomes: %+v", acts)
+	}
+	if read(t, dir, "AGENTS.md") != "agents v1\n" || read(t, dir, LockFile) != before || read(t, dir, "skills/gone/SKILL.md") != "gone\n" {
+		t.Error("dry run wrote")
+	}
+	var buf bytes.Buffer
+	ReportUpdate(&buf, o, acts)
+	if !strings.Contains(buf.String(), "would delete  skills/gone/SKILL.md") || !strings.Contains(buf.String(), "dry run, nothing written") {
+		t.Errorf("report:\n%s", buf.String())
+	}
+}
+
+func TestUpdateCreatesMissingAndSkipsOthers(t *testing.T) {
+	o, dir := adopted(t)
+	put(t, dir, "notes.txt", "mine\n")
+	put(t, dir, "skills/ours/SKILL.md", "our own skill\n")
+	os.Remove(filepath.Join(dir, "progress/plans/README.md"))
+	acts, err := Update(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if outcome(acts, "progress/plans/README.md") != "created" || outcome(acts, "notes.txt") != "absent" || outcome(acts, "skills/ours/SKILL.md") != "absent" {
+		t.Errorf("outcomes: %+v", acts)
+	}
+	if read(t, dir, "skills/ours/SKILL.md") != "our own skill\n" {
+		t.Error("a project skill changed")
 	}
 	if st, _ := os.Stat(filepath.Join(dir, "verify")); st.Mode()&0o111 == 0 {
 		t.Error("verify lost its execute bit")
 	}
+}
 
+func TestUpdateReport(t *testing.T) {
+	o, dir := versions(t)
+	put(t, dir, "skills/keep/SKILL.md", "edited\n")
+	acts, _ := Update(o)
 	var buf bytes.Buffer
 	ReportUpdate(&buf, o, acts)
-	if !strings.Contains(buf.String(), "updated       skills/how/SKILL.md") || !strings.Contains(buf.String(), "update: 3 updated, 2 created") {
-		t.Errorf("report:\n%s", buf.String())
+	for _, want := range []string{"conflict      skills/keep/SKILL.md (agent-home owns", "deleted       skills/gone/SKILL.md", "1 conflicts", "--force"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("report misses %q:\n%s", want, buf.String())
+		}
 	}
 }
 
@@ -152,12 +265,12 @@ func TestUpdateKeepsVerifyWithoutMarker(t *testing.T) {
 
 func TestUpdateAdapters(t *testing.T) {
 	o, dir := adopted(t)
-	put(t, dir, "enforcement/adapters/rust.md", "old rust\n") // an adapter the project chose: kept up to date
+	put(t, dir, "enforcement/adapters/rust.md", "old rust\n") // an adapter the project added by hand, not in the lock
 	acts, err := Update(o)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if outcome(acts, "enforcement/adapters/rust.md") != Updated || outcome(acts, "enforcement/adapters/python.md") != "absent" {
+	if !strings.HasPrefix(outcome(acts, "enforcement/adapters/rust.md"), Conflict) || outcome(acts, "enforcement/adapters/python.md") != "absent" {
 		t.Errorf("adapters: rust %s, python %s", outcome(acts, "enforcement/adapters/rust.md"), outcome(acts, "enforcement/adapters/python.md"))
 	}
 }

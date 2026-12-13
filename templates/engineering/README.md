@@ -43,15 +43,21 @@ template's structure into it by hand.
 `pok adopt update <project>` brings the project to the latest template. Run it with `--dry-run`
 first, and review the result with `git diff`.
 
-| Files | What update does |
-| --- | --- |
-| Shared: `skills/`, `enforcement/`, `progress/README.md`, `progress/plans/README.md`, `project-knowledge/decisions/0000-template.md`, `workflows/README.md` | Replaces them with the latest version |
-| `verify` | Replaces the engine below the engine marker, and keeps the stages above it |
-| Filled in by the project: `AGENTS.md`, project knowledge, `tasks.yaml`, `handoff.md`, CI | Creates them when missing, and never overwrites them |
-| Files that are not in the template | Never reads or writes them |
+`pok adopt` and `pok adopt update` write `progress/template.lock`. It records the hash of each
+file that pok installed, so update can tell a local edit from an old template version. Commit it.
 
-Do not edit shared files in a project, because the next update replaces them. Put project rules
-in `AGENTS.md`, and project skills in their own directory under `skills/`.
+| File | What update does |
+| --- | --- |
+| Not edited since pok installed it | Replaces it with the latest version |
+| Shared, and edited here: `skills/`, `enforcement/`, `progress/README.md`, `progress/plans/README.md`, `project-knowledge/decisions/0000-template.md`, `workflows/README.md`, the `verify` engine | Reports a `conflict`, keeps the file and exits 1. `--force` replaces it |
+| Filled in by the project (`AGENTS.md`, project knowledge, tasks, CI), and edited here | Never overwrites it. When the template changed too, reports `merge by hand` once |
+| Removed from the template | Deletes it. If it was edited here, reports a `conflict`. `--force` deletes it |
+| Missing | Creates it |
+| Not installed by pok | Never reads or writes it |
+
+`verify` keeps its stages above the engine marker. Do not edit shared files: put project rules
+in `AGENTS.md` and project skills in their own directory under `skills/`. To keep a change to a
+shared file, move it into a file of your own, then run `pok adopt update --force`.
 
 ## Customizing
 

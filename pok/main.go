@@ -30,8 +30,8 @@ Usage:
   pok scan [--json] [--knowledge-dir D] [dir]
                                detect languages, tools, commands, CI, agent files, adoption state
   pok adopt [--dry-run] [dir]  install the engineering template and skills; never overwrites
-  pok adopt update [--dry-run] [dir]
-                               replace shared template files with the latest version; keep project files
+  pok adopt update [--dry-run] [--force] [dir]
+                               bring template files to the latest version; report conflicts, exit 1 on any
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
   pok check diff [--base REF] [--knowledge-dir D] [dir]
@@ -197,6 +197,10 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	fs := flag.NewFlagSet("pok adopt", flag.ContinueOnError)
 	dry := fs.Bool("dry-run", false, "report what would change without writing")
+	var force *bool
+	if update {
+		force = fs.Bool("force", false, "take the template's version of every conflicting file")
+	}
 	dir, ok := parse(fs, args, stderr)
 	if !ok {
 		return cli.ExitUsage
@@ -212,12 +216,16 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, Languages: langs, DryRun: *dry}
 	if update {
+		o.Force = *force
 		acts, err := adopt.Update(o)
 		if err != nil {
 			fmt.Fprintf(stderr, "pok adopt update: %v\n", err)
 			return cli.ExitFail
 		}
 		adopt.ReportUpdate(stdout, o, acts)
+		if adopt.Conflicts(acts) > 0 {
+			return cli.ExitFail
+		}
 		return cli.ExitOK
 	}
 	acts, err := adopt.Adopt(o)

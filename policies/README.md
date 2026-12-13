@@ -54,11 +54,12 @@ regression.
 ### 7. Never overwrite a project's files
 
 `pok adopt` adds files and reports conflicts. It never replaces or deletes what is there.
-`pok adopt update` replaces only the shared files that agent-home owns, and the engine part of
-`verify`. It never overwrites a file that the project fills in, and never touches a file that is
-not in the template.
+`pok adopt update` replaces a template file only when nobody edited it since pok installed it.
+It reports each local edit to a shared file as a conflict, and replaces it only with `--force`.
+It never overwrites a file that the project fills in, and never touches a file that pok did not
+install.
 
-**Enforced by:** [adopt.go](../pok/internal/adopt/adopt.go) (`O_EXCL` writes), [update.go](../pok/internal/adopt/update.go) (the shared list)
+**Enforced by:** [adopt.go](../pok/internal/adopt/adopt.go) (`O_EXCL` writes), [update.go](../pok/internal/adopt/update.go) (the lock and the shared list)
 
 ### 8. Shared resources stay neutral
 

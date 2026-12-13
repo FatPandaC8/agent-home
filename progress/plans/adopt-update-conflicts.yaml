@@ -1,0 +1,68 @@
+# Plan for task adopt-update-conflicts. pok rewrites this file: put notes in `notes`, not in comments.
+task: adopt-update-conflicts
+goal: pok adopt update tells the owner about every conflict, deletes files the template removed, and still never touches files outside the template
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T14:50:25Z"
+  hash: sha256:222fc3d55e98faa4
+nodes:
+  - id: lock
+    task: 'Add progress/template.lock: YAML that maps each installed template path to the sha256 of the content pok installed (for verify, of the engine part). pok adopt writes it for the files it creates and keeps existing entries.'
+    depends_on: []
+    expected_output: A fresh adoption has a lock entry for every created file, and re-running adopt keeps old entries
+    verification: go test -run 'TestLock|TestAdopt' ./pok/internal/adopt/
+    status: completed
+    evidence:
+      at: "2026-12-13T14:45:59Z"
+      exit: 0
+      output: "ok  \tgithub.com/FatPandaC8/agent-home/pok/internal/adopt\t0.008s"
+  - id: update-logic
+    task: 'Use the lock in pok adopt update. Shared file or verify engine: unchanged since install -> replace; changed in the project -> conflict, keep, replace only with --force. Project-owned file: untouched since install -> update; changed while the template also changed -> report "merge by hand" once, never overwrite. Path in the lock but no longer in the template: unchanged -> delete; changed -> conflict, keep. No lock entry -> today''s behaviour for shared files is replaced by a conflict, project-owned files are kept silently. Conflicts exit 1. Update the lock. Wire --force in pok/main.go. Tests for every case.'
+    depends_on: [lock]
+    expected_output: Each case reports the right outcome; dry run writes nothing, including the lock
+    verification: go test ./pok/internal/adopt/ && go build -o /dev/null ./pok
+    status: completed
+    evidence:
+      at: "2026-12-13T14:47:29Z"
+      exit: 0
+      output: "ok  \tgithub.com/FatPandaC8/agent-home/pok/internal/adopt\t(cached)"
+  - id: docs
+    task: Rewrite the Updating section of templates/engineering/README.md, the pok adopt update row in pok/README.md, policy 7, and write decision 0019 that supersedes 0018
+    depends_on: [update-logic]
+    expected_output: Docs explain the lock, conflicts, --force and deletions
+    verification: grep -q "template.lock" templates/engineering/README.md && grep -q -- "--force" pok/README.md && grep -q "superseded by 0019" docs/decisions/0018-adopt-update.md && test -f docs/decisions/0019-adopt-update-conflicts.md
+    status: completed
+    evidence:
+      at: "2026-12-13T14:47:53Z"
+      exit: 0
+  - id: gate
+    task: Run the gate, the task proofs, the diff check, and an end-to-end update with a local edit, a forced update and a removed template file
+    depends_on: [docs]
+    expected_output: All pass. A locally edited skill is kept and exit is 1; --force replaces it; a file that the lock lists but the template lacks is deleted; a project file is untouched.
+    verification: './verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs . && d=$(mktemp -d) && go run ./pok adopt "$d" >/dev/null && echo edit >> "$d/skills/how/SKILL.md" && echo own > "$d/notes.txt" && mkdir -p "$d/skills/gone" && echo old > "$d/skills/gone/SKILL.md" && printf "  skills/gone/SKILL.md: sha256:%s\n" "$(sha256sum "$d/skills/gone/SKILL.md" | cut -d" " -f1)" >> "$d/progress/template.lock" && ! go run ./pok adopt update "$d" > "$d.out" && grep -q "conflict *skills/how/SKILL.md" "$d.out" && grep -qx edit "$d/skills/how/SKILL.md" && test ! -e "$d/skills/gone/SKILL.md" && go run ./pok adopt update --force "$d" >/dev/null && ! grep -qx edit "$d/skills/how/SKILL.md" && test "$(cat "$d/notes.txt")" = own'
+    status: completed
+    notes: 'The end-to-end check used grep -q edit, but skills/how/SKILL.md already contains "editing" and "edits", so the check after --force could never pass. Changed both greps to grep -qx edit (whole line). The code passed every other step: conflict reported, exit 1, edit kept, removed file deleted, --force exit 0.'
+    evidence:
+      at: "2026-12-13T14:50:33Z"
+      exit: 0
+      output: |-
+        PASS  shared-workflows-policies
+        PASS  self-hosting
+        PASS  import-pstack-skills
+        PASS  decide-arena-import
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  ci-first-run
+        PASS  template-update-path
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts (status in-progress: proof passes, confirm acceptance and mark done)
+        20 proofs run, 0 regressions
+        diff: ok
+        exit status 1

@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `19 proofs run, 0 regressions`
+- **`pok tasks --run`:** `20 proofs run, 0 regressions`
 
 ## This session
 
@@ -27,6 +27,9 @@ This note gives the state of agent-home at the end of the last session. The next
   `pok tasks`. CI runs `./verify`, the task proofs and `pok check diff`. Coverage and the architecture stage are part of `pok check knowledge`.
 - Done: `ci-first-run` (CI on GitHub is green again) and `template-update-path`
   (`pok adopt update`, decision 0018).
+- Done: `adopt-update-conflicts` (decision 0019). `progress/template.lock` records what pok
+  installed. Update reports conflicts and exits 1, `--force` takes the template version, and
+  update deletes files that the template removed.
 - In progress: none.
 
 ## Learned
@@ -43,18 +46,20 @@ This note gives the state of agent-home at the end of the last session. The next
 - In `remove-signed-approvals`, the node that deleted code failed twice. Its verification read
   docs that a later node owned. `node-boundaries-rule` added the two rules to the plan step.
 
+- In `adopt-update-conflicts`, the gate used `grep -q edit`, but the skill already contained
+  "editing". A plan check that greps for a marker must use a unique marker or a whole-line match.
 - Signed approvals (0015) were built and then removed (0017). The owner approves by running
   `pok plan approve` in their own terminal. `remove-signed-approvals` is the first task that ran
   from an approved plan.
 
 ## Next step
 
-Push to GitHub and make sure that the `verify` workflow passes (`ci-first-run`).
+Use `pok adopt` and `pok adopt update` on a real project. `prebuilt-pok-binaries` is still todo.
 
 ## Open questions and risks
 
 - Only fixtures have used the template so far. A real project is the next real test.
-- `pok adopt` never updates files that a project already has. `template-update-path` needs a
-  decision record first.
+- A project adopted before `template.lock` existed reports each edited shared file as a
+  conflict on its first update.
 - The passive-voice check is a heuristic. It can miss some passive sentences and flag some
   active ones.

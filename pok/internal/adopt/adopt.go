@@ -1,6 +1,7 @@
 // Package adopt implements `pok adopt`: it installs the engineering template
 // into a project. It never overwrites, never deletes, and reports every
-// decision, so running it twice is safe and its effect is reviewable.
+// decision, so running it twice is safe and its effect is reviewable. It
+// records what it installed in LockFile, which `pok adopt update` uses.
 package adopt
 
 import (
@@ -45,6 +46,7 @@ type Options struct {
 	Target    string   // project directory; must exist
 	Languages []string // detected languages, used to select adapters
 	DryRun    bool
+	Force     bool // update only: take the template's version on a conflict
 }
 
 // Action is what happened (or would happen) to one template file.
@@ -61,14 +63,21 @@ func Adopt(o Options) ([]Action, error) {
 		return nil, fmt.Errorf("%s is not a directory: create it first", o.Target)
 	}
 	wanted := wantedAdapters(o.Languages)
+	lock, err := ReadLock(o.Target)
+	if err != nil {
+		return nil, err
+	}
 
 	var acts []Action
 	for _, src := range sources(o, wanted, nil) {
-		if err := install(o, src.fsys, src.prefix, &acts, src.keep); err != nil {
+		if err := install(o, src.fsys, src.prefix, &acts, src.keep, lock); err != nil {
 			return acts, err
 		}
 	}
-	return acts, nil
+	if o.DryRun {
+		return acts, nil
+	}
+	return acts, lock.write(o.Target)
 }
 
 // source is one tree that adoption copies from, with the files it keeps.
@@ -112,8 +121,8 @@ func wantedAdapters(langs []string) map[string]bool {
 }
 
 // install copies every file of src accepted by keep to Target/prefix,
-// appending one Action per file.
-func install(o Options, src fs.FS, prefix string, acts *[]Action, keep func(string) bool) error {
+// appending one Action per file and recording each created file in lock.
+func install(o Options, src fs.FS, prefix string, acts *[]Action, keep func(string) bool, lock Lock) error {
 	return fs.WalkDir(src, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !keep(p) {
 			return err
@@ -137,6 +146,7 @@ func install(o Options, src fs.FS, prefix string, acts *[]Action, keep func(stri
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return err
 		}
+		lock[rel] = digest(rel, b)
 		mode := os.FileMode(0o644)
 		if executable[rel] {
 			mode = 0o755

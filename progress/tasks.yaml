@@ -150,3 +150,13 @@ tasks:
       - The task-execution workflow tells the planner to keep each verification inside its node's work
       - It tells the planner to put a removal or rename and every doc that names it in one node
     verify: grep -q "Keep each verification inside the work of its node" workflows/task-execution/SKILL.md && grep -q "in the same node as every document and link that names it" workflows/task-execution/SKILL.md && ./verify
+  - id: adopt-update-conflicts
+    goal: pok adopt update reports conflicts and deletes files that the template removed
+    status: done
+    acceptance:
+      - pok adopt and pok adopt update record a hash of each installed template file in progress/template.lock
+      - A shared file changed in the project is reported as a conflict and kept, unless --force
+      - A project-owned file whose template changed is reported for a manual merge, and an untouched one is updated
+      - A file removed from the template is deleted when unchanged, and reported as a conflict when changed
+      - Conflicts make the command exit 1; files outside the template and the lock are never touched
+    verify: go test ./pok/internal/adopt/

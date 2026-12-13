@@ -145,3 +145,56 @@ func TestWorkflowNamesDoNotShadowSkills(t *testing.T) {
 		}
 	}
 }
+
+func TestLockRecordsCreatedFiles(t *testing.T) {
+	_, dir := adopted(t)
+	lock, err := ReadLock(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files(t, dir) {
+		if f == LockFile {
+			continue
+		}
+		if !strings.HasPrefix(lock[f], "sha256:") || len(lock[f]) != len("sha256:")+64 {
+			t.Errorf("lock entry for %s: %q", f, lock[f])
+		}
+	}
+	if got := lock["AGENTS.md"]; got != digest("AGENTS.md", []byte(read(t, dir, "AGENTS.md"))) {
+		t.Errorf("AGENTS.md hash %s does not match the file", got)
+	}
+	// verify is hashed from the engine marker on, so its stages may change.
+	v := read(t, dir, "verify")
+	if lock["verify"] != digest("verify", []byte("# project stages changed\n"+v[strings.Index(v, EngineMarker):])) {
+		t.Error("verify hash covers more than the engine")
+	}
+	if !strings.Contains(read(t, dir, LockFile), "\n  skills/how/SKILL.md: sha256:") {
+		t.Errorf("lock format changed:\n%s", read(t, dir, LockFile))
+	}
+}
+
+func TestLockKeepsEntriesOnRerun(t *testing.T) {
+	o, dir := adopted(t)
+	lock, _ := ReadLock(dir)
+	lock["old/path.md"] = "sha256:00"
+	if err := lock.write(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Adopt(o); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := ReadLock(dir)
+	if again["old/path.md"] != "sha256:00" || again["AGENTS.md"] != lock["AGENTS.md"] {
+		t.Errorf("rerun lost entries: %v", again)
+	}
+}
+
+func TestLockDryRunWritesNoLock(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Adopt(Options{Template: agenthome.EngineeringTemplate(), Target: dir, DryRun: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, LockFile)); err == nil {
+		t.Error("dry run wrote the lock")
+	}
+}
