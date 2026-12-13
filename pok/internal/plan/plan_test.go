@@ -221,7 +221,13 @@ func TestCheckDir(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "progress", Dir), 0o755)
 	os.WriteFile(filepath.Join(root, "progress/plans/other.yaml"), []byte(valid), 0o644)
-	expect(t, CheckDir(root, "progress", map[string]bool{"x": true}),
+	expect(t, CheckDir(root, "progress", map[string]string{"x": "todo"}),
 		`plan for task "demo" is in other.yaml`, "task demo is not in tasks.json")
 	expect(t, CheckDir(root, "progress", nil), `plan for task "demo" is in other.yaml`)
+
+	os.Rename(filepath.Join(root, "progress/plans/other.yaml"), filepath.Join(root, "progress/plans/demo.yaml"))
+	expect(t, CheckDir(root, "progress", map[string]string{"demo": "in-progress", "solo": "in-progress"}),
+		"task solo is in-progress without a plan")
+	expect(t, CheckDir(root, "progress", map[string]string{"demo": "done"}),
+		"task demo is done but node a is pending", "node b is pending", "node c is pending")
 }

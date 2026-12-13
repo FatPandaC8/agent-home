@@ -58,4 +58,6 @@ flowchart TD
 - `adopt` takes the template as an `fs.FS` parameter instead of importing it. That keeps it
   testable against any template and keeps the `template` module free of dependencies.
 - Guidance modules "depend" on code by linking to it; `pok check repo` verifies those links.
+- `embed.go` also embeds `workflows/`, so `pok adopt` can install them. Embedding is not an
+  import, so the table has no edge for it.
 - A new edge is a design change: update this table in the same commit as the import.

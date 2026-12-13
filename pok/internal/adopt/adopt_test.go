@@ -26,7 +26,7 @@ func files(t *testing.T, root string) []string {
 
 func TestAdoptEmptyProject(t *testing.T) {
 	dir := t.TempDir()
-	o := Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Target: dir, Languages: []string{"Python", "JavaScript"}}
+	o := Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, Languages: []string{"Python", "JavaScript"}}
 	acts, err := Adopt(o)
 	if err != nil {
 		t.Fatal(err)
@@ -41,6 +41,7 @@ func TestAdoptEmptyProject(t *testing.T) {
 		"project-knowledge/feature-graph.md", "project-knowledge/architecture-graph.md",
 		"project-knowledge/decisions/0000-template.md", "progress/tasks.json", "workflows/README.md",
 		"skills/how/SKILL.md", "skills/how/LICENSE", "skills/how/PROVENANCE.md", "skills/architect/SKILL.md",
+		"skills/task-execution/SKILL.md", "skills/initialization/SKILL.md", "skills/continuity/SKILL.md", "progress/plans/README.md",
 	} {
 		if !got[want] {
 			t.Errorf("missing %s in %v", want, got)
@@ -123,5 +124,24 @@ func TestAdoptMissingTarget(t *testing.T) {
 	_, err := Adopt(Options{Template: agenthome.EngineeringTemplate(), Target: filepath.Join(t.TempDir(), "nope")})
 	if err == nil || !strings.Contains(err.Error(), "create it first") {
 		t.Fatalf("want actionable error, got %v", err)
+	}
+}
+
+// TestWorkflowNamesDoNotShadowSkills guards the shared skills/ directory:
+// a workflow named like a skill would be skipped as "exists" on adoption.
+func TestWorkflowNamesDoNotShadowSkills(t *testing.T) {
+	skills, _ := fs.ReadDir(agenthome.Skills(), ".")
+	names := map[string]bool{}
+	for _, e := range skills {
+		names[e.Name()] = true
+	}
+	wfs, _ := fs.ReadDir(agenthome.Workflows(), ".")
+	if len(wfs) == 0 {
+		t.Fatal("no workflows embedded")
+	}
+	for _, e := range wfs {
+		if names[e.Name()] {
+			t.Errorf("workflow %s has the same name as a skill", e.Name())
+		}
 	}
 }

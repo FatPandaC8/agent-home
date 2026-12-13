@@ -187,7 +187,7 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	for _, l := range r.Languages {
 		langs = append(langs, l.Name)
 	}
-	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Target: dir, Languages: langs, DryRun: *dry}
+	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, Languages: langs, DryRun: *dry}
 	acts, err := adopt.Adopt(o)
 	if err != nil {
 		fmt.Fprintf(stderr, "pok adopt: %v\n", err)
@@ -224,14 +224,14 @@ func planCmd(args []string, stdout, stderr io.Writer) int {
 			return cli.ExitUsage
 		}
 		f, _ := progress.Load(dir, *pd+"/tasks.json")
-		var ids map[string]bool
+		var tasks map[string]string
 		if f != nil {
-			ids = map[string]bool{}
+			tasks = map[string]string{}
 			for _, t := range f.Tasks {
-				ids[t.ID] = true
+				tasks[t.ID] = t.Status
 			}
 		}
-		code := cli.Report(stdout, "plans", plan.CheckDir(dir, *pd, ids))
+		code := cli.Report(stdout, "plans", plan.CheckDir(dir, *pd, tasks))
 		if code == cli.ExitOK {
 			fmt.Fprintln(stdout, "pok checks completeness, executability and verifiability only: the human confirms correctness and scope")
 		}

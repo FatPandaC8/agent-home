@@ -18,7 +18,7 @@ project never needs a checkout of agent-home.
 | Command | Use case | Used by |
 | --- | --- | --- |
 | `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
-| `pok adopt [--dry-run] [dir]` | Install the engineering template and agent-home's skills into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
+| `pok adopt [--dry-run] [dir]` | Install the engineering template, agent-home's skills and its workflows into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
 | `pok tasks [--run] [--timeout T] [dir]` | List tasks, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
 | `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |

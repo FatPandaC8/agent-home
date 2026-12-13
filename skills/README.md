@@ -1,7 +1,8 @@
 # Skills
 
 Reusable, specialised agent capabilities: guidance for one recognisable, recurring problem.
-`pok adopt` installs every skill here into a project's `skills/`. This README stays in
+`pok adopt` installs every skill here, and every workflow from `workflows/`, into a project's
+`skills/`. This README stays in
 agent-home.
 
 ## Skill, workflow, tool or policy?

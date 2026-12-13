@@ -177,10 +177,12 @@ func validTime(s string) bool {
 }
 
 // CheckDir checks every plan in root/progressDir/plans. Each file is named
-// after its task, and the task must exist in tasks.json when taskIDs is
-// given.
-func CheckDir(root, progressDir string, taskIDs map[string]bool) []cli.Finding {
+// after its task. When tasks (id → status from tasks.json) is given, every
+// plan's task must exist, every in-progress task must have a plan, and a
+// done task's plan must have every node completed.
+func CheckDir(root, progressDir string, tasks map[string]string) []cli.Finding {
 	var out []cli.Finding
+	planned := map[string]bool{}
 	for _, rel := range Files(root, progressDir) {
 		p, fs := Load(root, rel)
 		if len(fs) > 0 {
@@ -192,9 +194,27 @@ func CheckDir(root, progressDir string, taskIDs map[string]bool) []cli.Finding {
 			out = append(out, cli.Finding{File: rel, Problem: fmt.Sprintf("plan for task %q is in %s", p.Task, path.Base(rel)),
 				Fix: "name the file <task>.yaml"})
 		}
-		if taskIDs != nil && !taskIDs[p.Task] {
+		planned[p.Task] = true
+		status, known := tasks[p.Task]
+		switch {
+		case tasks != nil && !known:
 			out = append(out, cli.Finding{File: rel, Problem: "task " + p.Task + " is not in tasks.json",
 				Fix: "add the task to tasks.json, or fix the task id"})
+		case status == "done":
+			for _, n := range p.Nodes {
+				if n.Status != Completed {
+					out = append(out, cli.Finding{File: rel, Line: p.line(n.ID),
+						Problem: "task " + p.Task + " is done but node " + n.ID + " is " + string(n.Status),
+						Fix:     "complete the node, or set the task back to in-progress or blocked"})
+				}
+			}
+		}
+	}
+	tasksFile := path.Join(progressDir, "tasks.json")
+	for id, status := range tasks {
+		if status == "in-progress" && !planned[id] {
+			out = append(out, cli.Finding{File: tasksFile, Problem: "task " + id + " is in-progress without a plan",
+				Fix: "write " + path.Join(progressDir, Dir, id+".yaml") + " and get it approved (task-execution workflow, step 1)"})
 		}
 	}
 	return out

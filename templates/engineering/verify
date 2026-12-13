@@ -39,10 +39,12 @@ stage_architecture() {
   skip "not configured (enforcement/README.md#architecture)"
 }
 
+# The knowledge stage never skips: without pok, no plan, graph or task is
+# checked, so a missing pok fails the gate instead of passing it silently.
 stage_knowledge() {
   if ! command -v pok >/dev/null 2>&1; then
-    skip "pok not installed: go install github.com/FatPandaC8/agent-home/pok@latest"
-    return
+    echo "pok is not installed: go install github.com/FatPandaC8/agent-home/pok@latest"
+    return 1
   fi
   pok check knowledge .
 }

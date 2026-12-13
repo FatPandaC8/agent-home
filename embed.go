@@ -13,6 +13,9 @@ var templates embed.FS
 //go:embed skills
 var skills embed.FS
 
+//go:embed workflows
+var workflows embed.FS
+
 // EngineeringTemplate returns the engineering template rooted at its own
 // directory: paths look like "AGENTS.md" and "project-knowledge/overview.md".
 func EngineeringTemplate() fs.FS {
@@ -28,6 +31,17 @@ func EngineeringTemplate() fs.FS {
 // skill subdirectories into a project's skills/.
 func Skills() fs.FS {
 	sub, err := fs.Sub(skills, "skills")
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}
+
+// Workflows returns agent-home's shared workflows, one subdirectory each
+// with a SKILL.md. pok adopt installs them next to the skills, so a project
+// carries the procedures its AGENTS.md tells agents to follow.
+func Workflows() fs.FS {
+	sub, err := fs.Sub(workflows, "workflows")
 	if err != nil {
 		panic(err)
 	}

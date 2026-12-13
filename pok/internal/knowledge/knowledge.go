@@ -55,14 +55,14 @@ func Check(o Options) []cli.Finding {
 	out = append(out, CheckArchitectureGraph(r, path.Join(o.KnowledgeDir, "architecture-graph.md"))...)
 	tf, pf := progress.Load(o.Root, path.Join(o.ProgressDir, "tasks.json"))
 	out = append(out, pf...)
-	var taskIDs map[string]bool
+	var tasks map[string]string
 	if tf != nil {
-		taskIDs = map[string]bool{}
+		tasks = map[string]string{}
 		for _, t := range tf.Tasks {
-			taskIDs[t.ID] = true
+			tasks[t.ID] = t.Status
 		}
 	}
-	out = append(out, plan.CheckDir(o.Root, o.ProgressDir, taskIDs)...)
+	out = append(out, plan.CheckDir(o.Root, o.ProgressDir, tasks)...)
 
 	// The typed documents must exist; their scaffolds are checked below.
 	for _, rel := range []string{

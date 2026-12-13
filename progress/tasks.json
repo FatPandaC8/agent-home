@@ -105,6 +105,18 @@
       "status": "done"
     },
     {
+      "id": "projects-carry-workflows",
+      "goal": "Any agent in an adopted project finds the workflows and cannot pass the gate without pok and plans",
+      "acceptance": [
+        "pok adopt installs initialization, task-execution and continuity into skills/",
+        "AGENTS.md of the template sends every task to skills/task-execution/SKILL.md",
+        "The knowledge stage fails when pok is missing",
+        "An in-progress task without a plan, or a done task with open nodes, fails pok check knowledge"
+      ],
+      "verify": "go test ./pok/internal/adopt/ ./pok/internal/plan/ ./pok/internal/knowledge/",
+      "status": "done"
+    },
+    {
       "id": "ci-first-run",
       "goal": "The GitHub Actions workflow passes on the remote",
       "acceptance": [

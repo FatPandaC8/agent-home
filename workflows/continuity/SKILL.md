@@ -18,6 +18,8 @@ and every claim must be re-checkable by a command.
      `acceptance`.
    - Work discovered along the way: add it as `todo`.
    - Anything waiting on someone else: `blocked`, with `notes` saying on what.
+   - Each `in-progress` task keeps its plan in `progress/plans/`. Leave the node statuses as
+     they are, so the next session sees where the work stopped.
 2. **Handoff.** Overwrite `progress/handoff.md`, following its headings. Paste the summary lines
    of `./verify` and `pok tasks --run`. Write one concrete next step.
 3. **Decisions.** Record any choice a future session might undo by accident in
@@ -29,7 +31,8 @@ and every claim must be re-checkable by a command.
 ### Resuming a session
 
 1. Read `AGENTS.md`, then `progress/handoff.md`.
-2. Run `pok tasks` to see what is in progress and what is blocked.
+2. Run `pok tasks` to see what is in progress and what is blocked. For an `in-progress` task,
+   run `pok plan next progress/plans/<task>.yaml` to see its next nodes.
 3. Establish the actual state with `./verify`, `pok tasks --run`, `git status` and
    `git log --oneline -10`. If this contradicts the handoff, trust the commands and note the
    discrepancy.

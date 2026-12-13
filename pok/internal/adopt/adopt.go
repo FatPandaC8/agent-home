@@ -41,6 +41,7 @@ const SkillsDir = "skills"
 type Options struct {
 	Template  fs.FS    // template root
 	Skills    fs.FS    // optional: one subdirectory per skill, installed under SkillsDir
+	Workflows fs.FS    // optional: one subdirectory per workflow, installed under SkillsDir too
 	Target    string   // project directory; must exist
 	Languages []string // detected languages, used to select adapters
 	DryRun    bool
@@ -77,6 +78,10 @@ func Adopt(o Options) ([]Action, error) {
 		// Only skill directories are installed; top-level files (the README
 		// describing agent-home's skill conventions) stay in agent-home.
 		err = install(o, o.Skills, SkillsDir, &acts, func(p string) bool { return strings.Contains(p, "/") })
+	}
+	if err == nil && o.Workflows != nil {
+		// Workflows use the skill format, so agents load them the same way.
+		err = install(o, o.Workflows, SkillsDir, &acts, func(p string) bool { return strings.Contains(p, "/") })
 	}
 	return acts, err
 }

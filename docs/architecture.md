@@ -12,7 +12,7 @@ shapes the repositories that agents work in.
 | Component | Responsibility | Consumed by |
 | --- | --- | --- |
 | [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge, progress tracking | projects, through `pok adopt` |
-| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents |
+| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents; `pok adopt` installs them into projects' `skills/` |
 | [`skills/`](../skills/README.md) | Specialised capabilities, including skills imported from pstack with license and provenance | agents; `pok adopt` installs them into projects |
 | [`pok/`](../pok/README.md) | The CLI: deterministic operations that agents would otherwise compose by hand | agents, each project's `verify`, agent-home's own `verify` |
 | [`tools/`](../tools/README.md) | The contract every `pok` command follows | contributors |
@@ -69,7 +69,8 @@ depend on higher ones.
 
 ## Data flow
 
-1. `pok adopt` copies the template and skills into a project. From then on, the copy belongs to
+1. `pok adopt` copies the template, the skills and the workflows into a project. The workflows
+   go into `skills/` because they use the skill format. From then on, the copy belongs to
    the project.
 2. The project's `verify` runs `pok check knowledge` in its `knowledge` stage. A project depends
    on the `pok` binary, not on a checkout of agent-home.
@@ -132,7 +133,7 @@ agent-home/
 ├── verify                        # agent-home's own quality gate
 ├── go.mod                        # Go module; its one dependency is declared below
 ├── go.sum                        # checksums of that dependency
-├── embed.go                      # embeds templates/engineering and skills/ into pok (must sit above them)
+├── embed.go                      # embeds the template, skills/ and workflows/ into pok (must sit above them)
 ├── pok/                          # the pok CLI (see pok/README.md)
 │   ├── README.md
 │   ├── main.go                   # flag parsing and dispatch

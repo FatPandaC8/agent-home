@@ -24,7 +24,8 @@ and project knowledge that is checked against the code.
    `skipped` file (usually `AGENTS.md`), keep the existing content and add the template's
    sections (Done means `./verify` passes, Where to look, Working rules). Stay within 60
    lines by moving detail into `project-knowledge/`. Reduce agent-specific files such as
-   `CLAUDE.md` to a one-line pointer to `AGENTS.md`.
+   `CLAUDE.md` to a one-line pointer to `AGENTS.md`. If an agent that the team uses does not
+   read `AGENTS.md`, add such a pointer for it, for example `CLAUDE.md` with `@AGENTS.md`.
 4. **Configure `verify`, one stage at a time**, in order: `format`, `lint`, `types`, `test`,
    `architecture`.
    - Start from the tool `pok scan` found for that category. Prefer the project's existing

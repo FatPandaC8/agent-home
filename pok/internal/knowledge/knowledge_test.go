@@ -133,6 +133,16 @@ func TestCheck(t *testing.T) {
 		{name: "plan node completed without approval",
 			mutate: replace("progress/plans/export-csv.yaml", "status: pending", "status: completed"),
 			want:   []string{"is completed but the plan is not approved", "completed without passing evidence"}},
+		{name: "in-progress task with its plan is fine",
+			mutate: replace("progress/tasks.json", `"status": "todo"`, `"status": "in-progress"`)},
+		{name: "in-progress task without a plan",
+			mutate: func(t *testing.T, root string) {
+				replace("progress/tasks.json", `"status": "todo"`, `"status": "in-progress"`)(t, root)
+				if err := os.Remove(filepath.Join(root, "progress/plans/export-csv.yaml")); err != nil {
+					t.Fatal(err)
+				}
+			},
+			want: []string{"task export-csv is in-progress without a plan"}},
 		{name: "custom knowledge dir",
 			dir: "docs",
 			mutate: func(t *testing.T, root string) {

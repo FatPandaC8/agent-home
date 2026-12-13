@@ -5,7 +5,8 @@ the work starts.
 
 Each task has one plan: `progress/plans/<task-id>.yaml`. A plan is a static DAG. Each node is
 one step with one result. The [task-execution workflow](https://github.com/FatPandaC8/agent-home/blob/main/workflows/task-execution/SKILL.md)
-tells when to write, approve, run and verify it.
+tells when to write, approve, run and verify it. `pok adopt` installs that workflow as
+`skills/task-execution/SKILL.md`.
 
 ## Format
 

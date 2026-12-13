@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `10 proofs run, 0 regressions`
+- **`pok tasks --run`:** `11 proofs run, 0 regressions`
 
 ## This session
 
@@ -20,6 +20,8 @@ This note gives the state of agent-home at the end of the last session. The next
 - Done: `dag-plan-workflow`. The task-execution workflow now has five steps: plan, check the
   plan, execute, verify and report. The new `pok plan` commands support it. The owner chose
   YAML, so decision 0010 replaces the stdlib-only rule with declared dependencies.
+- Done: `projects-carry-workflows`. `pok adopt` installs the workflows into `skills/`. The gate
+  fails without `pok`, and an `in-progress` task needs a plan (decision 0012).
 - In progress: none.
 
 ## Learned

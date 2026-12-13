@@ -1,9 +1,9 @@
 # Project workflows
 
-Procedures specific to this project, for agents and humans. Shared, project-independent
-workflows (initialization, task execution, verification, continuity) live in agent-home's
-[`workflows/`](https://github.com/FatPandaC8/agent-home/tree/main/workflows). Do not copy
-them here; reference them.
+Procedures specific to this project, for agents and humans. `pok adopt` installs the shared
+workflows (initialization, task execution, continuity) into `skills/`. agent-home's
+[`workflows/`](https://github.com/FatPandaC8/agent-home/tree/main/workflows) holds their
+source, so change them there.
 
 Add a workflow here only for a procedure that recurs in *this* project and that an agent
 would otherwise get wrong, such as a release, a schema migration or a data backfill.

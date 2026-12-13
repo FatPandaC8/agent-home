@@ -22,7 +22,8 @@ flowchart LR
 ## Steps
 
 1. **Plan.** Write `progress/plans/<task-id>.yaml`. The format is in
-   [progress/plans/README.md](../../templates/engineering/progress/plans/README.md).
+   `progress/plans/README.md`, which `pok adopt` installs. In agent-home it is
+   `templates/engineering/progress/plans/README.md`.
    - Add the task to `progress/tasks.json` first, with `goal`, `acceptance` and `verify`.
    - Read the feature row in `project-knowledge/feature-graph.md` and the module row in
      `architecture-graph.md` before you choose nodes.
