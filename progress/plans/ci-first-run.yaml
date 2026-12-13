@@ -11,16 +11,30 @@ nodes:
     depends_on: []
     expected_output: coverage.go is tracked and no source file is ignored
     verification: '! git check-ignore -q pok/internal/knowledge/coverage.go && git ls-files --error-unmatch pok/internal/knowledge/coverage.go >/dev/null && test -z "$(git ls-files --others --ignored --exclude-standard -- "*.go" "*.md" "*.sh")"'
-    status: running
+    status: completed
+    evidence:
+      at: "2026-12-13T14:32:28Z"
+      exit: 0
   - id: clean-clone
     task: Run the gate in a fresh clone of the committed tree, the way CI sees it
     depends_on: [fix-ignore]
     expected_output: ./verify passes in the clone
     verification: d=$(mktemp -d) && git clone -q "$PWD" "$d/r" && cd "$d/r" && ./verify
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T14:32:33Z"
+      exit: 0
+      output: |-
+        format        PASS  (0s)
+        lint          PASS  (2s)
+        types         PASS  (0s)
+        test          PASS  (1s)
+        architecture  PASS  (0s)
+        knowledge     PASS  (0s)
+        verify: 6 passed, 0 failed, 0 skipped
   - id: ci-green
     task: Push main to origin and wait for the verify workflow
     depends_on: [clean-clone]
     expected_output: The verify run for the pushed commit succeeded
     verification: test "$(gh run list --commit "$(git rev-parse HEAD)" --workflow verify --json conclusion -q '.[0].conclusion')" = success
-    status: pending
+    status: running
