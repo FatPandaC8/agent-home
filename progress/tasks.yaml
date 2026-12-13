@@ -123,14 +123,6 @@ tasks:
       - New dependencies, modules, module edges and top-level directories need a record that names them
       - CI runs pok check diff on every push and pull request
     verify: go test ./pok/internal/diffcheck/ && go run ./pok check diff --knowledge-dir docs .
-  - id: signed-approvals
-    goal: Plan approvals must come from a commit signed by a listed human
-    status: done
-    acceptance:
-      - pok plan check --signed fails an approval that is uncommitted, unsigned, or signed by someone other than its approver
-      - A change to progress/approvers needs a signature from a previous approver
-      - CI runs pok plan check --signed
-    verify: go test -run TestCheckSigned ./pok/internal/plan/
   - id: graph-coverage
     goal: Every source file belongs to a module, and a declared architecture cannot skip its stage
     status: done
@@ -138,3 +130,11 @@ tasks:
       - pok check knowledge reports non-test source files that no module covers, per directory
       - pok check knowledge fails a skipped architecture stage when the graph has two or more modules
     verify: go test ./pok/internal/knowledge/ ./pok/internal/source/
+  - id: remove-signed-approvals
+    goal: 'Plan approval is simple again: the agent stops, the human runs pok plan approve, no commit signing'
+    status: done
+    acceptance:
+      - No signed-approval code, flag, approvers file or CI step remains
+      - The workflow, plan format, policy 13 and decisions describe approval without commit signing
+      - ./verify, pok tasks --run and pok check diff pass
+    verify: '! test -e pok/internal/plan/signed.go && ! grep -rn -e "--signed" -e "approvers" pok templates .github workflows && ./verify'

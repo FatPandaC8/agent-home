@@ -97,10 +97,11 @@ most 300 content lines. At least 80% of its sentences follow the checkable ASD-S
 ### 13. Every task runs from an approved plan
 
 The agent writes a DAG plan before it acts. `pok` checks completeness, executability and
-verifiability. The human confirms correctness and scope, then approves. A node is completed only
-with evidence that `pok` records. A change to the plan after approval needs a new approval.
+verifiability. The agent then stops. The human reads the plan, confirms correctness and scope,
+and runs `pok plan approve` themselves. A node is completed only with evidence that `pok`
+records. A change to the plan after approval needs a new approval.
 
-**Enforced by:** [check.go](../pok/internal/plan/check.go) (structure, approval hash, evidence, a plan for every in-progress task); [signed.go](../pok/internal/plan/signed.go) (a listed human signed the approval commit, in CI); human review: correctness and scope
+**Enforced by:** [check.go](../pok/internal/plan/check.go) (structure, approval hash, evidence, a plan for every in-progress task); human review: correctness and scope, and that the human, not the agent, ran `pok plan approve`
 
 ### 14. Irreversible actions need a human
 

@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # pok reads the history to check diffs and signed approvals
+          fetch-depth: 0 # pok check diff reads the history
       - uses: actions/setup-go@v5
         with:
           go-version: stable
@@ -31,7 +31,5 @@ jobs:
         run: ./verify
       - name: Task proofs
         run: pok tasks --run
-      - name: Plans are approved by a signed human commit
-        run: pok plan check --signed
       - name: Changes need decision records
         run: pok check diff --base "${{ github.event.pull_request.base.sha || github.event.before }}"

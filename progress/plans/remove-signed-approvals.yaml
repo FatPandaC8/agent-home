@@ -1,0 +1,82 @@
+# Plan for task remove-signed-approvals. pok rewrites this file: put notes in `notes`, not in comments.
+task: remove-signed-approvals
+goal: Plan approval works without commit signing, and nothing about signing remains
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T14:16:22Z"
+  hash: sha256:5d509c576320bda6
+nodes:
+  - id: remove-code
+    task: Delete signed.go and its test, and the --signed flag of pok plan check
+    depends_on: []
+    expected_output: pok has no signature check, and every Go test passes
+    verification: '! test -e pok/internal/plan/signed.go && ! grep -rn -e "--signed" -e "CheckSigned" pok && go test ./pok/...'
+    status: completed
+    notes: Its verification also greps pok/README.md, so the README row of pok plan check changed here instead of in update-docs. go test also checks repository links, so the signed.go links in policy 13 and decision 0015 were fixed here too.
+    evidence:
+      at: "2026-12-13T14:17:13Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok	0.138s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/adopt	0.004s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/cli	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/diffcheck	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/docrules	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/knowledge	0.042s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/markdown	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/plan	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/progress	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/repocheck	0.030s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/scan	0.003s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/source	(cached)
+  - id: remove-template-ci
+    task: Delete the template approvers file and the signed-approval steps in both CI workflows and the template docs
+    depends_on: []
+    expected_output: No approvers file and no plan check --signed step in templates or CI
+    verification: '! test -e templates/engineering/progress/approvers && ! grep -rn -e "--signed" -e "approvers" templates .github'
+    status: completed
+    evidence:
+      at: "2026-12-13T14:17:14Z"
+      exit: 0
+  - id: update-docs
+    task: 'Describe the new approval in the workflow, plan format, policy 13 and pok README: the agent stops after pok plan check, the human reads the plan and runs pok plan approve, the agent never runs it; mark decision 0015 superseded by a new record 0017'
+    depends_on: [remove-code, remove-template-ci]
+    expected_output: Docs say the human runs pok plan approve and the agent waits; 0015 is superseded by 0017
+    verification: '! grep -rn -e "git commit -S" -e "--signed" workflows policies pok/README.md && grep -q "Never run \`pok plan approve\` yourself" workflows/task-execution/SKILL.md && grep -q "superseded by 0017" docs/decisions/0015-signed-plan-approvals.md && go run ./pok check knowledge --knowledge-dir docs . && go run ./pok check repo .'
+    status: completed
+    evidence:
+      at: "2026-12-13T14:17:41Z"
+      exit: 0
+      output: |-
+        knowledge: ok
+        repo: ok
+  - id: gate
+    task: Run the full gate, the task proofs and the diff check
+    depends_on: [update-docs]
+    expected_output: All three pass
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: completed
+    evidence:
+      at: "2026-12-13T14:17:44Z"
+      exit: 0
+      output: |-
+        verify: 6 passed, 0 failed, 0 skipped
+        PASS  foundation-go-core
+        PASS  engineering-template
+        PASS  pok-scan-adopt
+        PASS  shared-workflows-policies
+        PASS  self-hosting
+        PASS  import-pstack-skills
+        PASS  decide-arena-import
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals (status in-progress: proof passes, confirm acceptance and mark done)
+        16 proofs run, 0 regressions
+        covered  pok/internal/plan/signed_test.go: test file deleted (0015-signed-plan-approvals.md)
+        diff: ok

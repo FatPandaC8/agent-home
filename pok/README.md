@@ -25,7 +25,7 @@ project never needs a checkout of agent-home.
 | `pok tasks start ID` | Set a task in progress; needs acceptance criteria and a plan | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok tasks block ID REASON` | Set a task blocked, with the reason | [task execution](../workflows/task-execution/SKILL.md), step 4 |
 | `pok tasks done [--timeout T] ID` | Run the task's proof and check its plan; set it done only if both pass | [task execution](../workflows/task-execution/SKILL.md), step 5 |
-| `pok plan check [--signed] [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states; `--signed` also checks that a listed human signed each approval commit | [task execution](../workflows/task-execution/SKILL.md), step 2 |
+| `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |
 | `pok plan verify [--timeout T] [--confirmed TEXT] FILE NODE` | Run a node's verification and record the evidence | [task execution](../workflows/task-execution/SKILL.md), step 4 |

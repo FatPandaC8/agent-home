@@ -43,7 +43,7 @@ Usage:
   pok tasks block ID REASON    mark a task blocked, with the reason
   pok tasks done [--timeout T] ID
                                run the task's proof; mark it done if the proof and its plan pass
-  pok plan check [--signed] [--progress-dir D] [dir]
+  pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
   pok plan approve --by NAME FILE
                                record that NAME confirmed the plan's correctness and scope
@@ -236,7 +236,6 @@ func planCmd(args []string, stdout, stderr io.Writer) int {
 	switch sub {
 	case "check":
 		pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding plans/")
-		signed := fs.Bool("signed", false, "also require each approval to come from a signed commit by a listed approver (CI)")
 		dir, ok := parse(fs, args, stderr)
 		if !ok {
 			return cli.ExitUsage
@@ -249,11 +248,7 @@ func planCmd(args []string, stdout, stderr io.Writer) int {
 				tasks[t.ID] = t.Status
 			}
 		}
-		findings := plan.CheckDir(dir, *pd, tasks)
-		if *signed {
-			findings = append(findings, plan.CheckSigned(dir, *pd)...)
-		}
-		code := cli.Report(stdout, "plans", findings)
+		code := cli.Report(stdout, "plans", plan.CheckDir(dir, *pd, tasks))
 		if code == cli.ExitOK {
 			fmt.Fprintln(stdout, "pok checks completeness, executability and verifiability only: the human confirms correctness and scope")
 		}

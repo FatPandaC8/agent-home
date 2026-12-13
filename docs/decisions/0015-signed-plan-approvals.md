@@ -2,7 +2,7 @@
 
 This record explains how `pok` proves that a human, not an agent, approved a plan.
 
-- **Status:** accepted
+- **Status:** superseded by 0017
 - **Date:** 2026-12-13
 
 ## Context
@@ -42,4 +42,5 @@ skips when `ssh-keygen` is missing, because it makes real signatures. CI runners
 
 ## Enforced by
 
-[signed.go](../../pok/internal/plan/signed.go) in `pok plan check --signed`, run by CI.
+`signed.go` in `pok plan check --signed`, run by CI, until 0017 removed it. Commit `9b99061`
+holds the code.
