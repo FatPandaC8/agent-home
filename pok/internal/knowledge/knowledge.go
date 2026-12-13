@@ -52,7 +52,14 @@ func Check(o Options) []cli.Finding {
 
 	out = append(out, CheckEntryPoint(r)...)
 	out = append(out, CheckFeatureGraph(r, path.Join(o.KnowledgeDir, "feature-graph.md"))...)
-	out = append(out, CheckArchitectureGraph(r, path.Join(o.KnowledgeDir, "architecture-graph.md"))...)
+	archRel := path.Join(o.KnowledgeDir, "architecture-graph.md")
+	out = append(out, CheckArchitectureGraph(r, archRel)...)
+	if d, err := r.Load(archRel); err == nil {
+		if g, fs := ParseArchitectureGraph(d); len(fs) == 0 {
+			out = append(out, CheckCoverage(o.Root, archRel, g)...)
+			out = append(out, CheckArchitectureStage(o.Root, g)...)
+		}
+	}
 	tf, pf := progress.Load(o.Root, path.Join(o.ProgressDir, progress.FileName))
 	out = append(out, pf...)
 	if old := path.Join(o.ProgressDir, "tasks.json"); r.Exists(old) {

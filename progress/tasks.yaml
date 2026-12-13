@@ -133,4 +133,8 @@ tasks:
     verify: go test -run TestCheckSigned ./pok/internal/plan/
   - id: graph-coverage
     goal: Every source file belongs to a module, and a declared architecture cannot skip its stage
-    status: todo
+    status: done
+    acceptance:
+      - pok check knowledge reports non-test source files that no module covers, per directory
+      - pok check knowledge fails a skipped architecture stage when the graph has two or more modules
+    verify: go test ./pok/internal/knowledge/ ./pok/internal/source/

@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `11 proofs run, 0 regressions`
+- **`pok tasks --run`:** `16 proofs run, 0 regressions`
 
 ## This session
 
@@ -22,6 +22,10 @@ This note gives the state of agent-home at the end of the last session. The next
   YAML, so decision 0010 replaces the stdlib-only rule with declared dependencies.
 - Done: `projects-carry-workflows`. `pok adopt` installs the workflows into `skills/`. The gate
   fails without `pok`, and an `in-progress` task needs a plan (decision 0012).
+- Done: `tasks-yaml-todo`, `project-ci-template`, `diff-checks`, `signed-approvals` and
+  `graph-coverage` (decisions 0013 to 0016). Tasks are a YAML to-do list changed through
+  `pok tasks`. CI runs `./verify`, the task proofs, `pok plan check --signed` and
+  `pok check diff`. Coverage and the architecture stage are part of `pok check knowledge`.
 - In progress: none.
 
 ## Learned
@@ -35,6 +39,8 @@ This note gives the state of agent-home at the end of the last session. The next
   check the licensed STE dictionary.
 
 - agent-home has no plan files yet. The next task is the first one to start with a plan.
+- `progress/approvers` does not exist in agent-home yet. The owner adds an SSH key before the
+  first approved plan, or `pok plan check --signed` fails in CI.
 
 ## Next step
 

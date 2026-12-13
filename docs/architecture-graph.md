@@ -9,7 +9,8 @@ checks this table for consistency, and `pok check repo` checks every Go import a
 ```mermaid
 flowchart TD
   pok[pok] --> scan & adopt & knowledge & plan & progress & repocheck & diffcheck & template
-  diffcheck --> knowledge & docrules
+  diffcheck --> knowledge & docrules & source
+  scan & knowledge --> source
   knowledge --> plan
   plan --> progress & cli
   repocheck --> knowledge & markdown & docrules
@@ -42,14 +43,15 @@ flowchart TD
 | cli | `pok/internal/cli/` | foundation | none |
 | markdown | `pok/internal/markdown/` | foundation | cli |
 | docrules | `pok/internal/docrules/` | foundation | cli, markdown |
+| source | `pok/internal/source/` | foundation | none |
 | template | `embed.go`, `templates/engineering/`, `skills/` | resources | none |
 | progress | `pok/internal/progress/` | checks | cli |
 | plan | `pok/internal/plan/` | checks | cli, progress |
-| knowledge | `pok/internal/knowledge/` | checks | cli, docrules, markdown, plan, progress |
-| scan | `pok/internal/scan/` | checks | knowledge, progress |
+| knowledge | `pok/internal/knowledge/` | checks | cli, docrules, markdown, plan, progress, source |
+| scan | `pok/internal/scan/` | checks | knowledge, progress, source |
 | adopt | `pok/internal/adopt/` | checks | none |
 | repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
-| diffcheck | `pok/internal/diffcheck/` | checks | cli, docrules, knowledge, markdown |
+| diffcheck | `pok/internal/diffcheck/` | checks | cli, docrules, knowledge, markdown, source |
 | pok | `pok/` | command | cli, diffcheck, knowledge, plan, progress, scan, adopt, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
 | policies | `policies/` | guidance | diffcheck, knowledge, plan, progress, adopt, repocheck, template |

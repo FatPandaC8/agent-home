@@ -20,19 +20,6 @@ var Categories = []string{Build, Test, Format, Lint, Types, Architecture}
 
 type use struct{ tool, cat string }
 
-// languages maps file extensions to language names.
-var languages = map[string]string{
-	".go": "Go", ".py": "Python", ".ts": "TypeScript", ".tsx": "TypeScript",
-	".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "JavaScript", ".cjs": "JavaScript",
-	".rs": "Rust", ".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin", ".scala": "Scala",
-	".rb": "Ruby", ".php": "PHP", ".cs": "C#", ".fs": "F#", ".c": "C", ".h": "C",
-	".cc": "C++", ".cpp": "C++", ".cxx": "C++", ".hpp": "C++", ".swift": "Swift",
-	".m": "Objective-C", ".sh": "Shell", ".bash": "Shell", ".zsh": "Shell",
-	".ex": "Elixir", ".exs": "Elixir", ".erl": "Erlang", ".dart": "Dart", ".lua": "Lua",
-	".zig": "Zig", ".hs": "Haskell", ".ml": "OCaml", ".clj": "Clojure", ".r": "R",
-	".jl": "Julia", ".sql": "SQL", ".tf": "Terraform", ".vue": "Vue", ".svelte": "Svelte",
-}
-
 // manifests are files that define a package or build.
 var manifests = map[string][]use{
 	"go.mod":           {{"go build", Build}, {"go test", Test}, {"gofmt", Format}, {"go vet", Lint}, {"go build", Types}},
@@ -157,16 +144,4 @@ func isCI(rel string) bool {
 		return ext == ".yml" || ext == ".yaml"
 	}
 	return false
-}
-
-// skipDirs are never descended into: dependencies, build output, caches, VCS,
-// and test fixtures (testdata/ holds sample projects, not the project itself).
-var skipDirs = map[string]bool{
-	"testdata": true,
-	".git":     true, ".hg": true, ".svn": true, "node_modules": true, "vendor": true,
-	"target": true, "dist": true, "build": true, "out": true, ".venv": true, "venv": true,
-	"__pycache__": true, ".mypy_cache": true, ".pytest_cache": true, ".ruff_cache": true,
-	".tox": true, ".next": true, ".nuxt": true, ".turbo": true, ".gradle": true,
-	".idea": true, ".vscode": true, "bin": true, "obj": true, "coverage": true,
-	".terraform": true, "Pods": true, ".dart_tool": true, "_build": true, "deps": true,
 }

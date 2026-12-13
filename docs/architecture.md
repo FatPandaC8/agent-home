@@ -142,6 +142,7 @@ agent-home/
 │       ├── cli/                  # finding format, exit codes
 │       ├── markdown/             # minimal Markdown reader, link and Mermaid checks
 │       ├── docrules/             # docs rules: size, scaffolds, decisions, ASD-STE100 style
+│       ├── source/               # which files are source code and which are tests
 │       ├── progress/             # tasks.yaml schema, proof runner
 │       ├── plan/                 # pok plan: DAG plans, approval hash, evidence
 │       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers

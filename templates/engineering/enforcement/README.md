@@ -84,6 +84,8 @@ Configure stages in this order; each one makes the next more trustworthy.
   The graph is the spec and the tool is the enforcement; keep them in sync.
 - **Strongest form:** make the boundary a compile-time one (separate packages, crates or modules
   with restricted visibility), so no checker is needed.
+- **Required:** once the graph declares two or more modules, `pok check knowledge` fails while
+  this stage still skips. Every non-test source file must also belong to a module's Path.
 
 ### knowledge
 

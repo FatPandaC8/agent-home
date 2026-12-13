@@ -19,6 +19,7 @@ import (
 	"github.com/FatPandaC8/agent-home/pok/internal/docrules"
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/source"
 )
 
 // Change is one change that needs a decision record.
@@ -32,8 +33,6 @@ type Change struct {
 }
 
 var (
-	testFileRe = regexp.MustCompile(`(^|/)(tests?|__tests__|spec)/|_test\.(go|py)$|(^|/)test_[^/]*\.py$|\.(test|spec)\.[cm]?[jt]sx?$|_spec\.rb$|Tests?\.(java|cs|kt)$`)
-
 	suppressionRe = regexp.MustCompile(strings.Join([]string{
 		`//\s*no[l]int`, `#\s*no[q]a`, `#\s*type:\s*ig[n]ore`, `py[l]int:\s*disable`,
 		`@ts-(ig[n]ore|expect-[e]rror|no[c]heck)`, `eslint[-]disable`, `#!?\[ig[n]ore\]`, `#!?\[al[l]ow\(`,
@@ -124,7 +123,7 @@ func Check(o Options) ([]Change, []cli.Finding, error) {
 func weakening(c *change) []Change {
 	var out []Change
 	switch {
-	case c.Status == "D" && testFileRe.MatchString(c.Path):
+	case c.Status == "D" && source.IsTest(c.Path):
 		out = append(out, Change{File: c.Path, What: "test file deleted", Subjects: []string{c.Path}, Weakens: true})
 	case c.Status != "A" && lintConfigRe.MatchString(path.Base(c.Path)):
 		out = append(out, Change{File: c.Path, What: "lint or type configuration changed", Subjects: []string{c.Path}, Weakens: true})

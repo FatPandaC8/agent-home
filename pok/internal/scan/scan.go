@@ -19,6 +19,7 @@ import (
 
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
+	"github.com/FatPandaC8/agent-home/pok/internal/source"
 )
 
 // Language is a detected language and its file count.
@@ -105,7 +106,7 @@ func ScanWith(root, knowledgeDir string) (*Result, error) {
 			return nil // unreadable entries are skipped, not fatal
 		}
 		if e.IsDir() {
-			if p != abs && skipDirs[e.Name()] {
+			if p != abs && source.SkipDirs[e.Name()] {
 				return filepath.SkipDir
 			}
 			return nil
@@ -121,7 +122,7 @@ func ScanWith(root, knowledgeDir string) (*Result, error) {
 
 	for _, rel := range files {
 		base := path.Base(rel)
-		if lang, ok := languages[strings.ToLower(path.Ext(base))]; ok {
+		if lang, ok := source.Languages[strings.ToLower(path.Ext(base))]; ok {
 			langs[lang]++
 		}
 		if uses, ok := manifests[base]; ok {

@@ -28,7 +28,7 @@ pointers to it, so instructions never fork per agent.
 Graph rows point at paths that exist. When the code and a document disagree, the code wins
 and the document is fixed in the same change.
 
-**Enforced by:** [featuregraph.go](../pok/internal/knowledge/featuregraph.go), [archgraph.go](../pok/internal/knowledge/archgraph.go)
+**Enforced by:** [featuregraph.go](../pok/internal/knowledge/featuregraph.go), [archgraph.go](../pok/internal/knowledge/archgraph.go), [coverage.go](../pok/internal/knowledge/coverage.go) (every non-test source file belongs to a module)
 
 ### 4. Every feature names its proof
 
@@ -41,7 +41,7 @@ Each feature lists its tests, or states `untested: <reason>` where people can re
 Every dependency between modules is declared, has no cycles, and never points to a higher
 layer. Whether code obeys the declaration is the project's `architecture` stage.
 
-**Enforced by:** [archgraph.go](../pok/internal/knowledge/archgraph.go), [imports.go](../pok/internal/repocheck/imports.go) (agent-home's own Go code)
+**Enforced by:** [archgraph.go](../pok/internal/knowledge/archgraph.go), [coverage.go](../pok/internal/knowledge/coverage.go) (the architecture stage cannot skip once two modules are declared), [imports.go](../pok/internal/repocheck/imports.go) (agent-home's own Go code)
 
 ### 6. Every task carries its acceptance and its proof
 

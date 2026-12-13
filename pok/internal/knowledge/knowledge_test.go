@@ -55,7 +55,11 @@ func replace(file, old, new string) func(t *testing.T, root string) {
 func write(file, content string) func(t *testing.T, root string) {
 	return func(t *testing.T, root string) {
 		t.Helper()
-		if err := os.WriteFile(filepath.Join(root, file), []byte(content), 0o644); err != nil {
+		full := filepath.Join(root, file)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -143,6 +147,16 @@ func TestCheck(t *testing.T) {
 				}
 			},
 			want: []string{"task export-csv is in-progress without a plan"}},
+		{name: "source file in no module",
+			mutate: write("src/payments/pay.py", "pass\n"),
+			want:   []string{"src/payments/ has 1 source file(s) in no module, such as pay.py"}},
+		{name: "test files need no module",
+			mutate: write("tests/test_pay.py", "pass\n")},
+		{name: "architecture stage skipped with declared modules",
+			mutate: write("verify", "#!/bin/sh\nstage_architecture() {\n  skip \"not configured\"\n}\n"),
+			want:   []string{"verify:3: the architecture stage is skipped, but the architecture graph declares 3 modules"}},
+		{name: "architecture stage configured",
+			mutate: write("verify", "#!/bin/sh\nstage_architecture() {\n  import-linter\n}\nstage_lint() {\n  skip \"later\"\n}\n")},
 		{name: "leftover tasks.json",
 			mutate: write("progress/tasks.json", `{"tasks": []}`),
 			want:   []string{"tasks.json is no longer read"}},
