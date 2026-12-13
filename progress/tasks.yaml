@@ -85,7 +85,7 @@ tasks:
     verify: go test ./pok/internal/adopt/ ./pok/internal/plan/ ./pok/internal/knowledge/
   - id: ci-first-run
     goal: The GitHub Actions workflow passes on the remote
-    status: in-progress
+    status: done
     acceptance:
       - The verify workflow run on main is green
       - A fresh clone of the committed tree passes ./verify

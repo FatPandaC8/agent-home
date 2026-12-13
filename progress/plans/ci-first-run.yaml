@@ -37,4 +37,7 @@ nodes:
     depends_on: [clean-clone]
     expected_output: The verify run for the pushed commit succeeded
     verification: test "$(gh run list --commit "$(git rev-parse HEAD)" --workflow verify --json conclusion -q '.[0].conclusion')" = success
-    status: running
+    status: completed
+    evidence:
+      at: "2026-12-13T14:33:33Z"
+      exit: 0
