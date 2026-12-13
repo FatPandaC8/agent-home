@@ -325,7 +325,7 @@ func planCmd(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintf(stdout, "plan %s approved by %s (%s)\n", p.Task, p.Approval.By, p.Approval.Hash)
 	case "next":
-		if findings = plan.Next(stdout, p); len(findings) > 0 {
+		if findings = plan.Next(stdout, ".", p); len(findings) > 0 {
 			return cli.Report(stdout, "plan", findings)
 		}
 	case "verify":
@@ -403,7 +403,7 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 		findings = f.Add(id, fs.Arg(1), acceptance, *verify)
 	case "start":
 		_, err := os.Stat(planPath)
-		findings = f.Start(id, err == nil, planPath)
+		findings = f.Start(id, err == nil, planPath, progress.Head("."))
 	case "block":
 		findings = f.Block(id, fs.Arg(1))
 	case "done":
@@ -412,6 +412,11 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 			for _, n := range p.Nodes {
 				if n.Status != plan.Completed {
 					open = append(open, n.ID)
+				}
+			}
+			if t := f.Task(id); t != nil {
+				if sf := scope(*pd, p, t.Base); len(sf) > 0 {
+					return cli.Report(stdout, "tasks", sf)
 				}
 			}
 		} else if _, err := os.Stat(planPath); err == nil {
@@ -431,6 +436,69 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "%s: %s\n", id, f.Task(id).Status)
 	return cli.ExitOK
+}
+
+// scope checks the work of a task against its plan, from the commit the
+// task started at: every changed file must match touches, and a plan
+// without approval may change no protected file and weaken no check.
+// Files under the progress directory belong to the workflow and are not
+// checked, except the protected list itself.
+func scope(progressDir string, p *plan.Plan, base string) []cli.Finding {
+	approved := p.Approval != nil
+	if approved && len(p.Touches) == 0 {
+		return nil // an approval without touches covers the scope, as before
+	}
+	if base == "" {
+		if approved {
+			return nil
+		}
+		return []cli.Finding{{File: p.Path(), Problem: "the task has no base commit, so pok cannot check its scope",
+			Fix: "ask the human to approve the plan, or start the task again in a git repository"}}
+	}
+	files, err := diffcheck.Files(".", base)
+	if err != nil {
+		return []cli.Finding{{File: p.Path(), Problem: err.Error()}}
+	}
+	protected, out := plan.Protected(".", progressDir)
+	own := progressDir + "/" + plan.ProtectedFile
+	for _, f := range files {
+		if strings.HasPrefix(f, progressDir+"/") && f != own {
+			continue
+		}
+		if len(p.Touches) > 0 && !matchesAny(p.Touches, f) {
+			fix := "add it to touches and ask the human to approve the changed plan, or undo the change"
+			if !approved {
+				fix = "add it to touches, or undo the change"
+			}
+			out = append(out, cli.Finding{File: f, Problem: "changed outside the plan's touches", Fix: fix})
+		}
+		if !approved && matchesAny(protected, f) {
+			out = append(out, cli.Finding{File: f, Problem: "protected file changed under a plan that is not approved",
+				Fix: "ask the human to read the plan and run `pok plan approve`"})
+		}
+	}
+	if !approved {
+		changes, _, err := diffcheck.Check(diffcheck.Options{Root: ".", Base: base, KnowledgeDir: knowledge.DefaultKnowledgeDir})
+		if err != nil {
+			return append(out, cli.Finding{File: p.Path(), Problem: err.Error()})
+		}
+		for _, c := range changes {
+			if c.Weakens {
+				out = append(out, cli.Finding{File: c.File, Line: c.Line, Problem: c.What + " under a plan that is not approved",
+					Fix: "ask the human to read the plan and run `pok plan approve`, or undo the change"})
+			}
+		}
+	}
+	return out
+}
+
+func matchesAny(patterns []string, f string) bool {
+	for _, pt := range patterns {
+		if plan.Match(pt, f) {
+			return true
+		}
+	}
+	return false
 }
 
 // checkDiff serves step 4 of the task-execution workflow and CI: a change

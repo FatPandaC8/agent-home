@@ -104,7 +104,7 @@ func TestCheckStructure(t *testing.T) {
 
 func TestCheckStates(t *testing.T) {
 	p := mustParse(t, strings.Replace(valid, "status: pending", "status: running", 1))
-	expect(t, Check(p), "is running but the plan is not approved")
+	expect(t, Check(p), "is running but the plan has neither approval nor touches")
 
 	p = mustParse(t, valid)
 	expect(t, Approve(p, "ana"))
@@ -136,7 +136,7 @@ func TestApproveNeedsNameAndValidStructure(t *testing.T) {
 func TestVerifyLifecycle(t *testing.T) {
 	root := t.TempDir()
 	p := mustParse(t, valid)
-	if _, _, fs := Verify(root, p, "a", "", time.Minute); len(fs) != 1 || !strings.Contains(fs[0].Problem, "not approved") {
+	if _, _, fs := Verify(root, p, "a", "", time.Minute); len(fs) != 1 || !strings.Contains(fs[0].Problem, "neither approval nor touches") {
 		t.Fatalf("unapproved verify: %v", fs)
 	}
 	expect(t, Approve(p, "ana"))
@@ -159,7 +159,7 @@ func TestVerifyLifecycle(t *testing.T) {
 	// Blocking b makes c wait.
 	p.Nodes[1].Status, p.Nodes[1].Notes = Blocked, "needs a.txt"
 	var out bytes.Buffer
-	expect(t, Next(&out, p))
+	expect(t, Next(&out, root, p))
 	if got := p.Nodes[2].WaitingOn; len(got) != 1 || got[0] != "b" {
 		t.Errorf("waiting_on: %v", got)
 	}
@@ -179,7 +179,7 @@ func TestVerifyLifecycle(t *testing.T) {
 		t.Fatalf("human node: %+v", p.Nodes[2])
 	}
 	out.Reset()
-	expect(t, Next(&out, p))
+	expect(t, Next(&out, root, p))
 	if !strings.Contains(out.String(), "3 of 3 nodes completed") || !strings.Contains(out.String(), "check the whole result against the goal") {
 		t.Errorf("final next:\n%s", out.String())
 	}
@@ -280,7 +280,57 @@ func TestCheckPlanStatus(t *testing.T) {
 	// pok plan next corrects a missing or stale status instead of refusing.
 	stale := mustParse(t, strings.Replace(valid, "status: draft\n", "", 1))
 	Approve(stale, "ana")
-	if fs := Next(&bytes.Buffer{}, stale); len(fs) > 0 || stale.Status != Approved {
+	if fs := Next(&bytes.Buffer{}, t.TempDir(), stale); len(fs) > 0 || stale.Status != Approved {
 		t.Errorf("next: %v, status %q", fs, stale.Status)
 	}
+}
+
+func TestUnapprovedPlanWithTouches(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "progress", "plans"), 0o755)
+	os.WriteFile(filepath.Join(root, "progress", "protected.yaml"), []byte("paths:\n  - go.mod\n  - .github/\n"), 0o644)
+	src := strings.Replace(valid, "status: draft\n", "status: draft\ntouches: [a.txt]\n", 1)
+	p, fs := Parse("progress/plans/demo.yaml", []byte(src))
+	if len(fs) > 0 {
+		t.Fatal(fs)
+	}
+	// Outside every protected path: it runs without approval.
+	if ok, _, fs := Verify(root, p, "a", "", time.Minute); !ok || len(fs) > 0 {
+		t.Fatalf("unprotected plan: %v %v", ok, fs)
+	}
+	if p.Derive() != PlanRunning {
+		t.Errorf("status %q, want running", p.Derive())
+	}
+	expect(t, Check(p))
+
+	// A protected path stops it, in next and verify, until the human approves.
+	p.Touches = []string{"a.txt", ".github/workflows/ci.yml"}
+	expect(t, Next(&bytes.Buffer{}, root, p), `touches ".github/workflows/ci.yml" includes protected path ".github/"`)
+	if _, _, fs := Verify(root, p, "b", "", time.Minute); len(fs) != 1 {
+		t.Errorf("verify of a protected plan: %v", fs)
+	}
+	expect(t, Gate(p, []string{".github/"}, false), "includes protected path")
+	expect(t, Approve(p, "ana"))
+	expect(t, Next(&bytes.Buffer{}, root, p))
+
+	// The protected file protects itself, even without a list.
+	q := mustParse(t, strings.Replace(valid, "status: draft\n", "status: draft\ntouches: [progress/]\n", 1))
+	expect(t, Gate(q, []string{"progress/protected.yaml"}, true), "protected.yaml")
+	// A plan that waits for approval with every node pending passes plan check.
+	expect(t, Gate(q, []string{"progress/protected.yaml"}, false))
+}
+
+func TestTouchesHash(t *testing.T) {
+	p := mustParse(t, valid)
+	before := p.Hash()
+	p.Touches = []string{}
+	if p.Hash() != before {
+		t.Error("empty touches changed the hash")
+	}
+	p.Touches = []string{"a.txt"}
+	if p.Hash() == before {
+		t.Error("touches are not in the hash")
+	}
+	p.Touches = []string{"["}
+	expect(t, CheckStructure(p), "not valid")
 }

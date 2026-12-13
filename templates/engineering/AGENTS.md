@@ -32,7 +32,8 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 ## Working rules
 
 - Work from `progress/tasks.yaml`. Keep one task `in-progress`; finish it before starting another.
-- Do every task with the task-execution workflow. Its plan needs human approval before you act.
+- Do every task with the task-execution workflow and its plan. A plan that touches a path in
+  `progress/protected.yaml` needs human approval before you act.
 - Use `pok` for checks and plans. Each finding names its fix; follow it.
 - A change to a feature or module updates its graph row in the same change.
 - End every session by updating `progress/tasks.yaml` and `progress/handoff.md`.

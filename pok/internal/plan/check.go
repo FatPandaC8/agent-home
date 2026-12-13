@@ -32,6 +32,11 @@ func CheckStructure(p *Plan) []cli.Finding {
 	if len(p.Nodes) == 0 {
 		add("", "plan has no nodes", "add at least one node; a small task can have one")
 	}
+	for _, t := range p.Touches {
+		if _, err := path.Match(t, ""); err != nil || strings.TrimSpace(t) == "" {
+			add("", fmt.Sprintf("touches pattern %q is not valid", t), "use a path, a directory ending in /, or a glob")
+		}
+	}
 	seen := map[string]bool{}
 	for _, n := range p.Nodes {
 		switch {
@@ -144,9 +149,9 @@ func Check(p *Plan) []cli.Finding {
 		switch n.Status {
 		case Pending:
 		case Running, Completed, Blocked:
-			if p.Approval == nil {
-				add(n.ID, "node "+n.ID+" is "+string(n.Status)+" but the plan is not approved",
-					"ask the human to confirm correctness and scope, then run `pok plan approve`")
+			if p.Approval == nil && len(p.Touches) == 0 {
+				add(n.ID, "node "+n.ID+" is "+string(n.Status)+" but the plan has neither approval nor touches",
+					"declare the paths the work changes in touches, or ask the human to approve the plan")
 			}
 		default:
 			add(n.ID, fmt.Sprintf("node %s has invalid status %q", n.ID, n.Status),
@@ -203,6 +208,9 @@ func CheckDir(root, progressDir string, tasks map[string]string) []cli.Finding {
 			continue
 		}
 		out = append(out, Check(p)...)
+		protected, pf := Protected(root, progressDir)
+		out = append(out, pf...)
+		out = append(out, Gate(p, protected, false)...)
 		if want := strings.TrimSuffix(path.Base(rel), ".yaml"); p.Task != want {
 			out = append(out, cli.Finding{File: rel, Problem: fmt.Sprintf("plan for task %q is in %s", p.Task, path.Base(rel)),
 				Fix: "name the file <task>.yaml"})
@@ -228,6 +236,40 @@ func CheckDir(root, progressDir string, tasks map[string]string) []cli.Finding {
 		if status == "in-progress" && !planned[id] {
 			out = append(out, cli.Finding{File: tasksFile, Problem: "task " + id + " is in-progress without a plan",
 				Fix: "write " + path.Join(progressDir, Dir, id+".yaml") + " and get it approved (task-execution workflow, step 1)"})
+		}
+	}
+	return out
+}
+
+// Gate lists the findings that stop a plan without approval: it needs
+// touches, and no touches pattern may overlap a protected path. With
+// started false, only a plan that has started is reported, so that a plan
+// can wait for approval and still pass pok plan check.
+func Gate(p *Plan, protected []string, started bool) []cli.Finding {
+	if p.Approval != nil {
+		return nil
+	}
+	running := started
+	for _, n := range p.Nodes {
+		running = running || n.Status != Pending
+	}
+	if !running {
+		return nil
+	}
+	if len(p.Touches) == 0 {
+		if !started {
+			return nil // Check reports each node that runs without approval or touches
+		}
+		return []cli.Finding{{File: p.path, Problem: "plan has neither approval nor touches",
+			Fix: "declare the paths the work changes in touches, or ask the human to approve the plan"}}
+	}
+	var out []cli.Finding
+	for _, t := range p.Touches {
+		for _, pr := range protected {
+			if Overlaps(t, pr) {
+				out = append(out, cli.Finding{File: p.path, Problem: fmt.Sprintf("touches %q includes protected path %q, and the plan is not approved", t, pr),
+					Fix: "stop and ask the human to read the plan and run `pok plan approve`"})
+			}
 		}
 	}
 	return out

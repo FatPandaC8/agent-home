@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -113,5 +114,29 @@ func (r repo) changes(base string) ([]*change, error) {
 		}
 		out = append(out, c)
 	}
+	return out, nil
+}
+
+// Files lists the paths that differ between commit base and the working
+// tree, untracked files included, sorted. A rename lists both paths.
+func Files(root, base string) ([]string, error) {
+	r := repo{root}
+	changed, err := r.git("diff", "--name-only", "--no-renames", base, "--")
+	if err != nil {
+		return nil, err
+	}
+	untracked, err := r.git("ls-files", "--others", "--exclude-standard")
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, p := range strings.Split(changed+untracked, "\n") {
+		if p = strings.TrimSpace(p); p != "" && !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
 	return out, nil
 }

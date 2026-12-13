@@ -1,0 +1,21 @@
+# Paths that change only through a plan the human approved. A plan whose touches include one
+# of them stops until the human runs `pok plan approve`. This file protects itself.
+# A pattern ending in / covers everything below it; any other pattern is a glob.
+paths:
+  - verify
+  - .github/
+  - AGENTS.md
+  - project-knowledge/decisions/
+  - project-knowledge/architecture-graph.md
+  - go.mod
+  - go.sum
+  - package.json
+  - package-lock.json
+  - pnpm-lock.yaml
+  - yarn.lock
+  - pyproject.toml
+  - requirements*.txt
+  - uv.lock
+  - poetry.lock
+  - Cargo.toml
+  - Cargo.lock

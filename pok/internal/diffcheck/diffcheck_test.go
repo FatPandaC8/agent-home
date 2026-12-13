@@ -214,3 +214,24 @@ func TestDependencyParsers(t *testing.T) {
 		t.Error("README.md treated as a manifest")
 	}
 }
+
+func TestFiles(t *testing.T) {
+	root := gitRepo(t, base())
+	head, _ := repo{root}.git("rev-parse", "HEAD")
+	head = strings.TrimSpace(head)
+	write(t, root, map[string]string{"src/core/core.go": "package core\n\nvar X = 1\n", "new/n.txt": "n\n"})
+	cmd := exec.Command("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-am", "edit")
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	os.Rename(filepath.Join(root, "tests/test_a.py"), filepath.Join(root, "tests/test_b.py"))
+	got, err := Files(root, head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "new/n.txt src/core/core.go tests/test_a.py tests/test_b.py"
+	if strings.Join(got, " ") != want {
+		t.Errorf("Files = %v, want %s", got, want)
+	}
+}

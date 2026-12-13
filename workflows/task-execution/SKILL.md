@@ -29,6 +29,9 @@ flowchart LR
    - Read the feature row in `project-knowledge/feature-graph.md` and the module row in
      `architecture-graph.md` before you choose nodes.
    - Give each node one result, its dependencies, its expected output and its verification.
+   - List in `touches` every path that the work will change: files, directories ending in `/`,
+     or globs. `pok tasks done` refuses a change outside them. Files in `progress/` belong to
+     the workflow and need no entry.
    - Write each verification as a shell command. Use `human review: <what to check>` only when
      no command can prove the result.
    - Keep each verification inside the work of its node. Commands such as `go test ./...`,
@@ -46,17 +49,21 @@ flowchart LR
    - executability: ids are unique, every dependency exists, and the plan has no cycle;
    - verifiability: every verification is a command or names what a human reviews.
 
-   `pok` cannot check correctness or scope. Show the plan to the human and ask two questions:
-   "Does this plan solve the right problem?" and "Does it stay inside the task?" Then stop and
-   end your turn. The human reads the plan file and, if they agree, runs this in their terminal:
+   Then run `pok plan next <plan>`. A plan needs the human's approval when its `touches`
+   include a path in `progress/protected.yaml`, and `pok plan next` then names that path. Also
+   ask for approval when a node does something irreversible. Otherwise run
+   `pok tasks start <task>` and execute: `pok tasks done` checks the scope from the diff.
+
+   To ask for approval, show the plan to the human and ask two questions: "Does this plan solve
+   the right problem?" and "Does it stay inside the task?" Then stop and end your turn. The
+   human reads the plan file and, if they agree, runs this in their terminal:
 
    ```sh
    pok plan approve --by <name> <plan>
    ```
 
-   Never run `pok plan approve` yourself, even when the human says "approved" in the chat. When
-   the human tells you to continue, run `pok plan next <plan>`. It refuses a plan that is not
-   approved. Then run `pok tasks start <task>`.
+   Never run `pok plan approve` yourself, even when the human says "approved" in the chat.
+   Never edit `progress/protected.yaml` to avoid an approval: the file protects itself.
 3. **Execute.** Run `pok plan next <plan>`. It lists the `READY` nodes.
    - Set a node to `status: running` before you start it.
    - Run `READY` nodes in parallel only when they do not change the same files.

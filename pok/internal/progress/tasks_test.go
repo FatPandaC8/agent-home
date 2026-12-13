@@ -84,12 +84,15 @@ func TestEdits(t *testing.T) {
 		t.Fatalf("tasks: %+v", f.Tasks)
 	}
 
-	one(f.Start("nope", true, "p"), "no task nope")
-	one(f.Start("export", true, "p"), "no acceptance criteria")
+	one(f.Start("nope", true, "p", ""), "no task nope")
+	one(f.Start("export", true, "p", ""), "no acceptance criteria")
 	f.Task("export").Acceptance = []string{"one row per invoice"}
-	one(f.Start("export", false, "progress/plans/export.yaml"), "write progress/plans/export.yaml first")
-	one(f.Start("export", true, "p"), "")
-	one(f.Start("other", true, "p"), "export is already in progress")
+	one(f.Start("export", false, "progress/plans/export.yaml", ""), "write progress/plans/export.yaml first")
+	one(f.Start("export", true, "p", "abc123"), "")
+	if f.Task("export").Base != "abc123" {
+		t.Error("Start did not record the base")
+	}
+	one(f.Start("other", true, "p", ""), "export is already in progress")
 
 	one(f.Block("export", " "), "no reason given")
 	one(f.Block("export", "needs the invoice API"), "")
@@ -159,5 +162,18 @@ func TestSummary(t *testing.T) {
 	}
 	if !strings.Contains(out, "2 tasks: 1 in-progress, 0 blocked, 0 todo, 1 done") {
 		t.Errorf("bad summary:\n%s", out)
+	}
+}
+
+func TestHead(t *testing.T) {
+	dir := t.TempDir()
+	if Head(dir) != "" {
+		t.Error("Head outside git")
+	}
+	if _, err := Exec(dir, "git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m x", 10*time.Second); err != nil {
+		t.Fatalf("git: %v", err)
+	}
+	if h := Head(dir); len(h) != 40 {
+		t.Errorf("Head = %q", h)
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -75,7 +76,7 @@ nodes:
 		{[]string{"plan"}, 2, "Usage:"},
 		{[]string{"plan", "bogus"}, 2, `unknown command "plan bogus"`},
 		{[]string{"plan", "check"}, 0, "the human confirms correctness and scope"},
-		{[]string{"plan", "next", f}, 1, "plan is not approved"},
+		{[]string{"plan", "next", f}, 1, "plan has neither approval nor touches"},
 		{[]string{"plan", "approve", f}, 1, "no approver given"},
 		{[]string{"plan", "approve", "--by", "ana", f}, 0, "plan demo approved by ana"},
 		{[]string{"tasks", "start", "demo"}, 0, "demo: in-progress"},
@@ -109,4 +110,62 @@ nodes:
 			t.Fatalf("step %d: pok %v: code=%d (want %d), output:\n%s\nwant substring %q", i, s.args, code, s.code, out.String(), s.out)
 		}
 	}
+}
+
+// TestDoneChecksScope runs a task under a plan without approval in a git
+// repository: pok tasks done accepts work inside touches and refuses work
+// outside it, protected files and weakened checks.
+func TestDoneChecksScope(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	sh := func(cmd string) {
+		t.Helper()
+		if out, err := exec.Command("sh", "-c", cmd).CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", cmd, err, out)
+		}
+	}
+	os.MkdirAll("progress/plans", 0o755)
+	os.MkdirAll("src", 0o755)
+	os.WriteFile("progress/tasks.yaml", []byte("tasks: []\n"), 0o644)
+	os.WriteFile("progress/protected.yaml", []byte("paths:\n  - go.mod\n"), 0o644)
+	os.WriteFile("go.mod", []byte("module m\n"), 0o644)
+	os.WriteFile("src/a.go", []byte("package a\n"), 0o644)
+	sh("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -q -m base")
+	os.WriteFile("progress/plans/edit.yaml", []byte(`task: edit
+goal: Change a
+status: draft
+touches: [src/]
+nodes:
+  - id: change
+    task: Change a.go
+    depends_on: []
+    expected_output: a.go declares X
+    verification: grep -q X src/a.go
+    status: pending
+`), 0o644)
+	step := func(code int, want string, args ...string) {
+		t.Helper()
+		var out bytes.Buffer
+		if got := run(args, &out, &out); got != code || !strings.Contains(out.String(), want) {
+			t.Fatalf("pok %v: code=%d (want %d), output:\n%s\nwant substring %q", args, got, code, out.String(), want)
+		}
+	}
+	step(0, "edit: todo", "tasks", "add", "--acceptance", "a.go declares X", "--verify", "grep -q X src/a.go", "edit", "Change a")
+	step(0, "edit: in-progress", "tasks", "start", "edit")
+	os.WriteFile("src/a.go", []byte("package a\n\nvar X = 1\n"), 0o644)
+	step(0, "PASS  change", "plan", "verify", "progress/plans/edit.yaml", "change")
+
+	os.WriteFile("notes.txt", []byte("outside\n"), 0o644)
+	step(1, "notes.txt: changed outside the plan's touches", "tasks", "done", "edit")
+	os.Remove("notes.txt")
+
+	os.WriteFile("go.mod", []byte("module m\n\ngo 1.26\n"), 0o644)
+	step(1, "go.mod: protected file changed under a plan that is not approved", "tasks", "done", "edit")
+	sh("git checkout -q go.mod")
+
+	os.WriteFile("src/a.go", []byte("package a\n\nvar X = 1 //no"+"lint\n"), 0o644) // split, so this file is not a suppression
+	step(1, "under a plan that is not approved", "tasks", "done", "edit")
+	os.WriteFile("src/a.go", []byte("package a\n\nvar X = 1\n"), 0o644)
+
+	step(0, "edit: done", "tasks", "done", "edit")
 }

@@ -30,9 +30,10 @@ func (f *File) Add(id, goal string, acceptance []string, verify string) []cli.Fi
 	return nil
 }
 
-// Start moves a task to in-progress. It needs acceptance criteria and a
-// plan, and only one task may be in progress at a time.
-func (f *File) Start(id string, hasPlan bool, planPath string) []cli.Finding {
+// Start moves a task to in-progress and records base, the commit it starts
+// from (empty outside git). It needs acceptance criteria and a plan, and
+// only one task may be in progress at a time.
+func (f *File) Start(id string, hasPlan bool, planPath, base string) []cli.Finding {
 	t := f.Task(id)
 	if t == nil {
 		return f.fail("", "no task "+id, "run `pok tasks` to see the ids")
@@ -48,7 +49,7 @@ func (f *File) Start(id string, hasPlan bool, planPath string) []cli.Finding {
 	if !hasPlan {
 		return f.fail(id, "task "+id+" has no plan", "write "+planPath+" first (task-execution workflow, step 1)")
 	}
-	t.Status = InProgress
+	t.Status, t.Base = InProgress, base
 	return nil
 }
 
@@ -89,4 +90,14 @@ func (f *File) Finish(root, id string, openNodes []string, timeout time.Duration
 	}
 	t.Status = Done
 	return out, nil
+}
+
+// Head returns the commit that HEAD names in root, or "" when root is not
+// a git repository with a commit.
+func Head(root string) string {
+	out, err := Exec(root, "git rev-parse --verify --quiet HEAD", 10*time.Second)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
 }

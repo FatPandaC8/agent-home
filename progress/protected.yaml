@@ -1,0 +1,13 @@
+# Paths that change only through a plan the human approved. A plan whose touches include one
+# of them stops until the human runs `pok plan approve`. This file protects itself.
+# A pattern ending in / covers everything below it; any other pattern is a glob.
+paths:
+  - go.mod
+  - go.sum
+  - verify
+  - templates/engineering/verify
+  - .github/
+  - AGENTS.md
+  - policies/
+  - docs/decisions/
+  - docs/architecture-graph.md

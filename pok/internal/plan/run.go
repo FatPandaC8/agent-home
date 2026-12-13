@@ -90,8 +90,8 @@ func Ready(p *Plan) []*Node {
 
 // Next refreshes waiting_on and prints what can run now, what runs, what
 // waits and what is blocked. The plan must be approved and valid.
-func Next(w io.Writer, p *Plan) []cli.Finding {
-	if fs := mustRun(p); len(fs) > 0 {
+func Next(w io.Writer, root string, p *Plan) []cli.Finding {
+	if fs := mustRun(root, p); len(fs) > 0 {
 		return fs
 	}
 	refreshWaiting(p)
@@ -129,7 +129,7 @@ func Next(w io.Writer, p *Plan) []cli.Finding {
 // a `human review:` node needs what the human confirmed. It returns whether
 // the node passed, and the command output.
 func Verify(root string, p *Plan, id, confirmed string, timeout time.Duration) (bool, string, []cli.Finding) {
-	if fs := mustRun(p); len(fs) > 0 {
+	if fs := mustRun(root, p); len(fs) > 0 {
 		return false, "", fs
 	}
 	n := p.Node(id)
@@ -178,18 +178,19 @@ func Verify(root string, p *Plan, id, confirmed string, timeout time.Duration) (
 	return ok, output, nil
 }
 
-// mustRun reports why the plan may not run yet. It first brings the plan
-// status up to date, which the caller saves.
-func mustRun(p *Plan) []cli.Finding {
+// mustRun reports why the plan may not run yet: it is invalid, or it has
+// no approval and Gate stops it. It first brings the plan status up to
+// date, which the caller saves.
+func mustRun(root string, p *Plan) []cli.Finding {
 	p.Status = p.Derive()
 	if fs := Check(p); len(fs) > 0 {
 		return fs
 	}
-	if p.Approval == nil {
-		return []cli.Finding{{File: p.path, Problem: "plan is not approved",
-			Fix: "ask the human to confirm correctness and scope, then run `pok plan approve --by <name>`"}}
+	protected, fs := Protected(root, p.progressDir)
+	if len(fs) > 0 {
+		return fs
 	}
-	return nil
+	return Gate(p, protected, true)
 }
 
 // Tail returns the last n lines of s.

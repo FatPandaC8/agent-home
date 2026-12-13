@@ -23,9 +23,9 @@ project never needs a checkout of agent-home.
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
 | `pok tasks [--run] [--timeout T] [dir]` | List the to-do list, most actionable first; `--run` re-runs every proof, archived ones included, and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
 | `pok tasks add [--acceptance A]... [--verify CMD] ID GOAL` | Add a to-do at the end of the list | [task execution](../workflows/task-execution/SKILL.md), step 1; [continuity](../workflows/continuity/SKILL.md) |
-| `pok tasks start ID` | Set a task in progress; needs acceptance criteria and a plan | [task execution](../workflows/task-execution/SKILL.md), step 2 |
+| `pok tasks start ID` | Set a task in progress and record its base commit; needs acceptance criteria and a plan | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok tasks block ID REASON` | Set a task blocked, with the reason | [task execution](../workflows/task-execution/SKILL.md), step 4 |
-| `pok tasks done [--timeout T] ID` | Run the task's proof and check its plan; set it done only if both pass | [task execution](../workflows/task-execution/SKILL.md), step 5 |
+| `pok tasks done [--timeout T] ID` | Run the task's proof, check its plan, and check the diff since the base against the plan's `touches` and `progress/protected.yaml`; set it done only if all pass | [task execution](../workflows/task-execution/SKILL.md), step 5 |
 | `pok tasks archive` | Move done tasks to `progress/archive/tasks.yaml` and their completed plans to `progress/archive/plans/` | [continuity](../workflows/continuity/SKILL.md), step 1 |
 | `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |

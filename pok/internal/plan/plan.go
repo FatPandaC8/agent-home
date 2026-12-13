@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -41,7 +42,7 @@ const (
 // Plan statuses. pok derives them from the approval and the nodes, and
 // writes them each time it saves a plan.
 const (
-	Draft         = "draft"     // not approved
+	Draft         = "draft"     // not approved, and no node started
 	Approved      = "approved"  // approved, every node pending
 	PlanRunning   = "running"   // work has started
 	PlanBlocked   = "blocked"   // a node is blocked
@@ -85,11 +86,13 @@ type Plan struct {
 	Task     string    `yaml:"task"`
 	Goal     string    `yaml:"goal"`
 	Status   string    `yaml:"status"`
+	Touches  []string  `yaml:"touches,omitempty,flow"` // path patterns the work may change
 	Approval *Approval `yaml:"approval,omitempty"`
 	Nodes    []Node    `yaml:"nodes"`
 
-	path  string         // as given to Load, for findings
-	lines map[string]int // node id → line of its list item; "" → line of nodes:
+	path        string         // as given to Load, for findings
+	progressDir string         // the directory that holds plans/ for this plan
+	lines       map[string]int // node id → line of its list item; "" → line of nodes:
 }
 
 // Path is the file the plan was loaded from.
@@ -112,7 +115,7 @@ var lineRe = regexp.MustCompile(`line (\d+)`)
 // Parse decodes raw strictly: unknown fields are errors, so a typo cannot
 // silently drop data. rel names the file in findings.
 func Parse(rel string, raw []byte) (*Plan, []cli.Finding) {
-	p := &Plan{path: rel, lines: map[string]int{}}
+	p := &Plan{path: rel, progressDir: path.Dir(path.Dir(rel)), lines: map[string]int{}}
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	if err := dec.Decode(p); err != nil {
@@ -162,9 +165,6 @@ func Load(root, rel string) (*Plan, []cli.Finding) {
 
 // Derive returns the plan status that the approval and the nodes imply.
 func (p *Plan) Derive() string {
-	if p.Approval == nil {
-		return Draft
-	}
 	pending, completed := 0, 0
 	for _, n := range p.Nodes {
 		switch n.Status {
@@ -179,6 +179,8 @@ func (p *Plan) Derive() string {
 	switch {
 	case len(p.Nodes) > 0 && completed == len(p.Nodes):
 		return PlanCompleted
+	case pending == len(p.Nodes) && p.Approval == nil:
+		return Draft
 	case pending == len(p.Nodes):
 		return Approved
 	}
@@ -211,9 +213,10 @@ func (p *Plan) Hash() string {
 		DependsOn                              []string
 	}
 	s := struct {
-		Goal  string
-		Nodes []shape
-	}{Goal: p.Goal}
+		Goal    string
+		Touches []string `json:",omitempty"` // left out when empty, so older approvals stay valid
+		Nodes   []shape
+	}{Goal: p.Goal, Touches: p.Touches}
 	for _, n := range p.Nodes {
 		s.Nodes = append(s.Nodes, shape{n.ID, n.Task, n.ExpectedOutput, n.Verification, n.DependsOn})
 	}

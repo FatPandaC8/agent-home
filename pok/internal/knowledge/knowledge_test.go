@@ -136,7 +136,7 @@ func TestCheck(t *testing.T) {
 			want:   []string{`plan for task "export-pdf" is in export-csv.yaml`, "task export-pdf is not in tasks.yaml"}},
 		{name: "plan node completed without approval",
 			mutate: replace("progress/plans/export-csv.yaml", "status: pending", "status: completed"),
-			want:   []string{"is completed but the plan is not approved", "completed without passing evidence"}},
+			want:   []string{"is completed but the plan has neither approval nor touches", "completed without passing evidence"}},
 		{name: "in-progress task with its plan is fine",
 			mutate: replace("progress/tasks.yaml", "status: todo", "status: in-progress")},
 		{name: "in-progress task without a plan",

@@ -45,6 +45,7 @@ type Task struct {
 	Acceptance []string `yaml:"acceptance,omitempty"`
 	Verify     string   `yaml:"verify,omitempty"`
 	Notes      string   `yaml:"notes,omitempty"`
+	Base       string   `yaml:"base,omitempty"` // the commit the task started from, written by Start
 }
 
 // File is the whole tasks.yaml document.

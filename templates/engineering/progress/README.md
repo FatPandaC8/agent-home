@@ -9,6 +9,7 @@ re-runs the proofs instead of reconstructing the conversation.
 | [handoff.md](handoff.md) | What the last session learned that the task list cannot say | Markdown, overwritten each session |
 | [plans/](plans/README.md) | One approved DAG plan per task, with each node's status and evidence | YAML, checked by `pok check knowledge` |
 | `archive/` | Done tasks and their completed plans, moved by `pok tasks archive` | YAML, checked by `pok check knowledge` |
+| [protected.yaml](protected.yaml) | The paths that change only through a plan the human approved | YAML, edited by the human |
 
 Decisions that outlive a session belong in
 [project-knowledge/decisions/](../project-knowledge/decisions/), not here.
@@ -60,6 +61,16 @@ Agents read and change the list through `pok`. Each command checks what the new 
 | `pok tasks --run` | Runs every `verify` again, archived tasks included. A `done` task that fails is a regression. |
 
 Edit `goal`, `acceptance`, `verify` and the order by hand. Then run `pok check knowledge`.
+
+## Protected paths
+
+`protected.yaml` lists the paths where a change needs the human's judgment: the gate, CI, the
+dependency manifests, the decisions and the architecture graph. Each plan declares the paths it
+changes in `touches`. A plan whose `touches` include a protected path waits for the human to run
+`pok plan approve`. Other plans run without approval. `pok tasks done` compares the diff since
+the task started with `touches`. It refuses a file outside them. Without approval, it also
+refuses a protected file and a weakened check. The human edits `protected.yaml`, and the file
+protects itself.
 
 ## Archive
 
