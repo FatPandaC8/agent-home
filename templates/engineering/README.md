@@ -18,7 +18,7 @@ there is one copy to maintain.
 | [`project-knowledge/feature-graph.md`](project-knowledge/feature-graph.md) | Feature → code → tests → docs, checked against the filesystem |
 | [`project-knowledge/architecture-graph.md`](project-knowledge/architecture-graph.md) | Module → layer → allowed dependencies, checked for consistency |
 | [`project-knowledge/decisions/`](project-knowledge/decisions/0000-template.md) | Decision records that name their enforcement |
-| [`progress/`](progress/README.md) | `tasks.json` (schema-checked, each task carrying its proof) and `handoff.md` |
+| [`progress/`](progress/README.md) | `tasks.yaml` (schema-checked, each task carrying its proof) and `handoff.md` |
 | [`workflows/`](workflows/README.md) | Where project-specific agent procedures go |
 | `skills/` | agent-home's [skills](../../skills/README.md#imported-skills) (`correct`, `reflect`, `architect`, `how`, `why`, `in-your-own-words`, `sharpen`), each with its license and provenance |
 

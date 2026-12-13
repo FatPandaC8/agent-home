@@ -25,17 +25,17 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 | Why something is the way it is | [decisions/](project-knowledge/decisions/) |
 | How to do any task: plan, approval, evidence, report | `skills/task-execution/SKILL.md` |
 | Starting or ending a session | `skills/continuity/SKILL.md` |
-| Current work and how to prove it | [tasks.json](progress/tasks.json), [plans/](progress/plans/README.md), [handoff.md](progress/handoff.md) |
+| Current work and how to prove it | [tasks.yaml](progress/tasks.yaml), [plans/](progress/plans/README.md), [handoff.md](progress/handoff.md) |
 | How quality is enforced | [enforcement/README.md](enforcement/README.md) |
 | A skill named in a request (`how`, `why`, `architect`, …) | `skills/<name>/SKILL.md` |
 
 ## Working rules
 
-- Work from `progress/tasks.json`. Keep one task `in-progress`; finish it before starting another.
+- Work from `progress/tasks.yaml`. Keep one task `in-progress`; finish it before starting another.
 - Do every task with the task-execution workflow. Its plan needs human approval before you act.
 - Use `pok` for checks and plans. Each finding names its fix; follow it.
 - A change to a feature or module updates its graph row in the same change.
-- End every session by updating `progress/tasks.json` and `progress/handoff.md`.
+- End every session by updating `progress/tasks.yaml` and `progress/handoff.md`.
 - Record each structural decision in `project-knowledge/decisions/`, with its reasons.
 - Docs: one H1, a purpose line, at most 300 lines, short active sentences (ASD-STE100).
 - If a mistake could happen again, add a check or test that catches it. Add a rule

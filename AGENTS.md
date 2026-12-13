@@ -20,7 +20,7 @@ Overview: [README.md](README.md). Structure: [docs/architecture.md](docs/archite
 | Why it is built this way | [docs/principles.md](docs/principles.md) |
 | How to add a template, workflow, skill, tool or policy | [docs/contribution.md](docs/contribution.md) |
 | Skills, and how to import one with attribution | [skills/README.md](skills/README.md) |
-| Current work | [progress/tasks.json](progress/tasks.json), [progress/handoff.md](progress/handoff.md) |
+| Current work | [progress/tasks.yaml](progress/tasks.yaml), [progress/handoff.md](progress/handoff.md) |
 
 ## Working rules
 

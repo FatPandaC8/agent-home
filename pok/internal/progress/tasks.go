@@ -1,13 +1,13 @@
-// Package progress reads and validates progress/tasks.json, the structured
-// task list that lets a new session resume work from evidence instead of
-// from a narrative. Every task states its acceptance criteria, and a task
-// cannot be "done" without a command that proves it.
+// Package progress reads, validates and updates progress/tasks.yaml: the
+// project's to-do list for agents. A task starts as a one-line to-do and
+// gains detail as it moves on: acceptance criteria and a plan when work
+// starts, notes when it is blocked, and a proof command when it is done.
+// The order of the list is the priority.
 package progress
 
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,11 +15,17 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 )
+
+// FileName is the task list's name inside the progress directory.
+const FileName = "tasks.yaml"
 
 // Status values, in the order a reader should look at them.
 const (
@@ -31,49 +37,100 @@ const (
 
 var statusOrder = []string{InProgress, Blocked, Todo, Done}
 
-// Task is one unit of work small enough to finish and verify in one session.
+// Task is one to-do item.
 type Task struct {
-	ID         string   `json:"id"`
-	Goal       string   `json:"goal"`
-	Acceptance []string `json:"acceptance"`
-	Verify     string   `json:"verify,omitempty"`
-	Status     string   `json:"status"`
-	Notes      string   `json:"notes,omitempty"`
+	ID         string   `yaml:"id"`
+	Goal       string   `yaml:"goal"`
+	Status     string   `yaml:"status"`
+	Acceptance []string `yaml:"acceptance,omitempty"`
+	Verify     string   `yaml:"verify,omitempty"`
+	Notes      string   `yaml:"notes,omitempty"`
 }
 
-// File is the whole tasks.json document.
+// File is the whole tasks.yaml document.
 type File struct {
-	Tasks []Task `json:"tasks"`
+	Tasks []Task `yaml:"tasks"`
+
+	path  string
+	lines map[string]int // task id → line of its list item
 }
 
-var idRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+// Path is the file the list was loaded from, relative to the root.
+func (f *File) Path() string { return f.path }
 
-// Parse decodes and validates raw tasks.json content. rel is used in findings.
-// Unknown fields are rejected so typos cannot silently drop data.
+// Task returns the task with id, or nil.
+func (f *File) Task(id string) *Task {
+	for i := range f.Tasks {
+		if f.Tasks[i].ID == id {
+			return &f.Tasks[i]
+		}
+	}
+	return nil
+}
+
+var (
+	idRe   = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	lineRe = regexp.MustCompile(`line (\d+)`)
+)
+
+const schemaHint = "follow the format in progress/README.md"
+
+// Parse decodes and validates raw tasks.yaml content. rel is used in
+// findings. Unknown fields are rejected so typos cannot silently drop data.
 func Parse(rel string, raw []byte) (*File, []cli.Finding) {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	var f File
-	if err := dec.Decode(&f); err != nil {
-		return nil, []cli.Finding{{File: rel, Line: jsonErrLine(raw, err),
-			Problem: "invalid tasks file: " + err.Error(),
-			Fix:     `fix the JSON; schema: {"tasks":[{"id","goal","acceptance":[],"verify","status","notes"}]}`}}
+	f := &File{path: rel, lines: map[string]int{}}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(raw, &doc); err != nil || len(doc.Content) == 0 {
+		msg := "empty document"
+		if err != nil {
+			msg = err.Error()
+		}
+		return nil, []cli.Finding{{File: rel, Line: errLine(msg), Problem: "invalid tasks file: " + msg, Fix: schemaHint}}
 	}
-	if f.Tasks == nil {
-		return nil, []cli.Finding{{File: rel, Problem: `missing "tasks" array`,
-			Fix: `use {"tasks": []} for an empty list`}}
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	if err := dec.Decode(f); err != nil {
+		var out []cli.Finding
+		for _, msg := range strings.Split(err.Error(), "\n") {
+			msg = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(msg), "yaml: unmarshal errors:"))
+			if msg != "" {
+				out = append(out, cli.Finding{File: rel, Line: errLine(msg), Problem: "invalid tasks file: " + msg, Fix: schemaHint})
+			}
+		}
+		return nil, out
 	}
+	if f.Tasks == nil && !hasKey(doc.Content[0], "tasks") {
+		return nil, []cli.Finding{{File: rel, Problem: "missing tasks list", Fix: "use `tasks: []` for an empty list"}}
+	}
+	if m := doc.Content[0]; m.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(m.Content); i += 2 {
+			if m.Content[i].Value == "tasks" {
+				for _, item := range m.Content[i+1].Content {
+					for j := 0; j+1 < len(item.Content); j += 2 {
+						if item.Content[j].Value == "id" {
+							f.lines[item.Content[j+1].Value] = item.Line
+						}
+					}
+				}
+			}
+		}
+	}
+	return f, Check(f)
+}
 
+// Check validates every task. Requirements grow with the status: a to-do
+// needs an id and a goal; work in progress also needs acceptance criteria;
+// a blocked task needs notes; a done task needs a proof command.
+func Check(f *File) []cli.Finding {
 	var out []cli.Finding
 	seen := map[string]bool{}
 	for i, t := range f.Tasks {
-		line := taskLine(raw, t.ID)
 		name := t.ID
 		if name == "" {
 			name = fmt.Sprintf("tasks[%d]", i)
 		}
 		add := func(problem, fix string) {
-			out = append(out, cli.Finding{File: rel, Line: line, Problem: name + ": " + problem, Fix: fix})
+			out = append(out, cli.Finding{File: f.path, Line: f.lines[t.ID], Problem: name + ": " + problem, Fix: fix})
 		}
 		switch {
 		case t.ID == "":
@@ -87,23 +144,40 @@ func Parse(rel string, raw []byte) (*File, []cli.Finding) {
 		if strings.TrimSpace(t.Goal) == "" {
 			add("missing goal", "state the outcome in one sentence")
 		}
-		if len(t.Acceptance) == 0 {
-			add("no acceptance criteria", "list observable conditions that mean the task is done")
-		}
 		switch t.Status {
-		case Todo, InProgress, Done:
-		case Blocked:
-			if strings.TrimSpace(t.Notes) == "" {
-				add("blocked without notes", "say what blocks it in notes")
+		case Todo:
+		case InProgress, Blocked, Done:
+			if len(t.Acceptance) == 0 {
+				add(t.Status+" without acceptance criteria", "list observable conditions that mean the task is done")
 			}
 		default:
 			add(fmt.Sprintf("invalid status %q", t.Status), "use todo, in-progress, blocked or done")
+		}
+		if t.Status == Blocked && strings.TrimSpace(t.Notes) == "" {
+			add("blocked without notes", "say what blocks it in notes")
 		}
 		if t.Status == Done && strings.TrimSpace(t.Verify) == "" {
 			add("done without a verify command", "add the command that proves it, or reopen the task")
 		}
 	}
-	return &f, out
+	return out
+}
+
+func hasKey(m *yaml.Node, key string) bool {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return true
+		}
+	}
+	return false
+}
+
+func errLine(msg string) int {
+	if m := lineRe.FindStringSubmatch(msg); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		return n
+	}
+	return 0
 }
 
 // Load reads and validates the tasks file at rel under root.
@@ -111,12 +185,28 @@ func Load(root, rel string) (*File, []cli.Finding) {
 	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, []cli.Finding{{File: rel, Problem: "missing tasks file",
-			Fix: `create it with {"tasks": []} (pok adopt does this)`}}
+			Fix: "create it with `tasks: []` (pok adopt does this)"}}
 	}
 	if err != nil {
 		return nil, []cli.Finding{{File: rel, Problem: err.Error()}}
 	}
 	return Parse(rel, raw)
+}
+
+// Save writes the list back. Comments are not kept, so the header says
+// where notes belong.
+func (f *File) Save(root string) error {
+	var b bytes.Buffer
+	b.WriteString("# To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.\n")
+	enc := yaml.NewEncoder(&b)
+	enc.SetIndent(2)
+	if err := enc.Encode(f); err != nil {
+		return err
+	}
+	if err := enc.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(root, filepath.FromSlash(f.path)), b.Bytes(), 0o644)
 }
 
 // Summary prints tasks grouped by status, most actionable first.
@@ -213,32 +303,4 @@ func writeTail(w io.Writer, s string, n int) {
 			fmt.Fprintf(w, "      %s\n", l)
 		}
 	}
-}
-
-func taskLine(raw []byte, id string) int {
-	if id == "" {
-		return 0
-	}
-	needle := regexp.MustCompile(`"id"\s*:\s*"` + regexp.QuoteMeta(id) + `"`)
-	loc := needle.FindIndex(raw)
-	if loc == nil {
-		return 0
-	}
-	return bytes.Count(raw[:loc[0]], []byte("\n")) + 1
-}
-
-func jsonErrLine(raw []byte, err error) int {
-	var se *json.SyntaxError
-	var te *json.UnmarshalTypeError
-	off := int64(-1)
-	switch {
-	case errors.As(err, &se):
-		off = se.Offset
-	case errors.As(err, &te):
-		off = te.Offset
-	}
-	if off < 0 || off > int64(len(raw)) {
-		return 0
-	}
-	return bytes.Count(raw[:off], []byte("\n")) + 1
 }

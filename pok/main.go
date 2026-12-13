@@ -33,7 +33,13 @@ Usage:
                                verify graphs, tasks, AGENTS.md and links match the project
   pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
-                               list tasks; --run re-runs each task's verify command
+                               list the to-do list; --run re-runs each task's verify command
+  pok tasks add [--acceptance A]... [--verify CMD] ID GOAL
+                               add a to-do at the end of the list
+  pok tasks start ID           move a task to in-progress; needs acceptance and a plan
+  pok tasks block ID REASON    mark a task blocked, with the reason
+  pok tasks done [--timeout T] ID
+                               run the task's proof; mark it done if the proof and its plan pass
   pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
   pok plan approve --by NAME FILE
@@ -110,7 +116,7 @@ func parse(fs *flag.FlagSet, args []string, stderr io.Writer) (string, bool) {
 func checkKnowledge(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pok check knowledge", flag.ContinueOnError)
 	kd := fs.String("knowledge-dir", knowledge.DefaultKnowledgeDir, "directory holding the feature and architecture graphs")
-	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.json")
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
 	dir, ok := parse(fs, args, stderr)
 	if !ok {
 		return cli.ExitUsage
@@ -119,15 +125,21 @@ func checkKnowledge(args []string, stdout, stderr io.Writer) int {
 }
 
 func tasks(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 {
+		switch args[0] {
+		case "add", "start", "block", "done":
+			return taskEdit(args[0], args[1:], stdout, stderr)
+		}
+	}
 	fs := flag.NewFlagSet("pok tasks", flag.ContinueOnError)
 	runProofs := fs.Bool("run", false, "run every task's verify command; exit 1 if a done task regressed")
 	timeout := fs.Duration("timeout", 5*time.Minute, "per-command timeout for --run")
-	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.json")
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
 	dir, ok := parse(fs, args, stderr)
 	if !ok {
 		return cli.ExitUsage
 	}
-	f, findings := progress.Load(dir, *pd+"/tasks.json")
+	f, findings := progress.Load(dir, *pd+"/"+progress.FileName)
 	if len(findings) > 0 {
 		return cli.Report(stdout, "tasks", findings)
 	}
@@ -223,7 +235,7 @@ func planCmd(args []string, stdout, stderr io.Writer) int {
 		if !ok {
 			return cli.ExitUsage
 		}
-		f, _ := progress.Load(dir, *pd+"/tasks.json")
+		f, _ := progress.Load(dir, *pd+"/"+progress.FileName)
 		var tasks map[string]string
 		if f != nil {
 			tasks = map[string]string{}
@@ -288,5 +300,79 @@ func planCmd(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pok: %v\n", err)
 		return cli.ExitFail
 	}
+	return cli.ExitOK
+}
+
+// list collects repeated flag values, such as --acceptance.
+type list []string
+
+func (l *list) String() string     { return strings.Join(*l, "; ") }
+func (l *list) Set(v string) error { *l = append(*l, v); return nil }
+
+// taskEdit serves the task-execution workflow: an agent adds what it finds
+// to do, starts a task once its plan exists, blocks it with a reason, and
+// marks it done only when the proof passes. Paths are relative to the
+// working directory, which is the project root.
+func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok tasks "+sub, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
+	var acceptance list
+	verify := new(string)
+	timeout := new(time.Duration)
+	switch sub {
+	case "add":
+		fs.Var(&acceptance, "acceptance", "an observable condition that means done (repeat for more)")
+		verify = fs.String("verify", "", "the command that proves the task, run from the project root")
+	case "done":
+		timeout = fs.Duration("timeout", 10*time.Minute, "timeout for the proof")
+	}
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	want := map[string]int{"add": 2, "start": 1, "block": 2, "done": 1}[sub]
+	if fs.NArg() != want {
+		fmt.Fprintf(stderr, "pok tasks %s: expected %d argument(s), got %v (flags go first)\n", sub, want, fs.Args())
+		return cli.ExitUsage
+	}
+	f, findings := progress.Load(".", *pd+"/"+progress.FileName)
+	if len(findings) > 0 {
+		return cli.Report(stdout, "tasks", findings)
+	}
+	id := fs.Arg(0)
+	planPath := *pd + "/" + plan.Dir + "/" + id + ".yaml"
+	var output string
+	switch sub {
+	case "add":
+		findings = f.Add(id, fs.Arg(1), acceptance, *verify)
+	case "start":
+		_, err := os.Stat(planPath)
+		findings = f.Start(id, err == nil, planPath)
+	case "block":
+		findings = f.Block(id, fs.Arg(1))
+	case "done":
+		var open []string
+		if p, pf := plan.Load(".", planPath); p != nil {
+			for _, n := range p.Nodes {
+				if n.Status != plan.Completed {
+					open = append(open, n.ID)
+				}
+			}
+		} else if _, err := os.Stat(planPath); err == nil {
+			return cli.Report(stdout, "tasks", pf)
+		}
+		output, findings = f.Finish(".", id, open, *timeout)
+	}
+	if len(findings) > 0 {
+		if output != "" {
+			fmt.Fprintln(stdout, plan.Tail(output, 10))
+		}
+		return cli.Report(stdout, "tasks", findings)
+	}
+	if err := f.Save("."); err != nil {
+		fmt.Fprintf(stderr, "pok: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintf(stdout, "%s: %s\n", id, f.Task(id).Status)
 	return cli.ExitOK
 }

@@ -20,7 +20,11 @@ project never needs a checkout of agent-home.
 | `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
 | `pok adopt [--dry-run] [dir]` | Install the engineering template, agent-home's skills and its workflows into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
-| `pok tasks [--run] [--timeout T] [dir]` | List tasks, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
+| `pok tasks [--run] [--timeout T] [dir]` | List the to-do list, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
+| `pok tasks add [--acceptance A]... [--verify CMD] ID GOAL` | Add a to-do at the end of the list | [task execution](../workflows/task-execution/SKILL.md), step 1; [continuity](../workflows/continuity/SKILL.md) |
+| `pok tasks start ID` | Set a task in progress; needs acceptance criteria and a plan | [task execution](../workflows/task-execution/SKILL.md), step 2 |
+| `pok tasks block ID REASON` | Set a task blocked, with the reason | [task execution](../workflows/task-execution/SKILL.md), step 4 |
+| `pok tasks done [--timeout T] ID` | Run the task's proof and check its plan; set it done only if both pass | [task execution](../workflows/task-execution/SKILL.md), step 5 |
 | `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |
@@ -39,7 +43,7 @@ findings, `2` usage error. Every finding reads `file:line: problem → fix`.
 | [`internal/cli/`](internal/cli/output.go) | Finding format and exit codes shared by every command |
 | [`internal/markdown/`](internal/markdown/markdown.go) | Minimal Markdown reader; link, anchor and Mermaid checks |
 | [`internal/docrules/`](internal/docrules/docrules.go) | Docs rules: size, scaffolds, decision records, ASD-STE100 style |
-| [`internal/progress/`](internal/progress/tasks.go) | `tasks.json` schema and the proof runner |
+| [`internal/progress/`](internal/progress/tasks.go) | `tasks.yaml` schema, status changes and the proof runner |
 | [`internal/knowledge/`](internal/knowledge/knowledge.go) | `pok check knowledge` |
 | [`internal/scan/`](internal/scan/scan.go) | `pok scan` |
 | [`internal/adopt/`](internal/adopt/adopt.go) | `pok adopt` |

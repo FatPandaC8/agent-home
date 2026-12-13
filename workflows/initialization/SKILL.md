@@ -54,4 +54,4 @@ and project knowledge that is checked against the code.
 - `pok scan .` reports `knowledge     adopted`.
 - `./verify` exits 0, and every `SKIP` line states a reason.
 - `AGENTS.md` is the only agent instruction file with content.
-- `progress/tasks.json` lists the known gaps.
+- `progress/tasks.yaml` lists the known gaps.

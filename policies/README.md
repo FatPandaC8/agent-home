@@ -45,10 +45,11 @@ layer. Whether code obeys the declaration is the project's `architecture` stage.
 
 ### 6. Every task carries its acceptance and its proof
 
-A task states observable acceptance criteria, and cannot be `done` without a command that
-proves it. A proof that stops passing is a regression.
+A task in progress states observable acceptance criteria. It cannot be `done` until a command
+proves it, and `pok tasks done` runs that command first. A proof that stops passing is a
+regression.
 
-**Enforced by:** [tasks.go](../pok/internal/progress/tasks.go)
+**Enforced by:** [tasks.go](../pok/internal/progress/tasks.go), [edit.go](../pok/internal/progress/edit.go)
 
 ### 7. Never overwrite a project's files
 

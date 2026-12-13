@@ -12,12 +12,10 @@ and every claim must be re-checkable by a command.
 
 ### Ending a session
 
-1. **Tasks.** Update `progress/tasks.json` truthfully:
-   - `done` only if its `verify` command passes now.
-   - Partly finished work: split it into a `done` task plus a new `todo` task, each with
-     `acceptance`.
-   - Work discovered along the way: add it as `todo`.
-   - Anything waiting on someone else: `blocked`, with `notes` saying on what.
+1. **Tasks.** Update `progress/tasks.yaml` through `pok tasks`, truthfully:
+   - `pok tasks done <id>` for finished work. It refuses when the proof fails.
+   - Work discovered along the way: `pok tasks add <id> "<goal>"`.
+   - Anything waiting on someone else: `pok tasks block <id> "<what it waits on>"`.
    - Each `in-progress` task keeps its plan in `progress/plans/`. Leave the node statuses as
      they are, so the next session sees where the work stopped.
 2. **Handoff.** Overwrite `progress/handoff.md`, following its headings. Paste the summary lines

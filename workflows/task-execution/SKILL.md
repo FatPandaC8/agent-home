@@ -1,6 +1,6 @@
 ---
 name: task-execution
-description: Plan, check, execute, verify and report any piece of agent work through one approved DAG plan. Use when implementing a feature, fixing a bug, refactoring, or doing any task in a repository that has AGENTS.md, ./verify and progress/tasks.json, and when asked whether work is done.
+description: Plan, check, execute, verify and report any piece of agent work through one approved DAG plan. Use when implementing a feature, fixing a bug, refactoring, or doing any task in a repository that has AGENTS.md, ./verify and progress/tasks.yaml, and when asked whether work is done.
 ---
 
 # Task execution
@@ -24,7 +24,8 @@ flowchart LR
 1. **Plan.** Write `progress/plans/<task-id>.yaml`. The format is in
    `progress/plans/README.md`, which `pok adopt` installs. In agent-home it is
    `templates/engineering/progress/plans/README.md`.
-   - Add the task to `progress/tasks.json` first, with `goal`, `acceptance` and `verify`.
+   - Pick the first `todo` in `pok tasks`, or add the request with `pok tasks add`. Give it
+     `acceptance` and `verify` in `progress/tasks.yaml`.
    - Read the feature row in `project-knowledge/feature-graph.md` and the module row in
      `architecture-graph.md` before you choose nodes.
    - Give each node one result, its dependencies, its expected output and its verification.
@@ -38,7 +39,8 @@ flowchart LR
 
    `pok` cannot check correctness or scope. Show the plan to the human and ask two questions:
    "Does this plan solve the right problem?" and "Does it stay inside the task?" When the human
-   agrees, run `pok plan approve --by <name> <plan>`. Do not execute before this step.
+   agrees, run `pok plan approve --by <name> <plan>`, then `pok tasks start <task>`. Do not
+   execute before this step.
 3. **Execute.** Run `pok plan next <plan>`. It lists the `READY` nodes.
    - Set a node to `status: running` before you start it.
    - Run `READY` nodes in parallel only when they do not change the same files.
@@ -64,8 +66,9 @@ flowchart LR
    - every `SKIP` in `./verify`, because a skipped stage is not verified;
    - the open problems and risks.
 
-   Write only what ran and what it showed. Never write "should work". Set the task to `done`
-   in `progress/tasks.json` only when every node is completed and `./verify` passes.
+   Write only what ran and what it showed. Never write "should work". Run
+   `pok tasks done <task>` after `./verify` passes. It sets `done` only when the proof passes
+   and every node is completed. Add work found along the way with `pok tasks add`.
 
 ## Done when
 

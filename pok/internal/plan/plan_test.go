@@ -222,7 +222,7 @@ func TestCheckDir(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, "progress", Dir), 0o755)
 	os.WriteFile(filepath.Join(root, "progress/plans/other.yaml"), []byte(valid), 0o644)
 	expect(t, CheckDir(root, "progress", map[string]string{"x": "todo"}),
-		`plan for task "demo" is in other.yaml`, "task demo is not in tasks.json")
+		`plan for task "demo" is in other.yaml`, "task demo is not in tasks.yaml")
 	expect(t, CheckDir(root, "progress", nil), `plan for task "demo" is in other.yaml`)
 
 	os.Rename(filepath.Join(root, "progress/plans/other.yaml"), filepath.Join(root, "progress/plans/demo.yaml"))

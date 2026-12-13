@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
+	"github.com/FatPandaC8/agent-home/pok/internal/progress"
 )
 
 // Language is a detected language and its file count.
@@ -70,7 +71,7 @@ func KnowledgeFiles(knowledgeDir string) []string {
 		"verify",
 		knowledgeDir + "/feature-graph.md",
 		knowledgeDir + "/architecture-graph.md",
-		knowledge.DefaultProgressDir + "/tasks.json",
+		knowledge.DefaultProgressDir + "/" + progress.FileName,
 	}
 }
 

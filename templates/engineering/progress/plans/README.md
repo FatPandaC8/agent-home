@@ -43,7 +43,7 @@ nodes:
 
 | Field | Rule |
 | --- | --- |
-| `task` | The task id in `progress/tasks.json`. The file name is `<task>.yaml`. |
+| `task` | The task id in `progress/tasks.yaml`. The file name is `<task>.yaml`. |
 | `goal` | The outcome of the whole plan. |
 | `approval` | Written by `pok plan approve`. Do not edit it. |
 | `nodes[].id` | Kebab-case and unique in the plan. |

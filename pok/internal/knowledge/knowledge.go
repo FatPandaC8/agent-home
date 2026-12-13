@@ -30,7 +30,7 @@ const (
 type Options struct {
 	Root         string // project root
 	KnowledgeDir string // relative to Root; holds the two graphs
-	ProgressDir  string // relative to Root; holds tasks.json
+	ProgressDir  string // relative to Root; holds tasks.yaml
 }
 
 func (o *Options) defaults() {
@@ -53,8 +53,12 @@ func Check(o Options) []cli.Finding {
 	out = append(out, CheckEntryPoint(r)...)
 	out = append(out, CheckFeatureGraph(r, path.Join(o.KnowledgeDir, "feature-graph.md"))...)
 	out = append(out, CheckArchitectureGraph(r, path.Join(o.KnowledgeDir, "architecture-graph.md"))...)
-	tf, pf := progress.Load(o.Root, path.Join(o.ProgressDir, "tasks.json"))
+	tf, pf := progress.Load(o.Root, path.Join(o.ProgressDir, progress.FileName))
 	out = append(out, pf...)
+	if old := path.Join(o.ProgressDir, "tasks.json"); r.Exists(old) {
+		out = append(out, cli.Finding{File: old, Problem: "tasks.json is no longer read",
+			Fix: "move its tasks into " + path.Join(o.ProgressDir, progress.FileName) + " and delete it"})
+	}
 	var tasks map[string]string
 	if tf != nil {
 		tasks = map[string]string{}

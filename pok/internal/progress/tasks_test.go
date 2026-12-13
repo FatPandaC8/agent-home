@@ -2,48 +2,123 @@ package progress
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 )
 
 func TestParseValid(t *testing.T) {
-	raw := `{"tasks": [
-  {"id": "a", "goal": "g", "acceptance": ["x"], "verify": "true", "status": "done"},
-  {"id": "b", "goal": "g", "acceptance": ["x"], "status": "blocked", "notes": "waiting on API key"}
-]}`
-	f, fs := Parse("tasks.json", []byte(raw))
-	if len(fs) != 0 || f == nil || len(f.Tasks) != 2 {
+	raw := `tasks:
+  - id: a
+    goal: g
+    status: done
+    acceptance: [x]
+    verify: "true"
+  - id: b
+    goal: g
+    status: blocked
+    acceptance: [x]
+    notes: waiting on API key
+  - id: idea
+    goal: a rough to-do needs only an id and a goal
+    status: todo
+`
+	f, fs := Parse("tasks.yaml", []byte(raw))
+	if len(fs) != 0 || f == nil || len(f.Tasks) != 3 {
 		t.Fatalf("unexpected: %v %v", f, fs)
 	}
 }
 
 func TestParseInvalid(t *testing.T) {
+	task := func(fields string) string { return "tasks:\n  - id: a\n    goal: g\n" + fields }
 	cases := map[string]string{
-		`{"tasks": [`: "invalid tasks file",
-		`{}`:          `missing "tasks" array`,
-		`{"tasks": [{"id": "a", "goal": "g", "acceptance": ["x"], "status": "todo", "owner": "me"}]}`:                                                   "unknown field",
-		`{"tasks": [{"id": "Bad_ID", "goal": "g", "acceptance": ["x"], "status": "todo"}]}`:                                                             "kebab-case",
-		`{"tasks": [{"id": "a", "goal": "", "acceptance": ["x"], "status": "todo"}]}`:                                                                   "missing goal",
-		`{"tasks": [{"id": "a", "goal": "g", "acceptance": [], "status": "todo"}]}`:                                                                     "no acceptance",
-		`{"tasks": [{"id": "a", "goal": "g", "acceptance": ["x"], "status": "finished"}]}`:                                                              "invalid status",
-		`{"tasks": [{"id": "a", "goal": "g", "acceptance": ["x"], "status": "done"}]}`:                                                                  "done without a verify",
-		`{"tasks": [{"id": "a", "goal": "g", "acceptance": ["x"], "status": "blocked"}]}`:                                                               "blocked without notes",
-		`{"tasks": [{"id": "a", "goal": "g", "acceptance": ["x"], "status": "todo"}, {"id": "a", "goal": "g", "acceptance": ["x"], "status": "todo"}]}`: "duplicate id",
+		"tasks: [":   "invalid tasks file",
+		"other: 1\n": "field other not found",
+		"{}\n":       "missing tasks list",
+		task("    status: todo\n    owner: me\n"):                                 "field owner not found",
+		"tasks:\n  - id: Bad_ID\n    goal: g\n    status: todo\n":                 "kebab-case",
+		"tasks:\n  - id: a\n    goal: \"\"\n    status: todo\n":                   "missing goal",
+		task("    status: in-progress\n"):                                         "in-progress without acceptance",
+		task("    status: finished\n"):                                            "invalid status",
+		task("    status: done\n    acceptance: [x]\n"):                           "done without a verify",
+		task("    status: blocked\n    acceptance: [x]\n"):                        "blocked without notes",
+		task("    status: todo\n") + "  - id: a\n    goal: g\n    status: todo\n": "duplicate id",
 	}
 	for raw, want := range cases {
-		_, fs := Parse("tasks.json", []byte(raw))
+		_, fs := Parse("tasks.yaml", []byte(raw))
 		if len(fs) != 1 || !strings.Contains(fs[0].Problem, want) {
-			t.Errorf("%s: got %v, want one finding containing %q", raw, fs, want)
+			t.Errorf("%q: got %v, want one finding containing %q", raw, fs, want)
 		}
 	}
 }
 
 func TestFindingLine(t *testing.T) {
-	raw := "{\n  \"tasks\": [\n    {\"id\": \"ok\", \"goal\": \"g\", \"acceptance\": [\"x\"], \"status\": \"todo\"},\n    {\"id\": \"bad\", \"goal\": \"g\", \"acceptance\": [\"x\"], \"status\": \"nope\"}\n  ]\n}"
-	_, fs := Parse("tasks.json", []byte(raw))
-	if len(fs) != 1 || fs[0].Line != 4 {
-		t.Fatalf("want one finding on line 4, got %v", fs)
+	raw := "tasks:\n  - id: ok\n    goal: g\n    status: todo\n  - id: bad\n    goal: g\n    status: nope\n"
+	_, fs := Parse("tasks.yaml", []byte(raw))
+	if len(fs) != 1 || fs[0].Line != 5 {
+		t.Fatalf("want one finding on line 5, got %v", fs)
+	}
+}
+
+func TestEdits(t *testing.T) {
+	root := t.TempDir()
+	f, fs := Parse("tasks.yaml", []byte("tasks: []\n"))
+	if len(fs) > 0 {
+		t.Fatal(fs)
+	}
+	one := func(fs []cli.Finding, want string) {
+		t.Helper()
+		if want == "" && len(fs) > 0 || want != "" && (len(fs) != 1 || !strings.Contains(fs[0].String(), want)) {
+			t.Fatalf("want %q, got %v", want, fs)
+		}
+	}
+	one(f.Add("export", "Invoices export as CSV", nil, ""), "")
+	one(f.Add("export", "again", nil, ""), "already exists")
+	one(f.Add("Bad", "g", nil, ""), "kebab-case")
+	one(f.Add("other", "Another to-do", []string{"x"}, "true"), "")
+	if len(f.Tasks) != 2 {
+		t.Fatalf("tasks: %+v", f.Tasks)
+	}
+
+	one(f.Start("nope", true, "p"), "no task nope")
+	one(f.Start("export", true, "p"), "no acceptance criteria")
+	f.Task("export").Acceptance = []string{"one row per invoice"}
+	one(f.Start("export", false, "progress/plans/export.yaml"), "write progress/plans/export.yaml first")
+	one(f.Start("export", true, "p"), "")
+	one(f.Start("other", true, "p"), "export is already in progress")
+
+	one(f.Block("export", " "), "no reason given")
+	one(f.Block("export", "needs the invoice API"), "")
+	if f.Task("export").Status != Blocked {
+		t.Error("not blocked")
+	}
+
+	_, fs = f.Finish(root, "export", []string{"writer"}, time.Second)
+	one(fs, "nodes that are not completed: writer")
+	_, fs = f.Finish(root, "export", nil, time.Second)
+	one(fs, "needs acceptance criteria and a verify command")
+	f.Task("export").Verify = "test -f done.txt"
+	_, fs = f.Finish(root, "export", nil, time.Second)
+	one(fs, "the proof of export fails")
+	os.WriteFile(filepath.Join(root, "done.txt"), nil, 0o644)
+	_, fs = f.Finish(root, "export", nil, time.Second)
+	one(fs, "")
+	if f.Task("export").Status != Done {
+		t.Error("not done")
+	}
+	one(Check(f), "")
+
+	if err := f.Save(root); err != nil {
+		t.Fatal(err)
+	}
+	g, fs := Load(root, "tasks.yaml")
+	one(fs, "")
+	if len(g.Tasks) != 2 || g.Task("export").Status != Done || g.Task("export").Notes != "needs the invoice API" {
+		t.Errorf("round trip: %+v", g.Tasks)
 	}
 }
 

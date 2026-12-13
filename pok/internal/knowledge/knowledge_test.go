@@ -108,7 +108,7 @@ func TestCheck(t *testing.T) {
 			mutate: func(t *testing.T, root string) { os.Remove(filepath.Join(root, ag)) },
 			want:   []string{"architecture-graph.md: missing", "broken link architecture-graph.md"}},
 		{name: "invalid task",
-			mutate: replace("progress/tasks.json", `"status": "done"`, `"status": "finished"`),
+			mutate: replace("progress/tasks.yaml", "status: done", "status: finished"),
 			want:   []string{`login: invalid status "finished"`}},
 		{name: "entry point too long",
 			mutate: replace("AGENTS.md", "Run `./verify`.", "Run `./verify`."+strings.Repeat("\n\nThe tool runs.", 30)),
@@ -129,20 +129,23 @@ func TestCheck(t *testing.T) {
 			want:   []string{"invalid flowchart direction"}},
 		{name: "plan for unknown task",
 			mutate: replace("progress/plans/export-csv.yaml", "task: export-csv", "task: export-pdf"),
-			want:   []string{`plan for task "export-pdf" is in export-csv.yaml`, "task export-pdf is not in tasks.json"}},
+			want:   []string{`plan for task "export-pdf" is in export-csv.yaml`, "task export-pdf is not in tasks.yaml"}},
 		{name: "plan node completed without approval",
 			mutate: replace("progress/plans/export-csv.yaml", "status: pending", "status: completed"),
 			want:   []string{"is completed but the plan is not approved", "completed without passing evidence"}},
 		{name: "in-progress task with its plan is fine",
-			mutate: replace("progress/tasks.json", `"status": "todo"`, `"status": "in-progress"`)},
+			mutate: replace("progress/tasks.yaml", "status: todo", "status: in-progress")},
 		{name: "in-progress task without a plan",
 			mutate: func(t *testing.T, root string) {
-				replace("progress/tasks.json", `"status": "todo"`, `"status": "in-progress"`)(t, root)
+				replace("progress/tasks.yaml", "status: todo", "status: in-progress")(t, root)
 				if err := os.Remove(filepath.Join(root, "progress/plans/export-csv.yaml")); err != nil {
 					t.Fatal(err)
 				}
 			},
 			want: []string{"task export-csv is in-progress without a plan"}},
+		{name: "leftover tasks.json",
+			mutate: write("progress/tasks.json", `{"tasks": []}`),
+			want:   []string{"tasks.json is no longer read"}},
 		{name: "custom knowledge dir",
 			dir: "docs",
 			mutate: func(t *testing.T, root string) {

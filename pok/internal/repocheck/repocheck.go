@@ -30,7 +30,7 @@ var Required = []string{
 	"templates/engineering/project-knowledge/architecture.md",
 	"templates/engineering/project-knowledge/feature-graph.md",
 	"templates/engineering/project-knowledge/architecture-graph.md",
-	"templates/engineering/progress/tasks.json",
+	"templates/engineering/progress/tasks.yaml",
 	"workflows/initialization/SKILL.md",
 	"workflows/task-execution/SKILL.md",
 	"workflows/continuity/SKILL.md",

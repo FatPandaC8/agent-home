@@ -49,7 +49,7 @@ func TestPlanCommands(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	os.MkdirAll(filepath.Join("progress", "plans"), 0o755)
-	os.WriteFile("progress/tasks.json", []byte(`{"tasks":[{"id":"demo","goal":"g","acceptance":["a"],"status":"in-progress"}]}`), 0o644)
+	os.WriteFile("progress/tasks.yaml", []byte("tasks: []\n"), 0o644)
 	os.WriteFile("progress/plans/demo.yaml", []byte(`task: demo
 goal: Make a file
 nodes:
@@ -66,25 +66,34 @@ nodes:
 		code int
 		out  string
 	}{
+		{[]string{"tasks", "add", "demo"}, 2, "expected 2 argument(s)"},
+		{[]string{"tasks", "add", "--acceptance", "f exists", "--verify", "test -f f", "demo", "Make a file"}, 0, "demo: todo"},
 		{[]string{"plan"}, 2, "Usage:"},
 		{[]string{"plan", "bogus"}, 2, `unknown command "plan bogus"`},
 		{[]string{"plan", "check"}, 0, "the human confirms correctness and scope"},
 		{[]string{"plan", "next", f}, 1, "plan is not approved"},
 		{[]string{"plan", "approve", f}, 1, "no approver given"},
 		{[]string{"plan", "approve", "--by", "ana", f}, 0, "plan demo approved by ana"},
+		{[]string{"tasks", "start", "demo"}, 0, "demo: in-progress"},
+		{[]string{"tasks", "done", "demo"}, 1, "plan nodes that are not completed: make"},
 		{[]string{"plan", "next", f}, 0, "READY    make: Create it"},
 		{[]string{"plan", "verify", f}, 2, "expected 2 argument(s)"},
 		{[]string{"plan", "verify", f, "make"}, 1, "FAIL  make (exit 1)"},
 		{[]string{"plan", "verify", f, "make"}, 0, "PASS  make → completed"},
 		{[]string{"plan", "next", f}, 0, "all nodes completed"},
 		{[]string{"plan", "check"}, 0, "plans: ok"},
+		{[]string{"tasks", "done", "demo"}, 0, "demo: done"},
+		{[]string{"tasks", "block", "demo", "x"}, 0, "demo: blocked"},
+		{[]string{"tasks"}, 0, "1 tasks: 0 in-progress, 1 blocked"},
 	}
+	prev := ""
 	for i, s := range steps {
-		if i == 9 {
-			os.WriteFile("f", nil, 0o644)
+		if len(s.args) > 1 && s.args[1] == "verify" && strings.Contains(prev, "FAIL") {
+			os.WriteFile("f", nil, 0o644) // the first verify fails; the fix makes the second pass
 		}
 		var out bytes.Buffer
 		code := run(s.args, &out, &out)
+		prev = out.String()
 		if code != s.code || !strings.Contains(out.String(), s.out) {
 			t.Fatalf("step %d: pok %v: code=%d (want %d), output:\n%s\nwant substring %q", i, s.args, code, s.code, out.String(), s.out)
 		}

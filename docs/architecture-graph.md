@@ -14,7 +14,7 @@ flowchart TD
   repocheck --> knowledge & markdown & docrules
   knowledge --> docrules
   docrules --> markdown
-  scan --> knowledge
+  scan --> knowledge & progress
   knowledge --> markdown & progress
   markdown --> cli
   progress --> cli
@@ -45,7 +45,7 @@ flowchart TD
 | progress | `pok/internal/progress/` | checks | cli |
 | plan | `pok/internal/plan/` | checks | cli, progress |
 | knowledge | `pok/internal/knowledge/` | checks | cli, docrules, markdown, plan, progress |
-| scan | `pok/internal/scan/` | checks | knowledge |
+| scan | `pok/internal/scan/` | checks | knowledge, progress |
 | adopt | `pok/internal/adopt/` | checks | none |
 | repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
 | pok | `pok/` | command | cli, knowledge, plan, progress, scan, adopt, repocheck, template |

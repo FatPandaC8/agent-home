@@ -92,7 +92,7 @@ Configure stages in this order; each one makes the next more trustworthy.
   - every path in both graphs exists;
   - every feature has tests or an explicit `untested: <reason>`;
   - architecture dependencies name declared modules, form no cycles and respect layer levels;
-  - `progress/tasks.json` is valid and every `done` task has a proof command;
+  - `progress/tasks.yaml` is valid and every `done` task has a proof command;
   - `AGENTS.md` stays under 60 lines, and agent-specific files only point to it;
   - links and Mermaid blocks in project knowledge are valid;
   - no `<!-- fill: … -->` template markers remain;

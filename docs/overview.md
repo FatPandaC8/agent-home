@@ -46,6 +46,6 @@ It works with any language and any agent.
 | Stage | One step of the gate: format, lint, types, test, architecture, knowledge. |
 | Finding | One problem that `pok` reports, as `file:line: problem → fix`. |
 | Adopt | Copy the template and skills into a project with `pok adopt`. |
-| Proof | The `verify` command of a task in `progress/tasks.json`. |
+| Proof | The `verify` command of a task in `progress/tasks.yaml`. |
 | Provenance | The record of where an imported skill came from and what agent-home changed. |
 | STE | ASD-STE100 Simplified Technical English, the writing style for docs. |

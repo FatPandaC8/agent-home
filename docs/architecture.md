@@ -142,7 +142,7 @@ agent-home/
 │       ├── cli/                  # finding format, exit codes
 │       ├── markdown/             # minimal Markdown reader, link and Mermaid checks
 │       ├── docrules/             # docs rules: size, scaffolds, decisions, ASD-STE100 style
-│       ├── progress/             # tasks.json schema, proof runner
+│       ├── progress/             # tasks.yaml schema, proof runner
 │       ├── plan/                 # pok plan: DAG plans, approval hash, evidence
 │       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers
 │       ├── scan/                 # pok scan: language and tool detection
@@ -174,7 +174,7 @@ agent-home/
 │   └── sharpen/
 ├── tools/                        # tool contract and command index
 ├── policies/                     # cross-project rules with enforcement links
-├── progress/                     # agent-home's own tasks.json and handoff
+├── progress/                     # agent-home's own tasks.yaml and handoff
 ├── testdata/                     # fixture projects for pok's tests
 └── docs/                         # agent-home's own project knowledge (pok check knowledge --knowledge-dir docs)
     ├── overview.md

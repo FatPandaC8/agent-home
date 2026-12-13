@@ -12,7 +12,7 @@ verification, covered one job. The owner wants one workflow for every kind of ta
 
 ## Options considered
 
-1. A flat checklist in `tasks.json`.
+1. A flat checklist in `tasks.yaml`.
 2. A static DAG per task, which `pok` checks, a human approves and `pok` verifies node by node.
 3. An orchestrator that runs the nodes. agent-home excludes orchestrators by design.
 

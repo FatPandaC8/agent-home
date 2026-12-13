@@ -1,0 +1,13 @@
+# To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.
+tasks:
+  - id: login
+    goal: Users can log in
+    status: done
+    acceptance:
+      - valid credentials return a session
+    verify: test -f tests/test_login.py
+  - id: export-csv
+    goal: Invoices export as CSV
+    status: todo
+    acceptance:
+      - CSV has one row per invoice

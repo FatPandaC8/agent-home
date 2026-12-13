@@ -39,7 +39,7 @@ agent at it, until `./verify` passes.
   means it exits 0. Unconfigured stages say `SKIP`, and a gate that verified nothing fails.
 - **Checked knowledge.** The graphs are Markdown tables whose paths, tests and dependencies
   `pok check knowledge` verifies against the project.
-- **Resumable progress.** `progress/tasks.json` gives each task acceptance criteria and a proof
+- **Resumable progress.** `progress/tasks.yaml` gives each task acceptance criteria and a proof
   command, and `pok tasks --run` re-runs those proofs.
 - **Mechanisms over instructions.** Every policy links to the code that enforces it. See
   [docs/principles.md](docs/principles.md).

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
+	"github.com/FatPandaC8/agent-home/pok/internal/progress"
 )
 
 var idRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -23,7 +24,7 @@ func CheckStructure(p *Plan) []cli.Finding {
 		out = append(out, cli.Finding{File: p.path, Line: p.line(id), Problem: problem, Fix: fix})
 	}
 	if !idRe.MatchString(p.Task) {
-		add("", fmt.Sprintf("task %q is not a kebab-case task id", p.Task), "use the id of the task in progress/tasks.json")
+		add("", fmt.Sprintf("task %q is not a kebab-case task id", p.Task), "use the id of the task in progress/tasks.yaml")
 	}
 	if strings.TrimSpace(p.Goal) == "" {
 		add("", "plan has no goal", "state the outcome the whole plan must reach")
@@ -177,7 +178,7 @@ func validTime(s string) bool {
 }
 
 // CheckDir checks every plan in root/progressDir/plans. Each file is named
-// after its task. When tasks (id → status from tasks.json) is given, every
+// after its task. When tasks (id → status from tasks.yaml) is given, every
 // plan's task must exist, every in-progress task must have a plan, and a
 // done task's plan must have every node completed.
 func CheckDir(root, progressDir string, tasks map[string]string) []cli.Finding {
@@ -198,8 +199,8 @@ func CheckDir(root, progressDir string, tasks map[string]string) []cli.Finding {
 		status, known := tasks[p.Task]
 		switch {
 		case tasks != nil && !known:
-			out = append(out, cli.Finding{File: rel, Problem: "task " + p.Task + " is not in tasks.json",
-				Fix: "add the task to tasks.json, or fix the task id"})
+			out = append(out, cli.Finding{File: rel, Problem: "task " + p.Task + " is not in tasks.yaml",
+				Fix: "add it with `pok tasks add`, or fix the task id"})
 		case status == "done":
 			for _, n := range p.Nodes {
 				if n.Status != Completed {
@@ -210,7 +211,7 @@ func CheckDir(root, progressDir string, tasks map[string]string) []cli.Finding {
 			}
 		}
 	}
-	tasksFile := path.Join(progressDir, "tasks.json")
+	tasksFile := path.Join(progressDir, progress.FileName)
 	for id, status := range tasks {
 		if status == "in-progress" && !planned[id] {
 			out = append(out, cli.Finding{File: tasksFile, Problem: "task " + id + " is in-progress without a plan",

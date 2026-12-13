@@ -2,7 +2,7 @@
 
 This record explains the format of `progress/tasks.json`.
 
-- **Status:** accepted
+- **Status:** superseded by 0013
 - **Date:** 2026-12-12
 
 ## Context

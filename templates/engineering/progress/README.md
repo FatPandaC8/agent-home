@@ -5,43 +5,56 @@ re-runs the proofs instead of reconstructing the conversation.
 
 | File | Holds | Format |
 | --- | --- | --- |
-| [tasks.json](tasks.json) | What is planned, in progress, blocked or done, and how to prove each | JSON, checked by `pok check knowledge` |
+| [tasks.yaml](tasks.yaml) | The to-do list: what needs doing, in priority order, and how to prove each | YAML, changed through `pok tasks` |
 | [handoff.md](handoff.md) | What the last session learned that the task list cannot say | Markdown, overwritten each session |
 | [plans/](plans/README.md) | One approved DAG plan per task, with each node's status and evidence | YAML, checked by `pok check knowledge` |
 
 Decisions that outlive a session belong in
 [project-knowledge/decisions/](../project-knowledge/decisions/), not here.
 
-## tasks.json
+## tasks.yaml
 
-```json
-{
-  "tasks": [
-    {
-      "id": "auth-expiry",
-      "goal": "Expired tokens are rejected with 401",
-      "acceptance": ["Request with expired token returns 401", "Expiry is logged once"],
-      "verify": "pytest tests/auth/test_expiry.py",
-      "status": "in-progress",
-      "notes": "Clock is injected via auth.clock; do not use time.time()"
-    }
-  ]
-}
+`tasks.yaml` is the to-do list for agents. A plan is the work on one task now. A task is
+anything that needs doing, now or later. The order of the list is the priority.
+
+```yaml
+tasks:
+  - id: auth-expiry
+    goal: Expired tokens are rejected with 401
+    status: in-progress
+    acceptance:
+      - A request with an expired token returns 401
+      - The expiry is logged once
+    verify: pytest tests/auth/test_expiry.py
+    notes: The clock is injected through auth.clock. Do not use time.time().
+  - id: rate-limit
+    goal: Login attempts are rate limited
+    status: todo
 ```
 
-| Field | Required | Rule |
-| --- | --- | --- |
-| `id` | yes | kebab-case and unique; never reuse an id |
-| `goal` | yes | one sentence describing the outcome, not the activity |
-| `acceptance` | yes | at least one observable condition |
-| `verify` | when `done` | a shell command, run from the project root, that exits 0 only when the goal is met |
-| `status` | yes | `todo`, `in-progress`, `blocked` or `done` |
-| `notes` | when `blocked` | what blocks it, or what the next session must know |
+A task needs more fields as it moves on:
 
-Unknown fields are rejected, so a typo cannot silently lose data.
+| Status | Required fields |
+| --- | --- |
+| `todo` | `id` (kebab-case, never reused) and `goal` (the outcome, in one sentence) |
+| `in-progress` | also `acceptance` (observable conditions) and a plan in `plans/<id>.yaml` |
+| `blocked` | also `notes`: what blocks it and what it needs |
+| `done` | also `verify`: a command, run from the project root, that exits 0 only when the goal is met |
+
+Only one task is `in-progress` at a time. Unknown fields are rejected, so a typo cannot lose
+data. `pok` rewrites the file and does not keep YAML comments.
 
 ## Commands
 
-- `pok tasks` lists tasks, most actionable first.
-- `pok tasks --run` runs every `verify` command. A `done` task whose proof fails is a
-  regression, and the command exits 1.
+Agents read and change the list through `pok`. Each command checks what the new status needs.
+
+| Command | Does |
+| --- | --- |
+| `pok tasks` | Lists the tasks, most actionable first |
+| `pok tasks add [--acceptance A]... [--verify CMD] ID GOAL` | Adds a to-do at the end. Use it for work found along the way. |
+| `pok tasks start ID` | Sets `in-progress`. Needs `acceptance` and a plan. |
+| `pok tasks block ID REASON` | Sets `blocked` and writes the reason in `notes` |
+| `pok tasks done ID` | Runs `verify` and checks the plan. Sets `done` only when both pass. |
+| `pok tasks --run` | Runs every `verify` again. A `done` task that fails is a regression. |
+
+Edit `goal`, `acceptance`, `verify` and the order by hand. Then run `pok check knowledge`.
