@@ -2,7 +2,7 @@
 
 `pok` is agent-home's command-line tool. It gives agents deterministic answers about a project:
 what it contains, whether its knowledge matches its code, and which tasks have proof. It also
-installs agent-home's template and skills. It is one binary that uses only the Go standard library.
+installs agent-home's template and skills. It is one binary. Its only module outside the Go standard library is `go.yaml.in/yaml/v3`, for plans.
 
 ## Install
 
@@ -20,7 +20,11 @@ project never needs a checkout of agent-home.
 | `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
 | `pok adopt [--dry-run] [dir]` | Install the engineering template and agent-home's skills into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
-| `pok tasks [--run] [--timeout T] [dir]` | List tasks, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [verification](../workflows/verification/SKILL.md) |
+| `pok tasks [--run] [--timeout T] [dir]` | List tasks, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
+| `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
+| `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
+| `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |
+| `pok plan verify [--timeout T] [--confirmed TEXT] FILE NODE` | Run a node's verification and record the evidence | [task execution](../workflows/task-execution/SKILL.md), step 4 |
 | `pok check repo [dir]` | agent-home's self-checks: structure, links, docs rules, skills and provenance, policies, verify engine, Go import boundaries | agent-home's own [`verify`](../verify) |
 | `pok version` | Print the build version | — |
 

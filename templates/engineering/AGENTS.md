@@ -23,13 +23,14 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 | Code and tests behind a feature | [feature-graph.md](project-knowledge/feature-graph.md) |
 | Which module may depend on which | [architecture-graph.md](project-knowledge/architecture-graph.md) |
 | Why something is the way it is | [decisions/](project-knowledge/decisions/) |
-| Current work and how to prove it | [tasks.json](progress/tasks.json), [handoff.md](progress/handoff.md) |
+| Current work and how to prove it | [tasks.json](progress/tasks.json), [plans/](progress/plans/README.md), [handoff.md](progress/handoff.md) |
 | How quality is enforced | [enforcement/README.md](enforcement/README.md) |
 | A skill named in a request (`how`, `why`, `architect`, …) | `skills/<name>/SKILL.md` |
 
 ## Working rules
 
 - Work from `progress/tasks.json`. Keep one task `in-progress`; finish it before starting another.
+- Every task has a plan in `progress/plans/`. A human approves it before you execute it.
 - A change to a feature or module updates its graph row in the same change.
 - End every session by updating `progress/tasks.json` and `progress/handoff.md`.
 - Record each structural decision in `project-knowledge/decisions/`, with its reasons.

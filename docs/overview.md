@@ -22,7 +22,7 @@ It works with any language and any agent.
 
 | Concern | Choice |
 | --- | --- |
-| Language | Go (standard library only) for `pok`; POSIX shell for `verify`; Markdown for everything else |
+| Language | Go for `pok` (standard library plus one YAML module); POSIX shell for `verify`; Markdown for everything else |
 | Build | `go build` |
 | Test runner | `go test` |
 | Lint | `go vet`, `shellcheck`, `markdownlint-cli2` (pinned) |

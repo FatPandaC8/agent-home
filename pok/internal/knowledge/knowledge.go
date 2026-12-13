@@ -14,6 +14,7 @@ import (
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 	"github.com/FatPandaC8/agent-home/pok/internal/docrules"
 	"github.com/FatPandaC8/agent-home/pok/internal/markdown"
+	"github.com/FatPandaC8/agent-home/pok/internal/plan"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
 )
 
@@ -52,8 +53,16 @@ func Check(o Options) []cli.Finding {
 	out = append(out, CheckEntryPoint(r)...)
 	out = append(out, CheckFeatureGraph(r, path.Join(o.KnowledgeDir, "feature-graph.md"))...)
 	out = append(out, CheckArchitectureGraph(r, path.Join(o.KnowledgeDir, "architecture-graph.md"))...)
-	_, pf := progress.Load(o.Root, path.Join(o.ProgressDir, "tasks.json"))
+	tf, pf := progress.Load(o.Root, path.Join(o.ProgressDir, "tasks.json"))
 	out = append(out, pf...)
+	var taskIDs map[string]bool
+	if tf != nil {
+		taskIDs = map[string]bool{}
+		for _, t := range tf.Tasks {
+			taskIDs[t.ID] = true
+		}
+	}
+	out = append(out, plan.CheckDir(o.Root, o.ProgressDir, taskIDs)...)
 
 	// The typed documents must exist; their scaffolds are checked below.
 	for _, rel := range []string{

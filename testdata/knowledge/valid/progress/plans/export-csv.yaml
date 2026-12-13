@@ -1,0 +1,9 @@
+task: export-csv
+goal: Invoices export as CSV
+nodes:
+  - id: writer
+    task: Write the CSV writer
+    depends_on: []
+    expected_output: src/billing/export.py writes one row per invoice
+    verification: test -f tests/test_export.py
+    status: pending

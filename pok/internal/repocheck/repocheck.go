@@ -33,7 +33,6 @@ var Required = []string{
 	"templates/engineering/progress/tasks.json",
 	"workflows/initialization/SKILL.md",
 	"workflows/task-execution/SKILL.md",
-	"workflows/verification/SKILL.md",
 	"workflows/continuity/SKILL.md",
 	"skills/README.md", "tools/README.md", "policies/README.md",
 	"docs/architecture.md", "docs/contribution.md", "docs/principles.md",
@@ -100,7 +99,7 @@ func Check(root string) []cli.Finding {
 		out = append(out, CheckPolicies(d)...)
 	}
 	out = append(out, CheckVerifyEngine(root, "verify", "templates/engineering/verify")...)
-	out = append(out, CheckStdlibOnly(root)...)
+	out = append(out, CheckDependencies(root, "docs/architecture.md")...)
 	out = append(out, CheckLayoutTree(r, "docs/architecture.md")...)
 	out = append(out, CheckImports(root, "docs/architecture-graph.md")...)
 	return out
@@ -331,18 +330,47 @@ func CheckVerifyEngine(root, copyRel, tmplRel string) []cli.Finding {
 	return nil
 }
 
-// CheckStdlibOnly keeps pok free of third-party modules: go.mod may not
-// require anything.
-func CheckStdlibOnly(root string) []cli.Finding {
+// CheckDependencies keeps pok's supply chain visible: every module that
+// go.mod requires must be named, in backticks, in the "External
+// dependencies" section of doc, which says what it is for.
+func CheckDependencies(root, doc string) []cli.Finding {
 	b, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
 		return nil // reported as a missing required path
 	}
+	d, err := os.ReadFile(filepath.Join(root, doc))
+	if err != nil {
+		return nil // reported as a missing required path
+	}
+	section := string(d)
+	if i := strings.Index(section, "\n## External dependencies"); i >= 0 {
+		section = section[i+1:]
+		if j := strings.Index(section[3:], "\n## "); j >= 0 {
+			section = section[:j+3]
+		}
+	} else {
+		section = ""
+	}
+	var out []cli.Finding
+	inBlock := false
 	for i, l := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(strings.TrimSpace(l), "require") {
-			return []cli.Finding{{File: "go.mod", Line: i + 1, Problem: "go.mod requires a third-party module",
-				Fix: "use the standard library, or record a decision in docs/decisions/ that changes this invariant"}}
+		f := strings.Fields(strings.TrimSpace(l))
+		var mod string
+		switch {
+		case len(f) == 0:
+		case inBlock && f[0] == ")":
+			inBlock = false
+		case inBlock && !strings.HasPrefix(f[0], "//"):
+			mod = f[0]
+		case f[0] == "require" && len(f) >= 2 && f[1] == "(":
+			inBlock = true
+		case f[0] == "require" && len(f) >= 2:
+			mod = f[1]
+		}
+		if mod != "" && !strings.Contains(section, "`"+mod+"`") {
+			out = append(out, cli.Finding{File: "go.mod", Line: i + 1, Problem: "module " + mod + " is not a declared dependency",
+				Fix: "add `" + mod + "` to ## External dependencies in " + doc + " with a decision record, or remove it"})
 		}
 	}
-	return nil
+	return out
 }

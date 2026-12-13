@@ -206,14 +206,24 @@ func TestCheckProvenance(t *testing.T) {
 	}
 }
 
-func TestCheckStdlibOnly(t *testing.T) {
+func TestCheckDependencies(t *testing.T) {
 	root := t.TempDir()
-	os.WriteFile(filepath.Join(root, "go.mod"), []byte("module m\n\ngo 1.26\n"), 0o644)
-	if fs := CheckStdlibOnly(root); len(fs) != 0 {
-		t.Errorf("stdlib-only module flagged: %v", fs)
+	doc := "docs/architecture.md"
+	os.MkdirAll(filepath.Join(root, "docs"), 0o755)
+	os.WriteFile(filepath.Join(root, doc), []byte("# A\n\n## External dependencies\n\n| `example.com/x` | used |\n\n## Other\n\n`example.com/z`\n"), 0o644)
+	gomod := func(s string) { os.WriteFile(filepath.Join(root, "go.mod"), []byte("module m\n\ngo 1.26\n"+s), 0o644) }
+
+	gomod("")
+	if fs := CheckDependencies(root, doc); len(fs) != 0 {
+		t.Errorf("no requires flagged: %v", fs)
 	}
-	os.WriteFile(filepath.Join(root, "go.mod"), []byte("module m\n\ngo 1.26\n\nrequire example.com/x v1.0.0\n"), 0o644)
-	if fs := CheckStdlibOnly(root); len(fs) != 1 || fs[0].Line != 5 {
-		t.Errorf("want one finding on line 5, got %v", fs)
+	gomod("\nrequire example.com/x v1.0.0\n")
+	if fs := CheckDependencies(root, doc); len(fs) != 0 {
+		t.Errorf("declared module flagged: %v", fs)
+	}
+	// example.com/z is named outside the section, so it is not declared.
+	gomod("\nrequire (\n\texample.com/x v1.0.0\n\texample.com/z v1.0.0 // indirect\n)\n")
+	if fs := CheckDependencies(root, doc); len(fs) != 1 || fs[0].Line != 7 || !strings.Contains(fs[0].Problem, "example.com/z") {
+		t.Errorf("want one finding for example.com/z on line 7, got %v", fs)
 	}
 }

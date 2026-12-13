@@ -93,7 +93,15 @@ most 300 content lines. At least 80% of its sentences follow the checkable ASD-S
 
 **Enforced by:** [docrules.go](../pok/internal/docrules/docrules.go), [ste.go](../pok/internal/docrules/ste.go)
 
-### 13. Irreversible actions need a human
+### 13. Every task runs from an approved plan
+
+The agent writes a DAG plan before it acts. `pok` checks completeness, executability and
+verifiability. The human confirms correctness and scope, then approves. A node is completed only
+with evidence that `pok` records. A change to the plan after approval needs a new approval.
+
+**Enforced by:** [check.go](../pok/internal/plan/check.go) (structure, approval hash, evidence); human review: correctness and scope, and who wrote the approval
+
+### 14. Irreversible actions need a human
 
 Destructive migrations, data deletion, force pushes, publishing and anything visible outside
 the repository need explicit human confirmation first.

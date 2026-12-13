@@ -156,19 +156,26 @@ func Run(root string, f *File, timeout time.Duration) []Result {
 		if strings.TrimSpace(t.Verify) == "" {
 			continue
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), timeout)
-		cmd := exec.CommandContext(ctx, "sh", "-c", t.Verify)
-		cmd.Dir = root
-		killGroup(cmd)
-		cmd.WaitDelay = time.Second
-		b, err := cmd.CombinedOutput()
-		if ctx.Err() != nil {
-			err = fmt.Errorf("timed out after %s", timeout)
-		}
-		cancel()
-		out = append(out, Result{Task: t, Err: err, Output: string(b)})
+		output, err := Exec(root, t.Verify, timeout)
+		out = append(out, Result{Task: t, Err: err, Output: output})
 	}
 	return out
+}
+
+// Exec runs command with sh -c from root and returns its combined output.
+// A timeout kills the whole process group and returns a "timed out" error.
+func Exec(root, command string, timeout time.Duration) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "sh", "-c", command)
+	cmd.Dir = root
+	killGroup(cmd)
+	cmd.WaitDelay = time.Second
+	b, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		err = fmt.Errorf("timed out after %s", timeout)
+	}
+	return string(b), err
 }
 
 // ReportRun prints one line per result plus the tail of failing output and

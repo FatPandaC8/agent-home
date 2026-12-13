@@ -12,7 +12,7 @@ new session can resume from.
 | | |
 | --- | --- |
 | [`templates/engineering/`](templates/engineering/README.md) | The project template: `AGENTS.md`, the `verify` gate, enforcement guidance, the Feature and Architecture Graphs, progress tracking |
-| [`workflows/`](workflows/) | Agent procedures: [initialization](workflows/initialization/SKILL.md), [task execution](workflows/task-execution/SKILL.md), [verification](workflows/verification/SKILL.md), [continuity](workflows/continuity/SKILL.md) |
+| [`workflows/`](workflows/) | Agent procedures: [initialization](workflows/initialization/SKILL.md), [task execution](workflows/task-execution/SKILL.md), [continuity](workflows/continuity/SKILL.md) |
 | [`tools/`](tools/README.md) | `pok`: scan, adopt, check knowledge, tasks |
 | [`policies/`](policies/README.md) | Cross-project rules, each tied to the code that enforces it |
 | [`skills/`](skills/README.md) | Conventions for specialised skills (none yet, by design) |

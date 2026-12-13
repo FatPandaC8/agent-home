@@ -93,6 +93,18 @@
       "status": "done"
     },
     {
+      "id": "dag-plan-workflow",
+      "goal": "Every task runs through one workflow: a YAML DAG plan that pok checks, a human approves, and pok verifies node by node",
+      "acceptance": [
+        "pok plan check, approve, next and verify exist and are tested",
+        "A plan changed after approval, or a node completed without evidence, fails ./verify",
+        "task-execution is the single workflow; the verification workflow is gone",
+        "go.mod modules must be declared under External dependencies"
+      ],
+      "verify": "go test ./pok/internal/plan/ ./pok/ && go run ./pok plan check .",
+      "status": "done"
+    },
+    {
       "id": "ci-first-run",
       "goal": "The GitHub Actions workflow passes on the remote",
       "acceptance": [

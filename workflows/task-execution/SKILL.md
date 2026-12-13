@@ -1,46 +1,74 @@
 ---
 name: task-execution
-description: Carry one change from objective to verified result in small, checked steps. Use when implementing a feature, fixing a bug or refactoring in a repository that has AGENTS.md, ./verify and progress/tasks.json.
+description: Plan, check, execute, verify and report any piece of agent work through one approved DAG plan. Use when implementing a feature, fixing a bug, refactoring, or doing any task in a repository that has AGENTS.md, ./verify and progress/tasks.json, and when asked whether work is done.
 ---
 
 # Task execution
 
-Take one change from its objective to a verified result, in small steps that each end in a check.
+Every task goes through one workflow. The agent plans before it acts. A human checks the plan
+before it runs. Each result needs evidence that `pok` records.
+
+```mermaid
+flowchart LR
+  P[1 Plan] --> VP[2 Verify plan]
+  VP -- "pok finds problems" --> P
+  VP -- "human approves" --> E[3 Execute]
+  E --> VE[4 Verify execution]
+  VE -- "node fails" --> E
+  VE -- "plan is no longer feasible" --> VP
+  VE --> R[5 Report]
+```
 
 ## Steps
 
-1. **Define done before coding.** Add or update an entry in `progress/tasks.json`:
-   - `goal`: the outcome, not the activity.
-   - `acceptance`: observable conditions.
-   - `verify`: the command that will prove it, usually a specific test path that does not
-     exist yet.
-   - Set `status` to `in-progress`.
+1. **Plan.** Write `progress/plans/<task-id>.yaml`. The format is in
+   [progress/plans/README.md](../../templates/engineering/progress/plans/README.md).
+   - Add the task to `progress/tasks.json` first, with `goal`, `acceptance` and `verify`.
+   - Read the feature row in `project-knowledge/feature-graph.md` and the module row in
+     `architecture-graph.md` before you choose nodes.
+   - Give each node one result, its dependencies, its expected output and its verification.
+   - Write each verification as a shell command. Use `human review: <what to check>` only when
+     no command can prove the result.
+   - A small task can have one node. Every task has a plan.
+2. **Verify the plan.** Run `pok plan check`. It checks three criteria:
+   - completeness: every node has a task, an expected output and a verification;
+   - executability: ids are unique, every dependency exists, and the plan has no cycle;
+   - verifiability: every verification is a command or names what a human reviews.
 
-   If you cannot write `acceptance`, the objective is unclear: ask before writing code.
-2. **Locate.** Find the feature's row in `project-knowledge/feature-graph.md` (its code, tests
-   and docs) and the module's row in `architecture-graph.md` (its layer and allowed
-   dependencies). Read those files first; widen the search only when they are not enough.
-3. **Check boundaries.** If the change needs a dependency that "May depend on" does not allow,
-   stop. That is a design decision: propose it as a decision record and get agreement first.
-4. **Plan.** Break the work into steps small enough that `./verify` can run after each one.
-   For each step, note the risks: public API changes, data migrations, security, performance.
-   Get human confirmation before anything irreversible, such as destructive migrations,
-   deleting data or publishing.
-5. **Prove the problem.** Where feasible, write the test first and watch it fail for the
-   expected reason.
-6. **Execute one step at a time.** After each step, run the task's `verify` command and the
-   relevant stage (`./verify test`, `./verify lint`, …).
-   - Better: keep the step.
-   - Worse, and the fix is not obvious: revert the step (`git restore <files>`) and rethink,
-     instead of stacking fixes.
-7. **Update knowledge in the same change**: graph rows for moved, added or removed code and
-   tests, invariants in `architecture.md`, and a decision record for structural choices.
-8. **Gate.** Follow the [verification](../verification/SKILL.md) workflow. Set `status: done`
-   only when both the task's `verify` command and `./verify` pass.
+   `pok` cannot check correctness or scope. Show the plan to the human and ask two questions:
+   "Does this plan solve the right problem?" and "Does it stay inside the task?" When the human
+   agrees, run `pok plan approve --by <name> <plan>`. Do not execute before this step.
+3. **Execute.** Run `pok plan next <plan>`. It lists the `READY` nodes.
+   - Set a node to `status: running` before you start it.
+   - Run `READY` nodes in parallel only when they do not change the same files.
+   - Do not change the nodes, dependencies or verifications. `pok` detects the change through
+     the approval hash.
+   - If a node needs a change that the plan does not include, stop. Do not widen the scope.
+   - Get human confirmation before an irreversible action, even inside an approved plan.
+4. **Verify the execution.** Run `pok plan verify <plan> <node>` for each node.
+   - On a pass, `pok` sets the node to `completed` and records the evidence.
+   - On a fail, fix the cause and verify again. Never weaken a test, a lint rule or `verify`.
+   - If you cannot fix it, set `status: blocked` and write the reason in `notes`. Run
+     `pok plan next`. It marks the nodes that wait on the blocked node. Continue the branches
+     that do not depend on it.
+   - If the plan is no longer feasible, stop the affected nodes. Propose a new plan to the
+     human and approve it again.
+   - When all nodes are completed, run `./verify` and `pok tasks --run`. Then compare the
+     whole result with the plan's goal and the task's `acceptance`.
+   - Update the graphs, `architecture.md` and the decision records in the same change.
+5. **Report.** Tell the human:
+   - what the work achieved, compared with the goal;
+   - which nodes are completed and which are blocked, with the reason for each block;
+   - the evidence: the `./verify` summary line and each node's verification;
+   - every `SKIP` in `./verify`, because a skipped stage is not verified;
+   - the open problems and risks.
+
+   Write only what ran and what it showed. Never write "should work". Set the task to `done`
+   in `progress/tasks.json` only when every node is completed and `./verify` passes.
 
 ## Done when
 
-- The task's `verify` command exits 0, and every `acceptance` condition holds.
-- `./verify` exits 0.
-- The task is `done` in `progress/tasks.json`.
-- The report includes the `./verify` summary line and the remaining risks.
+- `pok plan check` passes, and the human approved the plan.
+- Every node is `completed` with evidence, or `blocked` with notes in the report.
+- `./verify` exits 0, and `pok tasks --run` reports 0 regressions.
+- The report gives the evidence and the remaining risks.

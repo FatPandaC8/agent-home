@@ -50,7 +50,8 @@ and never crash. Error messages name the fix ("… is not a directory: create it
 
 - `pok/internal/<tool>/`: logic, with no dependency on `pok/main.go` and no global state.
 - `pok/main.go`: flag parsing and dispatch only, plus a line in its usage text.
-- No dependencies outside the Go standard library unless the gain is large. Discuss it first.
+- Every module outside the Go standard library needs a decision record and a row in
+  `docs/architecture.md` under "External dependencies". `pok check repo` enforces the row.
 
 ### Testing
 

@@ -17,6 +17,7 @@ import (
 	"github.com/FatPandaC8/agent-home/pok/internal/adopt"
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
+	"github.com/FatPandaC8/agent-home/pok/internal/plan"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
 	"github.com/FatPandaC8/agent-home/pok/internal/repocheck"
 	"github.com/FatPandaC8/agent-home/pok/internal/scan"
@@ -33,6 +34,13 @@ Usage:
   pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
                                list tasks; --run re-runs each task's verify command
+  pok plan check [--progress-dir D] [dir]
+                               check every plan in progress/plans: structure, approval, node states
+  pok plan approve --by NAME FILE
+                               record that NAME confirmed the plan's correctness and scope
+  pok plan next FILE           list ready, running, waiting and blocked nodes; refresh waiting_on
+  pok plan verify [--timeout T] [--confirmed TEXT] FILE NODE
+                               run NODE's verification and record the evidence
   pok version                  print the version
 
 Flags go before dir. dir defaults to the current directory.
@@ -65,6 +73,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return adoptCmd(args[1:], stdout, stderr)
 	case "tasks":
 		return tasks(args[1:], stdout, stderr)
+	case "plan":
+		return planCmd(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version())
 		return cli.ExitOK
@@ -194,4 +204,89 @@ func checkRepo(args []string, stdout, stderr io.Writer) int {
 		return cli.ExitUsage
 	}
 	return cli.Report(stdout, "repo", repocheck.Check(dir))
+}
+
+// planCmd serves the task-execution workflow: check and approve a plan,
+// then find the next nodes and record each node's evidence.
+func planCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stderr, usage)
+		return cli.ExitUsage
+	}
+	sub, args := args[0], args[1:]
+	fs := flag.NewFlagSet("pok plan "+sub, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	switch sub {
+	case "check":
+		pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding plans/")
+		dir, ok := parse(fs, args, stderr)
+		if !ok {
+			return cli.ExitUsage
+		}
+		f, _ := progress.Load(dir, *pd+"/tasks.json")
+		var ids map[string]bool
+		if f != nil {
+			ids = map[string]bool{}
+			for _, t := range f.Tasks {
+				ids[t.ID] = true
+			}
+		}
+		code := cli.Report(stdout, "plans", plan.CheckDir(dir, *pd, ids))
+		if code == cli.ExitOK {
+			fmt.Fprintln(stdout, "pok checks completeness, executability and verifiability only: the human confirms correctness and scope")
+		}
+		return code
+	case "approve", "next", "verify":
+	default:
+		fmt.Fprintf(stderr, "pok: unknown command \"plan %s\"\n\n%s", sub, usage)
+		return cli.ExitUsage
+	}
+	by := fs.String("by", "", "approve: the human who confirmed correctness and scope")
+	confirmed := fs.String("confirmed", "", "verify: what the human confirmed, for a `human review:` node")
+	timeout := fs.Duration("timeout", 10*time.Minute, "verify: timeout for the command")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	want := map[string]int{"approve": 1, "next": 1, "verify": 2}[sub]
+	if fs.NArg() != want {
+		fmt.Fprintf(stderr, "pok plan %s: expected %d argument(s), got %v (flags go first)\n", sub, want, fs.Args())
+		return cli.ExitUsage
+	}
+	p, findings := plan.Load(".", fs.Arg(0))
+	if len(findings) > 0 {
+		return cli.Report(stdout, "plan", findings)
+	}
+	switch sub {
+	case "approve":
+		if findings = plan.Approve(p, *by); len(findings) > 0 {
+			return cli.Report(stdout, "plan", findings)
+		}
+		fmt.Fprintf(stdout, "plan %s approved by %s (%s)\n", p.Task, p.Approval.By, p.Approval.Hash)
+	case "next":
+		if findings = plan.Next(stdout, p); len(findings) > 0 {
+			return cli.Report(stdout, "plan", findings)
+		}
+	case "verify":
+		id := fs.Arg(1)
+		passed, output, findings := plan.Verify(".", p, id, *confirmed, *timeout)
+		if len(findings) > 0 {
+			return cli.Report(stdout, "plan", findings)
+		}
+		if err := p.Save("."); err != nil {
+			fmt.Fprintf(stderr, "pok: %v\n", err)
+			return cli.ExitFail
+		}
+		if !passed {
+			fmt.Fprintf(stdout, "FAIL  %s (exit %d)\n%s\n", id, *p.Node(id).Evidence.Exit, plan.Tail(output, 10))
+			fmt.Fprintln(stdout, "fix it and verify again; if you cannot, set status: blocked with notes, then run `pok plan next`")
+			return cli.ExitFail
+		}
+		fmt.Fprintf(stdout, "PASS  %s → completed\n", id)
+		return cli.ExitOK
+	}
+	if err := p.Save("."); err != nil {
+		fmt.Fprintf(stderr, "pok: %v\n", err)
+		return cli.ExitFail
+	}
+	return cli.ExitOK
 }

@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `9 proofs run, 0 regressions`
+- **`pok tasks --run`:** `10 proofs run, 0 regressions`
 
 ## This session
 
@@ -17,6 +17,9 @@ This note gives the state of agent-home at the end of the last session. The next
 - Done: `pok-own-folder`. The CLI is in `pok/`. Only `embed.go` stays at the root.
 - Done: `docs-rules`. The new `pok/internal/docrules` package checks scaffold, size, decision
   records and the ASD-STE100 score. agent-home records nine decisions in `docs/decisions/`.
+- Done: `dag-plan-workflow`. The task-execution workflow now has five steps: plan, check the
+  plan, execute, verify and report. The new `pok plan` commands support it. The owner chose
+  YAML, so decision 0010 replaces the stdlib-only rule with declared dependencies.
 - In progress: none.
 
 ## Learned
@@ -28,6 +31,8 @@ This note gives the state of agent-home at the end of the last session. The next
   pulls in most of pstack. arena tells the user when it falls back.
 - The STE check covers sentence length, paragraph length and passive voice. It does not
   check the licensed STE dictionary.
+
+- agent-home has no plan files yet. The next task is the first one to start with a plan.
 
 ## Next step
 

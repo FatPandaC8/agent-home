@@ -26,7 +26,7 @@ Overview: [README.md](README.md). Structure: [docs/architecture.md](docs/archite
 
 - Stay agent-neutral: no `CLAUDE.md` or other agent-specific files (`pok check repo` rejects them).
 - Stay project-neutral: nothing here describes one particular project.
-- Go code uses the standard library only.
+- Go code adds a module only with a decision record (see [0010](docs/decisions/0010-yaml-plans-and-declared-dependencies.md)).
 - A new `pok` command must serve a named workflow step; see [tools/README.md](tools/README.md).
 - Edit the `verify` engine in `templates/engineering/verify` first, then copy it to the root `verify`.
 - Update the layout tree and both graphs in the same change as the structure they describe.

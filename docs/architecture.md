@@ -12,7 +12,7 @@ shapes the repositories that agents work in.
 | Component | Responsibility | Consumed by |
 | --- | --- | --- |
 | [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge, progress tracking | projects, through `pok adopt` |
-| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution, verification, continuity | agents |
+| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents |
 | [`skills/`](../skills/README.md) | Specialised capabilities, including skills imported from pstack with license and provenance | agents; `pok adopt` installs them into projects |
 | [`pok/`](../pok/README.md) | The CLI: deterministic operations that agents would otherwise compose by hand | agents, each project's `verify`, agent-home's own `verify` |
 | [`tools/`](../tools/README.md) | The contract every `pok` command follows | contributors |
@@ -58,7 +58,8 @@ depend on higher ones.
 | Invariant | Why | Enforced by |
 | --- | --- | --- |
 | Go imports follow the architecture graph | Boundaries that only exist in prose erode | `pok check repo` ([imports.go](../pok/internal/repocheck/imports.go)) |
-| Go code uses only the standard library | Projects install one binary with no supply chain | `pok check repo` ([repocheck.go](../pok/internal/repocheck/repocheck.go)) |
+| Every Go module is declared under External dependencies | The supply chain stays small and visible | `pok check repo` ([repocheck.go](../pok/internal/repocheck/repocheck.go)) |
+| A plan runs only after a human approves it, and a node completes only with evidence | The agent cannot grade its own work | [check.go](../pok/internal/plan/check.go) |
 | agent-home has no agent-specific instruction files | It must work for every agent | `pok check repo` |
 | Both copies of the `verify` engine are identical | One engine, one behaviour | `pok check repo` |
 | Docs have a scaffold, at most 300 lines and 80% ASD-STE100 style | Agents and people read them quickly | [docrules](../pok/internal/docrules/docrules.go) |
@@ -79,6 +80,7 @@ depend on higher ones.
 
 | Dependency | Used for | Failure behaviour |
 | --- | --- | --- |
+| `go.yaml.in/yaml/v3` | Read and write task plans | Built into `pok`; no runtime fetch |
 | Go toolchain (version in `go.mod`) | Build and test `pok`; install it in projects | `verify` stops at `types` or `test` |
 | Node.js with `npx` | Run `markdownlint-cli2` (pinned in `verify`) | The `lint` stage fails |
 | `shellcheck` | Lint both `verify` scripts | The `lint` stage fails |
@@ -128,7 +130,8 @@ agent-home/
 ├── AGENTS.md                     # entry point for agents working on agent-home
 ├── README.md                     # what agent-home is, quick start
 ├── verify                        # agent-home's own quality gate
-├── go.mod                        # Go module; standard library only
+├── go.mod                        # Go module; its one dependency is declared below
+├── go.sum                        # checksums of that dependency
 ├── embed.go                      # embeds templates/engineering and skills/ into pok (must sit above them)
 ├── pok/                          # the pok CLI (see pok/README.md)
 │   ├── README.md
@@ -139,6 +142,7 @@ agent-home/
 │       ├── markdown/             # minimal Markdown reader, link and Mermaid checks
 │       ├── docrules/             # docs rules: size, scaffolds, decisions, ASD-STE100 style
 │       ├── progress/             # tasks.json schema, proof runner
+│       ├── plan/                 # pok plan: DAG plans, approval hash, evidence
 │       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers
 │       ├── scan/                 # pok scan: language and tool detection
 │       ├── adopt/                # pok adopt: non-destructive template and skill install
@@ -152,11 +156,11 @@ agent-home/
 │       ├── project-knowledge/
 │       │   └── decisions/
 │       ├── progress/
+│       │   └── plans/            # plan format
 │       └── workflows/
 ├── workflows/
 │   ├── initialization/
-│   ├── task-execution/
-│   ├── verification/
+│   ├── task-execution/           # the one workflow for every task
 │   └── continuity/
 ├── skills/                       # convention + imported pstack skills (installed by pok adopt)
 │   ├── correct/                  # SKILL.md, LICENSE, PROVENANCE.md in each

@@ -127,6 +127,12 @@ func TestCheck(t *testing.T) {
 		{name: "broken mermaid",
 			mutate: replace(fg, "flowchart LR", "flowchart sideways"),
 			want:   []string{"invalid flowchart direction"}},
+		{name: "plan for unknown task",
+			mutate: replace("progress/plans/export-csv.yaml", "task: export-csv", "task: export-pdf"),
+			want:   []string{`plan for task "export-pdf" is in export-csv.yaml`, "task export-pdf is not in tasks.json"}},
+		{name: "plan node completed without approval",
+			mutate: replace("progress/plans/export-csv.yaml", "status: pending", "status: completed"),
+			want:   []string{"is completed but the plan is not approved", "completed without passing evidence"}},
 		{name: "custom knowledge dir",
 			dir: "docs",
 			mutate: func(t *testing.T, root string) {

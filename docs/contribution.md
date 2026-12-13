@@ -92,5 +92,5 @@ The part of `verify` below the engine marker is shared between
 
 ## Commits
 
-One logical change per commit, with a message explaining *why*. Before committing, follow the
-[verification workflow](../workflows/verification/SKILL.md).
+One logical change per commit, with a message explaining *why*. Before committing, finish steps 4 and 5
+of the [task-execution workflow](../workflows/task-execution/SKILL.md).

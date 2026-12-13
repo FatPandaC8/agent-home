@@ -2,7 +2,7 @@
 
 This record explains the language and dependency rule for agent-home's tooling.
 
-- **Status:** accepted
+- **Status:** superseded by 0010
 - **Date:** 2026-12-12
 
 ## Context

@@ -1,12 +1,13 @@
 # Progress
 
-State that must survive the end of a session. A new session reads these two files and
+State that must survive the end of a session. A new session reads these files and
 re-runs the proofs instead of reconstructing the conversation.
 
 | File | Holds | Format |
 | --- | --- | --- |
 | [tasks.json](tasks.json) | What is planned, in progress, blocked or done, and how to prove each | JSON, checked by `pok check knowledge` |
 | [handoff.md](handoff.md) | What the last session learned that the task list cannot say | Markdown, overwritten each session |
+| [plans/](plans/README.md) | One approved DAG plan per task, with each node's status and evidence | YAML, checked by `pok check knowledge` |
 
 Decisions that outlive a session belong in
 [project-knowledge/decisions/](../project-knowledge/decisions/), not here.
