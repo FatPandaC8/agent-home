@@ -1,0 +1,164 @@
+# Done tasks moved here by `pok tasks archive`. `pok tasks --run` still runs each proof.
+tasks:
+  - id: foundation-go-core
+    goal: pok has shared finding output and a Markdown reader that validates links, anchors and Mermaid blocks
+    status: done
+    acceptance:
+      - 'Findings print as file:line: problem → fix'
+      - Broken links, anchors and Mermaid blocks are reported
+    verify: go test ./pok/internal/cli/ ./pok/internal/markdown/
+  - id: engineering-template
+    goal: Projects get a language-agnostic template with AGENTS.md, a staged verify gate, enforcement guidance and checkable knowledge
+    status: done
+    acceptance:
+      - A fresh template copy fails knowledge with an actionable checklist
+      - verify reports PASS, FAIL and SKIP and fails when nothing ran
+    verify: go test ./pok/internal/knowledge/ . && shellcheck templates/engineering/verify
+  - id: pok-scan-adopt
+    goal: pok scan detects a project's stack and pok adopt installs the template without overwriting
+    status: done
+    acceptance:
+      - Python, Node, Go and polyglot fixtures are detected
+      - Existing files are never overwritten; dry run writes nothing
+    verify: go test ./pok/internal/scan/ ./pok/internal/adopt/
+  - id: shared-workflows-policies
+    goal: Four shared workflows and the policies exist and pass structural checks
+    status: done
+    acceptance:
+      - Each workflow has frontmatter, Steps and Done when
+      - Each policy links enforcing code or states human review
+    verify: go run ./pok check repo .
+  - id: self-hosting
+    goal: agent-home passes its own gate, including import boundaries checked against its architecture graph
+    status: done
+    acceptance:
+      - ./verify exits 0 locally
+      - CI runs ./verify only
+    verify: ./verify
+  - id: import-pstack-skills
+    goal: Seven pstack skills are available in agent-home and installed into projects by pok adopt, with license and provenance
+    status: done
+    acceptance:
+      - correct, reflect, architect, how, why, in-your-own-words and sharpen exist with SKILL.md, LICENSE and PROVENANCE.md
+      - pok check repo enforces license and provenance for imported skills
+      - pok adopt installs every skill directory into the project's skills/
+    verify: go run ./pok check repo . && go test ./pok/internal/adopt/ ./pok/internal/repocheck/
+  - id: decide-arena-import
+    goal: architect's arena dependency is available, with what arena needs
+    status: done
+    acceptance:
+      - arena and the four principle skills it names are imported with license and provenance
+      - poteto-mode's absence is handled visibly inside arena
+    verify: test -f skills/arena/PROVENANCE.md && go run ./pok check repo .
+  - id: pok-own-folder
+    goal: The pok CLI lives in its own pok/ folder with a README
+    status: done
+    acceptance:
+      - pok/main.go and pok/internal/ exist; no cmd/ or internal/ at the root
+      - pok/README.md documents install, commands and code layout
+    verify: test -f pok/README.md && go vet ./pok
+  - id: docs-rules
+    goal: Docs record decisions with reasons and follow a strict scaffold, a 300-line limit and 80% ASD-STE100
+    status: done
+    acceptance:
+      - pok check knowledge and pok check repo enforce scaffold, size, typed sections and the STE score
+      - Decision records need options, decision, reasons, consequences and enforcement
+      - agent-home records its own decisions in docs/decisions/
+    verify: go test ./pok/internal/docrules/ ./pok/internal/knowledge/ && go run ./pok check knowledge --knowledge-dir docs .
+  - id: dag-plan-workflow
+    goal: 'Every task runs through one workflow: a YAML DAG plan that pok checks, a human approves, and pok verifies node by node'
+    status: done
+    acceptance:
+      - pok plan check, approve, next and verify exist and are tested
+      - A plan changed after approval, or a node completed without evidence, fails ./verify
+      - task-execution is the single workflow; the verification workflow is gone
+      - go.mod modules must be declared under External dependencies
+    verify: go test ./pok/internal/plan/ ./pok/ && go run ./pok plan check .
+  - id: projects-carry-workflows
+    goal: Any agent in an adopted project finds the workflows and cannot pass the gate without pok and plans
+    status: done
+    acceptance:
+      - pok adopt installs initialization, task-execution and continuity into skills/
+      - AGENTS.md of the template sends every task to skills/task-execution/SKILL.md
+      - The knowledge stage fails when pok is missing
+      - An in-progress task without a plan, or a done task with open nodes, fails pok check knowledge
+    verify: go test ./pok/internal/adopt/ ./pok/internal/plan/ ./pok/internal/knowledge/
+  - id: ci-first-run
+    goal: The GitHub Actions workflow passes on the remote
+    status: done
+    acceptance:
+      - The verify workflow run on main is green
+      - A fresh clone of the committed tree passes ./verify
+    verify: d=$(mktemp -d) && git clone -q "$PWD" "$d/r" && cd "$d/r" && ./verify
+    notes: 'Main is red since 23bf87e: .gitignore line coverage.* hid pok/internal/knowledge/coverage.go, so it was never committed.'
+  - id: template-update-path
+    goal: pok adopt update brings an adopted project's template files to the latest version and leaves every other file alone
+    status: done
+    acceptance:
+      - Shared template files (skills, workflows, enforcement guides, format READMEs, the verify engine) are replaced by the latest version
+      - Template files the project fills in (AGENTS.md, project knowledge, tasks, handoff, CI, verify stages) are created when missing and never overwritten
+      - Files that are not in the template are never touched
+      - --dry-run shows every action and writes nothing
+    verify: go test ./pok/internal/adopt/
+  - id: tasks-yaml-todo
+    goal: Tasks are a YAML to-do list that agents change through pok
+    status: done
+    acceptance:
+      - progress/tasks.yaml replaces tasks.json, with requirements that grow with the status
+      - pok tasks add, start, block and done change tasks and check each new status
+    verify: go test ./pok/internal/progress/ ./pok/
+  - id: project-ci-template
+    goal: Adopted projects get a CI workflow that runs ./verify and pok tasks --run
+    status: done
+    acceptance:
+      - pok adopt installs .github/workflows/verify.yml
+      - The workflow installs pok, runs ./verify and pok tasks --run
+    verify: go test ./pok/internal/adopt/ && test -f templates/engineering/.github/workflows/verify.yml
+  - id: diff-checks
+    goal: pok check diff fails weakened checks and structural changes without a decision record
+    status: done
+    acceptance:
+      - Deleted tests, suppressions, changed lint config and new skips in verify need a record that names them
+      - New dependencies, modules, module edges and top-level directories need a record that names them
+      - CI runs pok check diff on every push and pull request
+    verify: go test ./pok/internal/diffcheck/ && go run ./pok check diff --knowledge-dir docs .
+  - id: graph-coverage
+    goal: Every source file belongs to a module, and a declared architecture cannot skip its stage
+    status: done
+    acceptance:
+      - pok check knowledge reports non-test source files that no module covers, per directory
+      - pok check knowledge fails a skipped architecture stage when the graph has two or more modules
+    verify: go test ./pok/internal/knowledge/ ./pok/internal/source/
+  - id: remove-signed-approvals
+    goal: 'Plan approval is simple again: the agent stops, the human runs pok plan approve, no commit signing'
+    status: done
+    acceptance:
+      - No signed-approval code, flag, approvers file or CI step remains
+      - The workflow, plan format, policy 13 and decisions describe approval without commit signing
+      - ./verify, pok tasks --run and pok check diff pass
+    verify: '! test -e pok/internal/plan/signed.go && ! grep -rn -e "--signed" -e "approvers" pok templates .github workflows && ./verify'
+  - id: node-boundaries-rule
+    goal: Plans put a change and everything it breaks in the same node
+    status: done
+    acceptance:
+      - The task-execution workflow tells the planner to keep each verification inside its node's work
+      - It tells the planner to put a removal or rename and every doc that names it in one node
+    verify: grep -q "Keep each verification inside the work of its node" workflows/task-execution/SKILL.md && grep -q "in the same node as every document and link that names it" workflows/task-execution/SKILL.md && ./verify
+  - id: adopt-update-conflicts
+    goal: pok adopt update reports conflicts and deletes files that the template removed
+    status: done
+    acceptance:
+      - pok adopt and pok adopt update record a hash of each installed template file in progress/template.lock
+      - A shared file changed in the project is reported as a conflict and kept, unless --force
+      - A project-owned file whose template changed is reported for a manual merge, and an untouched one is updated
+      - A file removed from the template is deleted when unchanged, and reported as a conflict when changed
+      - Conflicts make the command exit 1; files outside the template and the lock are never touched
+    verify: go test ./pok/internal/adopt/
+  - id: archive-done-work
+    goal: Plans carry a status, and pok archives done tasks with their completed plans so the active lists stay short
+    status: done
+    acceptance:
+      - Every plan has a status that pok keeps up to date
+      - pok tasks archive moves done tasks and their completed plans to progress/archive/ and their proofs still run
+      - The to-do for prebuilt pok binaries is gone
+    verify: go test ./pok/internal/plan/ ./pok/internal/progress/ ./pok/internal/knowledge/ && test -f progress/archive/tasks.yaml

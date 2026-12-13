@@ -13,6 +13,7 @@ tells when to write, approve, run and verify it. `pok adopt` installs that workf
 ```yaml
 task: auth-expiry
 goal: Expired tokens are rejected with 401
+status: running               # pok keeps this up to date
 approval:                     # pok plan approve writes this block
   by: ana
   at: "2026-12-13T10:00:00Z"
@@ -45,6 +46,7 @@ nodes:
 | --- | --- |
 | `task` | The task id in `progress/tasks.yaml`. The file name is `<task>.yaml`. |
 | `goal` | The outcome of the whole plan. |
+| `status` | Write `draft` in a new plan. Then `pok` sets it each time it saves the plan: `draft` (not approved), `approved` (no node started), `running`, `blocked` (a node is blocked) or `completed` (every node completed). |
 | `approval` | Written by `pok plan approve`. Do not edit it. |
 | `nodes[].id` | Kebab-case and unique in the plan. |
 | `nodes[].task` | One step with one result. |
@@ -68,6 +70,9 @@ keep YAML comments. Write notes in `notes`.
   `pok plan approve` in their own terminal. The agent never runs it.
 - A node can be `running` or `completed` only after its dependencies are `completed`.
 - A node can be `completed` only with evidence: exit code 0, or a human confirmation.
+- A plan can be `completed` only when every node is `completed`. `pok plan next` corrects a
+  status that is out of date.
+- `pok tasks archive` moves the plan of a `done` task to `progress/archive/plans/`.
 
 ## Commands
 

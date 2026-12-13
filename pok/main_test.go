@@ -55,6 +55,7 @@ func TestPlanCommands(t *testing.T) {
 	os.WriteFile("progress/tasks.yaml", []byte("tasks: []\n"), 0o644)
 	os.WriteFile("progress/plans/demo.yaml", []byte(`task: demo
 goal: Make a file
+status: draft
 nodes:
   - id: make
     task: Create it
@@ -86,8 +87,15 @@ nodes:
 		{[]string{"plan", "next", f}, 0, "all nodes completed"},
 		{[]string{"plan", "check"}, 0, "plans: ok"},
 		{[]string{"tasks", "done", "demo"}, 0, "demo: done"},
-		{[]string{"tasks", "block", "demo", "x"}, 0, "demo: blocked"},
-		{[]string{"tasks"}, 0, "1 tasks: 0 in-progress, 1 blocked"},
+		{[]string{"tasks", "add", "other", "Another task"}, 0, "other: todo"},
+		{[]string{"tasks", "archive", "x"}, 2, "takes no arguments"},
+		{[]string{"tasks", "archive"}, 0, "archived  demo"},
+		{[]string{"tasks", "archive"}, 0, "archive: 0 tasks moved"},
+		{[]string{"tasks"}, 0, "1 archived in progress/archive/tasks.yaml"},
+		{[]string{"tasks", "--run"}, 0, "PASS  demo"},
+		{[]string{"tasks", "add", "demo", "Again"}, 1, "task demo is archived"},
+		{[]string{"plan", "check"}, 0, "plans: ok"},
+		{[]string{"tasks", "block", "other", "x"}, 1, "has no acceptance criteria"},
 	}
 	prev := ""
 	for i, s := range steps {

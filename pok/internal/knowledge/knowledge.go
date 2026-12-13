@@ -74,6 +74,9 @@ func Check(o Options) []cli.Finding {
 		}
 	}
 	out = append(out, plan.CheckDir(o.Root, o.ProgressDir, tasks)...)
+	if tasks != nil {
+		out = append(out, plan.CheckArchive(o.Root, o.ProgressDir, tasks)...)
+	}
 
 	// The typed documents must exist; their scaffolds are checked below.
 	for _, rel := range []string{

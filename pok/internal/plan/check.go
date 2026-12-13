@@ -116,6 +116,18 @@ func Check(p *Plan) []cli.Finding {
 	add := func(id, problem, fix string) {
 		out = append(out, cli.Finding{File: p.path, Line: p.line(id), Problem: problem, Fix: fix})
 	}
+	switch p.Status {
+	case "":
+		add("", "plan has no status", "add `status: draft`; pok keeps it up to date")
+	case Draft, Approved, PlanRunning, PlanBlocked:
+	case PlanCompleted:
+		if d := p.Derive(); d != PlanCompleted {
+			add("", "plan says completed but is "+d, "run `pok plan next <plan>` to correct the status")
+		}
+	default:
+		add("", fmt.Sprintf("plan has invalid status %q", p.Status),
+			"use draft, approved, running, blocked or completed, or run `pok plan next <plan>`")
+	}
 	if a := p.Approval; a != nil {
 		if strings.TrimSpace(a.By) == "" {
 			add("", "approval names no human", "run `pok plan approve --by <name>` after the human agrees")

@@ -8,6 +8,7 @@ re-runs the proofs instead of reconstructing the conversation.
 | [tasks.yaml](tasks.yaml) | The to-do list: what needs doing, in priority order, and how to prove each | YAML, changed through `pok tasks` |
 | [handoff.md](handoff.md) | What the last session learned that the task list cannot say | Markdown, overwritten each session |
 | [plans/](plans/README.md) | One approved DAG plan per task, with each node's status and evidence | YAML, checked by `pok check knowledge` |
+| `archive/` | Done tasks and their completed plans, moved by `pok tasks archive` | YAML, checked by `pok check knowledge` |
 
 Decisions that outlive a session belong in
 [project-knowledge/decisions/](../project-knowledge/decisions/), not here.
@@ -55,6 +56,13 @@ Agents read and change the list through `pok`. Each command checks what the new 
 | `pok tasks start ID` | Sets `in-progress`. Needs `acceptance` and a plan. |
 | `pok tasks block ID REASON` | Sets `blocked` and writes the reason in `notes` |
 | `pok tasks done ID` | Runs `verify` and checks the plan. Sets `done` only when both pass. |
-| `pok tasks --run` | Runs every `verify` again. A `done` task that fails is a regression. |
+| `pok tasks archive` | Moves each `done` task to `archive/tasks.yaml`, and its plan to `archive/plans/`. It refuses a plan that is not `completed`. |
+| `pok tasks --run` | Runs every `verify` again, archived tasks included. A `done` task that fails is a regression. |
 
 Edit `goal`, `acceptance`, `verify` and the order by hand. Then run `pok check knowledge`.
+
+## Archive
+
+Run `pok tasks archive` when a session ends, so that `tasks.yaml` and `plans/` hold only open
+work. Archived tasks keep their proofs, and `pok tasks --run` still runs them. An archived id is
+never used again: `pok tasks add` refuses it.

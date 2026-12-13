@@ -1,6 +1,7 @@
 # Plan for task remove-signed-approvals. pok rewrites this file: put notes in `notes`, not in comments.
 task: remove-signed-approvals
 goal: Plan approval works without commit signing, and nothing about signing remains
+status: completed
 approval:
   by: FatPandaC8
   at: "2026-12-13T14:16:22Z"

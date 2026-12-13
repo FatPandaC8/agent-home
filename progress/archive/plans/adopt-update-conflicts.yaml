@@ -1,6 +1,7 @@
 # Plan for task adopt-update-conflicts. pok rewrites this file: put notes in `notes`, not in comments.
 task: adopt-update-conflicts
 goal: pok adopt update tells the owner about every conflict, deletes files the template removed, and still never touches files outside the template
+status: completed
 approval:
   by: FatPandaC8
   at: "2026-12-13T14:50:25Z"

@@ -13,6 +13,7 @@ import (
 
 const valid = `task: demo
 goal: Show the plan lifecycle
+status: draft
 nodes:
   - id: a
     task: Create a file
@@ -59,14 +60,14 @@ func expect(t *testing.T, fs []cli.Finding, want ...string) {
 
 func TestParseRejectsUnknownFields(t *testing.T) {
 	_, fs := Parse("p.yaml", []byte(strings.Replace(valid, "status: pending", "state: pending", 1)))
-	if len(fs) != 1 || fs[0].Line != 9 || !strings.Contains(fs[0].Problem, "field state not found") {
+	if len(fs) != 1 || fs[0].Line != 10 || !strings.Contains(fs[0].Problem, "field state not found") {
 		t.Errorf("got %v", fs)
 	}
 }
 
 func TestParseRecordsNodeLines(t *testing.T) {
 	p := mustParse(t, valid)
-	if p.line("a") != 4 || p.line("c") != 16 || p.line("") != 3 {
+	if p.line("a") != 5 || p.line("c") != 17 || p.line("") != 4 {
 		t.Errorf("lines: %v", p.lines)
 	}
 }
@@ -230,4 +231,56 @@ func TestCheckDir(t *testing.T) {
 		"task solo is in-progress without a plan")
 	expect(t, CheckDir(root, "progress", map[string]string{"demo": "done"}),
 		"task demo is done but node a is pending", "node b is pending", "node c is pending")
+}
+
+func TestPlanStatus(t *testing.T) {
+	p := mustParse(t, valid)
+	if p.Derive() != Draft {
+		t.Errorf("unapproved: %s", p.Derive())
+	}
+	Approve(p, "ana")
+	if p.Derive() != Approved {
+		t.Errorf("approved: %s", p.Derive())
+	}
+	p.Nodes[0].Status = Running
+	if p.Derive() != PlanRunning {
+		t.Errorf("running: %s", p.Derive())
+	}
+	p.Nodes[1].Status = Blocked
+	if p.Derive() != PlanBlocked {
+		t.Errorf("blocked: %s", p.Derive())
+	}
+	for i := range p.Nodes {
+		p.Nodes[i].Status = Completed
+	}
+	if p.Derive() != PlanCompleted {
+		t.Errorf("completed: %s", p.Derive())
+	}
+
+	dir := t.TempDir()
+	q := mustParse(t, valid)
+	q.path = "p.yaml"
+	Approve(q, "ana")
+	if err := q.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "p.yaml")); !strings.Contains(string(b), "\nstatus: approved\n") {
+		t.Errorf("Save did not write the status:\n%s", b)
+	}
+}
+
+func TestCheckPlanStatus(t *testing.T) {
+	missing := mustParse(t, strings.Replace(valid, "status: draft\n", "", 1))
+	expect(t, Check(missing), "plan has no status")
+	bad := mustParse(t, strings.Replace(valid, "status: draft\n", "status: done\n", 1))
+	expect(t, Check(bad), `invalid status "done"`)
+	lie := mustParse(t, strings.Replace(valid, "status: draft\n", "status: completed\n", 1))
+	expect(t, Check(lie), "plan says completed but is draft")
+
+	// pok plan next corrects a missing or stale status instead of refusing.
+	stale := mustParse(t, strings.Replace(valid, "status: draft\n", "", 1))
+	Approve(stale, "ana")
+	if fs := Next(&bytes.Buffer{}, stale); len(fs) > 0 || stale.Status != Approved {
+		t.Errorf("next: %v, status %q", fs, stale.Status)
+	}
 }

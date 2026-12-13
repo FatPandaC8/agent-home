@@ -177,7 +177,7 @@ agent-home/
 │   └── sharpen/
 ├── tools/                        # tool contract and command index
 ├── policies/                     # cross-project rules with enforcement links
-├── progress/                     # agent-home's own tasks.yaml and handoff
+├── progress/                     # agent-home's own tasks.yaml, plans, handoff and archive/
 ├── testdata/                     # fixture projects for pok's tests
 └── docs/                         # agent-home's own project knowledge (pok check knowledge --knowledge-dir docs)
     ├── overview.md

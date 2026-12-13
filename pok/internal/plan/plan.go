@@ -38,6 +38,16 @@ const (
 	Blocked   Status = "blocked"
 )
 
+// Plan statuses. pok derives them from the approval and the nodes, and
+// writes them each time it saves a plan.
+const (
+	Draft         = "draft"     // not approved
+	Approved      = "approved"  // approved, every node pending
+	PlanRunning   = "running"   // work has started
+	PlanBlocked   = "blocked"   // a node is blocked
+	PlanCompleted = "completed" // every node completed
+)
+
 // HumanReview prefixes a verification that only a human can perform.
 const HumanReview = "human review:"
 
@@ -74,6 +84,7 @@ type Approval struct {
 type Plan struct {
 	Task     string    `yaml:"task"`
 	Goal     string    `yaml:"goal"`
+	Status   string    `yaml:"status"`
 	Approval *Approval `yaml:"approval,omitempty"`
 	Nodes    []Node    `yaml:"nodes"`
 
@@ -149,9 +160,36 @@ func Load(root, rel string) (*Plan, []cli.Finding) {
 	return Parse(rel, raw)
 }
 
-// Save writes the plan back to root/path. Comments in the file are not
-// kept, so the header says where notes belong.
+// Derive returns the plan status that the approval and the nodes imply.
+func (p *Plan) Derive() string {
+	if p.Approval == nil {
+		return Draft
+	}
+	pending, completed := 0, 0
+	for _, n := range p.Nodes {
+		switch n.Status {
+		case Blocked:
+			return PlanBlocked
+		case Pending:
+			pending++
+		case Completed:
+			completed++
+		}
+	}
+	switch {
+	case len(p.Nodes) > 0 && completed == len(p.Nodes):
+		return PlanCompleted
+	case pending == len(p.Nodes):
+		return Approved
+	}
+	return PlanRunning
+}
+
+// Save writes the plan back to root/path, with its status brought up to
+// date. Comments in the file are not kept, so the header says where notes
+// belong.
 func (p *Plan) Save(root string) error {
+	p.Status = p.Derive()
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "# Plan for task %s. pok rewrites this file: put notes in `notes`, not in comments.\n", p.Task)
 	enc := yaml.NewEncoder(&b)

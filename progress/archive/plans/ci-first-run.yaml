@@ -1,6 +1,7 @@
 # Plan for task ci-first-run. pok rewrites this file: put notes in `notes`, not in comments.
 task: ci-first-run
 goal: The committed tree passes ./verify in a fresh clone and the verify workflow on GitHub is green
+status: completed
 approval:
   by: FatPandaC8
   at: "2026-12-13T14:32:15Z"

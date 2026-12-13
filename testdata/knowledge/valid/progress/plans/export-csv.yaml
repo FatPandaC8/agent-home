@@ -1,5 +1,6 @@
 task: export-csv
 goal: Invoices export as CSV
+status: draft
 nodes:
   - id: writer
     task: Write the CSV writer

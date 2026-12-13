@@ -1,0 +1,95 @@
+# Plan for task archive-done-work. pok rewrites this file: put notes in `notes`, not in comments.
+task: archive-done-work
+goal: Plans carry a status, and pok archives done tasks with their completed plans so the active lists stay short; prebuilt-pok-binaries is dropped
+status: completed
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T15:01:00Z"
+  hash: sha256:774b877bc519a059
+nodes:
+  - id: drop-binaries
+    task: Remove the prebuilt-pok-binaries to-do from progress/tasks.yaml, and remove it and the risk about projects adopted before template.lock from progress/handoff.md
+    depends_on: []
+    expected_output: Neither file mentions prebuilt-pok-binaries or projects adopted before template.lock
+    verification: '! grep -q prebuilt-pok-binaries progress/tasks.yaml progress/handoff.md && ! grep -q "adopted before" progress/handoff.md && go run ./pok check knowledge --knowledge-dir docs .'
+    status: completed
+    notes: The check used grep -r over progress/, which also searches this plan, and the plan names the task, so it could never pass. Narrowed it to tasks.yaml and handoff.md. The edits are made.
+    evidence:
+      at: "2026-12-13T15:01:09Z"
+      exit: 0
+      output: 'knowledge: ok'
+  - id: plan-status
+    task: 'Add a top-level status to plans: draft (not approved), approved (every node pending), running, blocked (a node is blocked), completed (every node completed). pok computes and writes it each time it saves a plan (approve, next, verify). pok plan check rejects a missing or invalid status, and completed while a node is not completed. Fill it in every existing plan with pok plan next. Tests.'
+    depends_on: [drop-binaries]
+    expected_output: Every plan file has a correct status line, and a plan that lies about completed fails pok plan check
+    verification: 'go test ./pok/internal/plan/ && for p in progress/plans/*.yaml; do grep -q "^status: " "$p" || exit 1; done && go run ./pok plan check .'
+    status: completed
+    evidence:
+      at: "2026-12-13T15:02:00Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/plan	0.115s
+        plans: ok
+        pok checks completeness, executability and verifiability only: the human confirms correctness and scope
+  - id: archive
+    task: 'Add pok tasks archive: move every done task from progress/tasks.yaml to the end of progress/archive/tasks.yaml, and its plan from progress/plans/ to progress/archive/plans/. Refuse a done task whose plan is not completed. pok tasks --run also runs the archived proofs; pok tasks add rejects an id already in the archive; pok tasks prints how many tasks are archived; pok check knowledge checks the archive (only done tasks, every archived plan completed). Tests.'
+    depends_on: [plan-status]
+    expected_output: Archiving moves tasks and plans, keeps every proof running, and refuses to reuse an archived id
+    verification: go test ./pok/internal/progress/ ./pok/internal/plan/ ./pok/internal/knowledge/ ./pok && go build -o /dev/null ./pok
+    status: completed
+    evidence:
+      at: "2026-12-13T15:03:37Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/progress	0.208s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/plan	0.111s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/knowledge	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok	0.148s
+  - id: docs
+    task: Document plan status and the archive in templates/engineering/progress/README.md and progress/plans/README.md, pok/README.md, the continuity workflow (archive when a session ends) and the feature graph; write decision 0020
+    depends_on: [archive]
+    expected_output: A reader learns what each plan status means, when to run pok tasks archive and where archived work goes
+    verification: grep -q "pok tasks archive" templates/engineering/progress/README.md && grep -q "pok tasks archive" workflows/continuity/SKILL.md && grep -q "pok tasks archive" pok/README.md && grep -q "draft" templates/engineering/progress/plans/README.md && test -f docs/decisions/0020-plan-status-and-archive.md
+    status: completed
+    evidence:
+      at: "2026-12-13T15:04:12Z"
+      exit: 0
+  - id: apply
+    task: Run pok tasks archive on agent-home itself
+    depends_on: [docs]
+    expected_output: Done tasks and their plans are in progress/archive/, the active list holds only open work, and the archived proofs still pass
+    verification: 'test -f progress/archive/plans/ci-first-run.yaml && test ! -e progress/plans/ci-first-run.yaml && ! grep -q "status: done" progress/tasks.yaml && o=$(mktemp) && go run ./pok tasks --run > "$o" && grep -q "PASS  ci-first-run" "$o" && grep -q " 0 regressions" "$o"'
+    status: completed
+    evidence:
+      at: "2026-12-13T15:04:17Z"
+      exit: 0
+  - id: gate
+    task: Run the gate, the task proofs and the diff check
+    depends_on: [apply]
+    expected_output: All pass
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: completed
+    evidence:
+      at: "2026-12-13T15:04:32Z"
+      exit: 0
+      output: |-
+        PASS  shared-workflows-policies
+        PASS  self-hosting
+        PASS  import-pstack-skills
+        PASS  decide-arena-import
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  ci-first-run
+        PASS  template-update-path
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work (status in-progress: proof passes, confirm acceptance and mark done)
+        21 proofs run, 0 regressions
+        diff: ok

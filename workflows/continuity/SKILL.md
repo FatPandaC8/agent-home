@@ -14,6 +14,8 @@ and every claim must be re-checkable by a command.
 
 1. **Tasks.** Update `progress/tasks.yaml` through `pok tasks`, truthfully:
    - `pok tasks done <id>` for finished work. It refuses when the proof fails.
+   - `pok tasks archive` moves the `done` tasks and their completed plans to
+     `progress/archive/`, so the active list holds only open work.
    - Work discovered along the way: `pok tasks add <id> "<goal>"`.
    - Anything waiting on someone else: `pok tasks block <id> "<what it waits on>"`.
    - Each `in-progress` task keeps its plan in `progress/plans/`. Leave the node statuses as

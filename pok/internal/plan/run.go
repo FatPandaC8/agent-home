@@ -178,8 +178,10 @@ func Verify(root string, p *Plan, id, confirmed string, timeout time.Duration) (
 	return ok, output, nil
 }
 
-// mustRun reports why the plan may not run yet.
+// mustRun reports why the plan may not run yet. It first brings the plan
+// status up to date, which the caller saves.
 func mustRun(p *Plan) []cli.Finding {
+	p.Status = p.Derive()
 	if fs := Check(p); len(fs) > 0 {
 		return fs
 	}

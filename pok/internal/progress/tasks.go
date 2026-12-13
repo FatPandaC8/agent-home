@@ -51,8 +51,9 @@ type Task struct {
 type File struct {
 	Tasks []Task `yaml:"tasks"`
 
-	path  string
-	lines map[string]int // task id → line of its list item
+	path    string
+	lines   map[string]int // task id → line of its list item
+	archive bool           // the archived list, which has its own header
 }
 
 // Path is the file the list was loaded from, relative to the root.
@@ -197,7 +198,11 @@ func Load(root, rel string) (*File, []cli.Finding) {
 // where notes belong.
 func (f *File) Save(root string) error {
 	var b bytes.Buffer
-	b.WriteString("# To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.\n")
+	if f.archive {
+		b.WriteString("# Done tasks moved here by `pok tasks archive`. `pok tasks --run` still runs each proof.\n")
+	} else {
+		b.WriteString("# To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.\n")
+	}
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
 	if err := enc.Encode(f); err != nil {
@@ -206,7 +211,11 @@ func (f *File) Save(root string) error {
 	if err := enc.Close(); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(root, filepath.FromSlash(f.path)), b.Bytes(), 0o644)
+	dst := filepath.Join(root, filepath.FromSlash(f.path))
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(dst, b.Bytes(), 0o644)
 }
 
 // Summary prints tasks grouped by status, most actionable first.

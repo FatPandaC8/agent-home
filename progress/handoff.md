@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `20 proofs run, 0 regressions`
+- **`pok tasks --run`:** `21 proofs run, 0 regressions`
 
 ## This session
 
@@ -30,7 +30,10 @@ This note gives the state of agent-home at the end of the last session. The next
 - Done: `adopt-update-conflicts` (decision 0019). `progress/template.lock` records what pok
   installed. Update reports conflicts and exits 1, `--force` takes the template version, and
   update deletes files that the template removed.
-- In progress: none.
+- Done: `archive-done-work` (decision 0020). Plans have a `status` that pok keeps up to date.
+  `pok tasks archive` moved the 21 done tasks and their plans to `progress/archive/`. The
+  `prebuilt-pok-binaries` to-do is dropped: the owner runs pok with Go.
+- In progress: none. The to-do list is empty.
 
 ## Learned
 
@@ -48,18 +51,19 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - In `adopt-update-conflicts`, the gate used `grep -q edit`, but the skill already contained
   "editing". A plan check that greps for a marker must use a unique marker or a whole-line match.
+- Twice, a plan check used grep for a word that the checked files or the plan itself already
+  contained, so the check could not pass and the plan needed a new approval. Grep only the files
+  that the node changes, and use a unique marker or a whole-line match.
 - Signed approvals (0015) were built and then removed (0017). The owner approves by running
   `pok plan approve` in their own terminal. `remove-signed-approvals` is the first task that ran
   from an approved plan.
 
 ## Next step
 
-Use `pok adopt` and `pok adopt update` on a real project. `prebuilt-pok-binaries` is still todo.
+Use `pok adopt` and `pok adopt update` on a real project.
 
 ## Open questions and risks
 
 - Only fixtures have used the template so far. A real project is the next real test.
-- A project adopted before `template.lock` existed reports each edited shared file as a
-  conflict on its first update.
 - The passive-voice check is a heuristic. It can miss some passive sentences and flag some
   active ones.

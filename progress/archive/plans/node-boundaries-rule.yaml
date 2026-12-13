@@ -1,6 +1,7 @@
 # Plan for task node-boundaries-rule. pok rewrites this file: put notes in `notes`, not in comments.
 task: node-boundaries-rule
 goal: The task-execution workflow stops planners from splitting a change and the docs it breaks into separate nodes
+status: completed
 approval:
   by: FatPandaC8
   at: "2026-12-13T14:21:19Z"

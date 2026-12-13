@@ -45,6 +45,7 @@ Usage:
   pok tasks block ID REASON    mark a task blocked, with the reason
   pok tasks done [--timeout T] ID
                                run the task's proof; mark it done if the proof and its plan pass
+  pok tasks archive            move done tasks and their plans to progress/archive/
   pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
   pok plan approve --by NAME FILE
@@ -136,6 +137,8 @@ func tasks(args []string, stdout, stderr io.Writer) int {
 		switch args[0] {
 		case "add", "start", "block", "done":
 			return taskEdit(args[0], args[1:], stdout, stderr)
+		case "archive":
+			return tasksArchive(args[1:], stdout, stderr)
 		}
 	}
 	fs := flag.NewFlagSet("pok tasks", flag.ContinueOnError)
@@ -147,14 +150,42 @@ func tasks(args []string, stdout, stderr io.Writer) int {
 		return cli.ExitUsage
 	}
 	f, findings := progress.Load(dir, *pd+"/"+progress.FileName)
-	if len(findings) > 0 {
+	arch, af := progress.LoadArchive(dir, *pd)
+	if findings = append(findings, af...); len(findings) > 0 {
 		return cli.Report(stdout, "tasks", findings)
 	}
 	if !*runProofs {
 		progress.Summary(stdout, f)
+		if n := len(arch.Tasks); n > 0 {
+			fmt.Fprintf(stdout, "%d archived in %s\n", n, arch.Path())
+		}
 		return cli.ExitOK
 	}
-	return progress.ReportRun(stdout, progress.Run(dir, f, *timeout))
+	// Archived proofs still run: they guard against regressions.
+	all := &progress.File{Tasks: append(append([]progress.Task{}, arch.Tasks...), f.Tasks...)}
+	return progress.ReportRun(stdout, progress.Run(dir, all, *timeout))
+}
+
+// tasksArchive serves the continuity workflow: at the end of a session,
+// done tasks and their completed plans move to the archive, so the active
+// list holds only open work.
+func tasksArchive(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok tasks archive", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		fmt.Fprintln(stderr, "pok tasks archive: takes no arguments; run it from the project root")
+		return cli.ExitUsage
+	}
+	ids, findings := plan.Archive(".", *pd)
+	if len(findings) > 0 {
+		return cli.Report(stdout, "archive", findings)
+	}
+	for _, id := range ids {
+		fmt.Fprintf(stdout, "archived  %s\n", id)
+	}
+	fmt.Fprintf(stdout, "archive: %d tasks moved to %s\n", len(ids), *pd+"/"+progress.ArchiveDir)
+	return cli.ExitOK
 }
 
 func version() string {
@@ -372,6 +403,12 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 	var output string
 	switch sub {
 	case "add":
+		if arch, af := progress.LoadArchive(".", *pd); len(af) > 0 {
+			return cli.Report(stdout, "tasks", af)
+		} else if arch.Task(id) != nil {
+			return cli.Report(stdout, "tasks", []cli.Finding{{File: arch.Path(), Problem: "task " + id + " is archived",
+				Fix: "choose another id; never reuse one"}})
+		}
 		findings = f.Add(id, fs.Arg(1), acceptance, *verify)
 	case "start":
 		_, err := os.Stat(planPath)
