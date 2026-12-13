@@ -34,7 +34,7 @@ Usage:
                                bring template files to the latest version; report conflicts, exit 1 on any
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
-  pok check diff [--base REF] [--knowledge-dir D] [dir]
+  pok check diff [--base REF] [--knowledge-dir D] [--progress-dir D] [dir]
                                fail weakened checks and structural changes that no decision record names
   pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
@@ -508,6 +508,7 @@ func checkDiff(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pok check diff", flag.ContinueOnError)
 	base := fs.String("base", "HEAD", "the commit to compare with; its merge base with HEAD is used")
 	kd := fs.String("knowledge-dir", knowledge.DefaultKnowledgeDir, "directory holding decisions/")
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
 	dir, ok := parse(fs, args, stderr)
 	if !ok {
 		return cli.ExitUsage
@@ -521,5 +522,10 @@ func checkDiff(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pok: %v\n", err)
 		return cli.ExitUsage
 	}
-	return diffcheck.Report(stdout, changes, findings)
+	untracked, err := diffcheck.CheckTask(dir, *base, *pd)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok: %v\n", err)
+		return cli.ExitUsage
+	}
+	return diffcheck.Report(stdout, changes, append(findings, untracked...))
 }

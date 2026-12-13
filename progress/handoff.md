@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `22 proofs run, 0 regressions`
+- **`pok tasks --run`:** `25 proofs run, 0 regressions`
 
 ## This session
 
@@ -35,6 +35,12 @@ This note gives the state of agent-home at the end of the last session. The next
   `prebuilt-pok-binaries` to-do is dropped: the owner runs pok with Go.
 - Done: `grep-check-rule`. Step 1 of the task-execution workflow now says how to write a grep
   check.
+- Done: `drop-adapters` (0021): the template ships no language adapters; each project writes
+  its own `verify` stages.
+- Done: `sign-when-judgment` (0022): plans declare `touches`; only a plan that touches a path
+  in `progress/protected.yaml` needs approval, and `pok tasks done` checks the diff against
+  `touches`.
+- Done: `code-needs-task` (0023): `pok check diff` fails code changes without a task.
 - In progress: none. The to-do list is empty.
 
 ## Learned
@@ -56,6 +62,8 @@ This note gives the state of agent-home at the end of the last session. The next
 - Twice, a plan check used grep for a word that the checked files or the plan itself already
   contained, so the check could not pass and the plan needed a new approval. The task-execution
   workflow now has a rule for this (`grep-check-rule`).
+- `pok check diff` flags suppressions and skips in new test code too. Build such test data
+  from split strings, and use `t.Fatal`, not `t.Skip`, when a tool is missing.
 - Signed approvals (0015) were built and then removed (0017). The owner approves by running
   `pok plan approve` in their own terminal. `remove-signed-approvals` is the first task that ran
   from an approved plan.

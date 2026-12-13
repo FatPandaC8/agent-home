@@ -105,7 +105,9 @@ Configure stages in this order; each one makes the next more trustworthy.
 
 `pok adopt` installs `.github/workflows/verify.yml`. It installs Go and `pok`, runs `./verify`,
 runs `pok tasks --run` to catch regressions, and runs `pok check diff` against the previous
-commit. Two steps remain for the project:
+commit. `pok check diff` also fails when source code changed without a task: a diff that
+changes code must also change `progress/`, because every task changes `progress/tasks.yaml`.
+Two steps remain for the project:
 
 1. Add the setup steps for its languages, at the marked place.
 2. Make the `verify` check required on the main branch (branch protection). Without that rule,

@@ -251,3 +251,42 @@ func Report(w io.Writer, cs []Change, fs []cli.Finding) int {
 	}
 	return cli.Report(w, "diff", fs)
 }
+
+// CheckTask reports source code that changed since the merge base of base
+// and HEAD while nothing under progressDir changed: work that no task
+// records. A decision record does not cover it.
+func CheckTask(root, base, progressDir string) ([]cli.Finding, error) {
+	r := repo{root}
+	mb, err := r.git("merge-base", base, "HEAD")
+	if err != nil {
+		return nil, err
+	}
+	files, err := Files(root, strings.TrimSpace(mb))
+	if err != nil {
+		return nil, err
+	}
+	var code []string
+	for _, f := range files {
+		if strings.HasPrefix(f, progressDir+"/") {
+			return nil, nil
+		}
+		if source.Language(f) != "" && !inSkipDir(f) {
+			code = append(code, f)
+		}
+	}
+	if len(code) == 0 {
+		return nil, nil
+	}
+	return []cli.Finding{{File: code[0], Problem: fmt.Sprintf("source code changed without a task (%d files), and nothing in %s/ changed", len(code), progressDir),
+		Fix: "do the work through a task: `pok tasks add`, `pok tasks start` and `pok tasks done` record it in " + progressDir + "/"}}, nil
+}
+
+// inSkipDir reports whether a path is inside a directory that source skips.
+func inSkipDir(p string) bool {
+	for _, seg := range strings.Split(path.Dir(p), "/") {
+		if source.SkipDirs[seg] {
+			return true
+		}
+	}
+	return false
+}

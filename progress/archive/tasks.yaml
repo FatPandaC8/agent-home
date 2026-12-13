@@ -183,3 +183,10 @@ tasks:
       - A plan whose touches include a protected path cannot run until the human approves it
       - pok tasks done refuses a diff that changes a file outside the plan's touches, or a protected file or a weakened check under an unapproved plan
     verify: go test ./pok/internal/plan/ ./pok/internal/progress/ ./pok/internal/diffcheck/ ./pok/
+  - id: code-needs-task
+    goal: pok check diff fails a change to source code that is not recorded through a task
+    status: done
+    acceptance:
+      - pok check diff fails a diff that changes source code but nothing in progress/
+    verify: go test ./pok/internal/diffcheck/
+    base: 3d289a9472184be7216ab8927e054677d1e9e3e2

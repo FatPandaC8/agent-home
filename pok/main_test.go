@@ -168,4 +168,11 @@ nodes:
 	os.WriteFile("src/a.go", []byte("package a\n\nvar X = 1\n"), 0o644)
 
 	step(0, "edit: done", "tasks", "done", "edit")
+
+	// pok check diff: code with a task change passes; code alone fails.
+	step(0, "diff: ok", "check", "diff", ".")
+	sh("git add -A && git -c user.name=t -c user.email=t@t commit -q -m edit")
+	os.WriteFile("src/a.go", []byte("package a\n\nvar X = 2\n"), 0o644)
+	step(1, "source code changed without a task", "check", "diff", ".")
+	step(0, "diff: ok", "check", "diff", "--progress-dir", "src", ".")
 }

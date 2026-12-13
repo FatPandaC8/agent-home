@@ -235,3 +235,28 @@ func TestFiles(t *testing.T) {
 		t.Errorf("Files = %v, want %s", got, want)
 	}
 }
+
+func TestCheckTask(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"code without a task", map[string]string{"src/core/core.go": "package core\n\nvar X = 1\n"}, "source code changed without a task (1 files)"},
+		{"code with a task", map[string]string{"src/core/core.go": "package core\n\nvar X = 1\n", "progress/tasks.yaml": "tasks: []\n"}, ""},
+		{"docs only", map[string]string{"README.md": "# R\n"}, ""},
+		{"fixture code", map[string]string{"testdata/p/main.go": "package main\n"}, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := gitRepo(t, base())
+			write(t, root, c.files)
+			fs, err := CheckTask(root, "HEAD", "progress")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.want == "" && len(fs) > 0 || c.want != "" && (len(fs) != 1 || !strings.Contains(fs[0].String(), c.want)) {
+				t.Errorf("findings %v, want %q", fs, c.want)
+			}
+		})
+	}
+}

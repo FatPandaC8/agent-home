@@ -1,8 +1,2 @@
 # To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.
-tasks:
-  - id: code-needs-task
-    goal: pok check diff fails a change to source code that is not recorded through a task
-    status: todo
-    acceptance:
-      - pok check diff fails a diff that changes source code but nothing in progress/
-    verify: go test ./pok/internal/diffcheck/
+tasks: []

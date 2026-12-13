@@ -31,7 +31,7 @@ project never needs a checkout of agent-home.
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |
 | `pok plan verify [--timeout T] [--confirmed TEXT] FILE NODE` | Run a node's verification and record the evidence | [task execution](../workflows/task-execution/SKILL.md), step 4 |
-| `pok check diff [--base REF] [--knowledge-dir D] [dir]` | Fail weakened checks and structural changes that no decision record in the same diff names | [task execution](../workflows/task-execution/SKILL.md), step 4; CI |
+| `pok check diff [--base REF] [--knowledge-dir D] [--progress-dir D] [dir]` | Fail weakened checks and structural changes that no decision record in the same diff names, and source code changed without a task (no change in `progress/`) | [task execution](../workflows/task-execution/SKILL.md), step 4; CI |
 | `pok check repo [dir]` | agent-home's self-checks: structure, links, docs rules, skills and provenance, policies, verify engine, Go import boundaries | agent-home's own [`verify`](../verify) |
 | `pok version` | Print the build version | — |
 

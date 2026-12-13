@@ -1,7 +1,7 @@
 # Plan for task code-needs-task. pok rewrites this file: put notes in `notes`, not in comments.
 task: code-needs-task
 goal: pok check diff fails a change to source code that is not recorded through a task
-status: approved
+status: completed
 approval:
   by: FatPandaC8
   at: "2026-12-13T15:47:04Z"
@@ -12,16 +12,50 @@ nodes:
     depends_on: []
     expected_output: A code change without a progress/ change fails; with one, or with no code change, it passes
     verification: go test ./pok/internal/diffcheck/ ./pok/ && go build -o /dev/null ./pok
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T15:54:25Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/diffcheck	0.237s
+        ok  	github.com/FatPandaC8/agent-home/pok	0.208s
   - id: docs
     task: Describe the rule in the pok check diff row of pok/README.md and in templates/engineering/enforcement/README.md; write decision 0023
     depends_on: [rule]
     expected_output: A reader knows that a code change must come with a task change, and why
     verification: grep -q "without a task" pok/README.md && grep -q "without a task" templates/engineering/enforcement/README.md && test -f docs/decisions/0023-code-changes-need-a-task.md && go run ./pok check repo .
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T15:54:41Z"
+      exit: 0
+      output: 'repo: ok'
   - id: gate
     task: Run the gate, the task proofs and the diff check
     depends_on: [docs]
     expected_output: All pass
     verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T15:54:44Z"
+      exit: 0
+      output: |-
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  ci-first-run
+        PASS  template-update-path
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work
+        PASS  grep-check-rule
+        PASS  drop-adapters
+        PASS  sign-when-judgment
+        PASS  code-needs-task (status in-progress: proof passes, confirm acceptance and mark done)
+        25 proofs run, 0 regressions
+        diff: ok
