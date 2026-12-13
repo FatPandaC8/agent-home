@@ -35,6 +35,7 @@ func TestRun(t *testing.T) {
 		{[]string{"scan", "../testdata/scan/go-module"}, 0, "test          go test (go.mod)"},
 		{[]string{"scan", "--json", "../testdata/scan/go-module"}, 0, `"category": "lint"`},
 		{[]string{"adopt", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  enforcement/adapters/go.md"},
+		{[]string{"adopt", "update", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  enforcement/adapters/go.md"},
 	}
 	for _, c := range cases {
 		var out bytes.Buffer

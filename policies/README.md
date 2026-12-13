@@ -53,10 +53,12 @@ regression.
 
 ### 7. Never overwrite a project's files
 
-Installing shared resources into a project adds files and reports conflicts. It never
-replaces or deletes what is there.
+`pok adopt` adds files and reports conflicts. It never replaces or deletes what is there.
+`pok adopt update` replaces only the shared files that agent-home owns, and the engine part of
+`verify`. It never overwrites a file that the project fills in, and never touches a file that is
+not in the template.
 
-**Enforced by:** [adopt.go](../pok/internal/adopt/adopt.go) (`O_EXCL` writes)
+**Enforced by:** [adopt.go](../pok/internal/adopt/adopt.go) (`O_EXCL` writes), [update.go](../pok/internal/adopt/update.go) (the shared list)
 
 ### 8. Shared resources stay neutral
 

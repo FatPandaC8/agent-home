@@ -19,6 +19,7 @@ project never needs a checkout of agent-home.
 | --- | --- | --- |
 | `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
 | `pok adopt [--dry-run] [dir]` | Install the engineering template, agent-home's skills and its workflows into a project, never overwriting, with only the matching adapters | [initialization](../workflows/initialization/SKILL.md) |
+| `pok adopt update [--dry-run] [dir]` | Replace the shared template files and the verify engine with the latest version; create missing template files; keep project files | [template README](../templates/engineering/README.md#updating-it), when agent-home changes |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
 | `pok tasks [--run] [--timeout T] [dir]` | List the to-do list, most actionable first; `--run` re-runs every proof and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
 | `pok tasks add [--acceptance A]... [--verify CMD] ID GOAL` | Add a to-do at the end of the list | [task execution](../workflows/task-execution/SKILL.md), step 1; [continuity](../workflows/continuity/SKILL.md) |

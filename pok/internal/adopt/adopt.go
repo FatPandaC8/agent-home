@@ -60,30 +60,55 @@ func Adopt(o Options) ([]Action, error) {
 	if err != nil || !st.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory: create it first", o.Target)
 	}
+	wanted := wantedAdapters(o.Languages)
+
+	var acts []Action
+	for _, src := range sources(o, wanted, nil) {
+		if err := install(o, src.fsys, src.prefix, &acts, src.keep); err != nil {
+			return acts, err
+		}
+	}
+	return acts, nil
+}
+
+// source is one tree that adoption copies from, with the files it keeps.
+type source struct {
+	fsys   fs.FS
+	prefix string
+	keep   func(string) bool
+}
+
+// sources lists what a project receives: the template (only the adapters
+// in wanted, or that the project already has when has is given), then the
+// skill and workflow directories. Top-level files of skills/ and
+// workflows/ stay in agent-home.
+func sources(o Options, wanted map[string]bool, has func(rel string) bool) []source {
+	dirsOnly := func(p string) bool { return strings.Contains(p, "/") }
+	out := []source{{o.Template, "", func(p string) bool {
+		if notCopied[p] {
+			return false
+		}
+		return !strings.HasPrefix(p, adapterDir) || wanted[path.Base(p)] || has != nil && has(p)
+	}}}
+	if o.Skills != nil {
+		out = append(out, source{o.Skills, SkillsDir, dirsOnly})
+	}
+	if o.Workflows != nil {
+		// Workflows use the skill format, so agents load them the same way.
+		out = append(out, source{o.Workflows, SkillsDir, dirsOnly})
+	}
+	return out
+}
+
+// wantedAdapters maps the languages to adapter file names.
+func wantedAdapters(langs []string) map[string]bool {
 	wanted := map[string]bool{}
-	for _, l := range o.Languages {
+	for _, l := range langs {
 		if a, ok := AdaptersFor[l]; ok {
 			wanted[a] = true
 		}
 	}
-
-	var acts []Action
-	err = install(o, o.Template, "", &acts, func(p string) bool {
-		if notCopied[p] {
-			return false
-		}
-		return !strings.HasPrefix(p, adapterDir) || wanted[path.Base(p)]
-	})
-	if err == nil && o.Skills != nil {
-		// Only skill directories are installed; top-level files (the README
-		// describing agent-home's skill conventions) stay in agent-home.
-		err = install(o, o.Skills, SkillsDir, &acts, func(p string) bool { return strings.Contains(p, "/") })
-	}
-	if err == nil && o.Workflows != nil {
-		// Workflows use the skill format, so agents load them the same way.
-		err = install(o, o.Workflows, SkillsDir, &acts, func(p string) bool { return strings.Contains(p, "/") })
-	}
-	return acts, err
+	return wanted
 }
 
 // install copies every file of src accepted by keep to Target/prefix,

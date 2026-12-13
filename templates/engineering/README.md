@@ -38,6 +38,21 @@ there is one copy to maintain.
 If a file already existed (often `AGENTS.md`), `pok adopt` reports it as skipped. Merge the
 template's structure into it by hand.
 
+## Updating it
+
+`pok adopt update <project>` brings the project to the latest template. Run it with `--dry-run`
+first, and review the result with `git diff`.
+
+| Files | What update does |
+| --- | --- |
+| Shared: `skills/`, `enforcement/`, `progress/README.md`, `progress/plans/README.md`, `project-knowledge/decisions/0000-template.md`, `workflows/README.md` | Replaces them with the latest version |
+| `verify` | Replaces the engine below the engine marker, and keeps the stages above it |
+| Filled in by the project: `AGENTS.md`, project knowledge, `tasks.yaml`, `handoff.md`, CI | Creates them when missing, and never overwrites them |
+| Files that are not in the template | Never reads or writes them |
+
+Do not edit shared files in a project, because the next update replaces them. Put project rules
+in `AGENTS.md`, and project skills in their own directory under `skills/`.
+
 ## Customizing
 
 - **Stages:** replace `skip` lines in `verify` with real commands. Add a stage by adding a

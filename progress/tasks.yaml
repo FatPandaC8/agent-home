@@ -99,7 +99,7 @@ tasks:
       - README documents the download
   - id: template-update-path
     goal: pok adopt update brings an adopted project's template files to the latest version and leaves every other file alone
-    status: todo
+    status: done
     acceptance:
       - Shared template files (skills, workflows, enforcement guides, format READMEs, the verify engine) are replaced by the latest version
       - Template files the project fills in (AGENTS.md, project knowledge, tasks, handoff, CI, verify stages) are created when missing and never overwritten

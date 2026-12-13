@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `17 proofs run, 0 regressions`
+- **`pok tasks --run`:** `19 proofs run, 0 regressions`
 
 ## This session
 
@@ -25,6 +25,8 @@ This note gives the state of agent-home at the end of the last session. The next
 - Done: `tasks-yaml-todo`, `project-ci-template`, `diff-checks` and `graph-coverage`
   (decisions 0013, 0014 and 0016). Tasks are a YAML to-do list changed through
   `pok tasks`. CI runs `./verify`, the task proofs and `pok check diff`. Coverage and the architecture stage are part of `pok check knowledge`.
+- Done: `ci-first-run` (CI on GitHub is green again) and `template-update-path`
+  (`pok adopt update`, decision 0018).
 - In progress: none.
 
 ## Learned
@@ -36,6 +38,8 @@ This note gives the state of agent-home at the end of the last session. The next
   pulls in most of pstack. arena tells the user when it falls back.
 - The STE check covers sentence length, paragraph length and passive voice. It does not
   check the licensed STE dictionary.
+- A broad `coverage.*` line in `.gitignore` hid `coverage.go`, so `main` broke on GitHub while
+  the local gate passed. The `ci-first-run` proof now runs `./verify` in a fresh clone.
 - In `remove-signed-approvals`, the node that deleted code failed twice. Its verification read
   docs that a later node owned. `node-boundaries-rule` added the two rules to the plan step.
 

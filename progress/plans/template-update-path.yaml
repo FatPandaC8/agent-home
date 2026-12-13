@@ -11,16 +11,47 @@ nodes:
     depends_on: []
     expected_output: pok adopt update reports updated, created, kept and unchanged files; dry run writes nothing
     verification: go test ./pok/internal/adopt/ && go build -o /dev/null ./pok
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T14:34:51Z"
+      exit: 0
+      output: "ok  \tgithub.com/FatPandaC8/agent-home/pok/internal/adopt\t(cached)"
   - id: docs
     task: Document pok adopt update in pok/README.md and templates/engineering/README.md, restate policy 7 (adopt never overwrites; update overwrites only shared files), and write decision 0018
     depends_on: [update-command]
     expected_output: Docs list which files update replaces and which it never touches
     verification: grep -q "pok adopt update" pok/README.md && grep -q "pok adopt update" templates/engineering/README.md && grep -q "pok adopt update" policies/README.md && test -f docs/decisions/0018-adopt-update.md
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T14:35:11Z"
+      exit: 0
   - id: gate
     task: Run the gate, the task proofs, the diff check, and an end-to-end update on a fresh adoption
     depends_on: [docs]
     expected_output: All pass; a changed shared file is restored, a changed AGENTS.md and a project file are kept
     verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs . && d=$(mktemp -d) && go run ./pok adopt "$d" >/dev/null && echo junk >> "$d/skills/how/SKILL.md" && echo mine > "$d/AGENTS.md" && echo own > "$d/notes.txt" && go run ./pok adopt update "$d" | grep -q "updated  *skills/how/SKILL.md" && ! grep -q junk "$d/skills/how/SKILL.md" && test "$(cat "$d/AGENTS.md")" = mine && test "$(cat "$d/notes.txt")" = own
-    status: pending
+    status: completed
+    evidence:
+      at: "2026-12-13T14:35:20Z"
+      exit: 0
+      output: |-
+        PASS  engineering-template
+        PASS  pok-scan-adopt
+        PASS  shared-workflows-policies
+        PASS  self-hosting
+        PASS  import-pstack-skills
+        PASS  decide-arena-import
+        PASS  pok-own-folder
+        PASS  docs-rules
+        PASS  dag-plan-workflow
+        PASS  projects-carry-workflows
+        PASS  ci-first-run
+        PASS  template-update-path (status in-progress: proof passes, confirm acceptance and mark done)
+        PASS  tasks-yaml-todo
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        19 proofs run, 0 regressions
+        diff: ok

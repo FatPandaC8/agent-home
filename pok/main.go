@@ -30,6 +30,8 @@ Usage:
   pok scan [--json] [--knowledge-dir D] [dir]
                                detect languages, tools, commands, CI, agent files, adoption state
   pok adopt [--dry-run] [dir]  install the engineering template and skills; never overwrites
+  pok adopt update [--dry-run] [dir]
+                               replace shared template files with the latest version; keep project files
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
                                verify graphs, tasks, AGENTS.md and links match the project
   pok check diff [--base REF] [--knowledge-dir D] [dir]
@@ -189,8 +191,12 @@ func scanCmd(args []string, stdout, stderr io.Writer) int {
 }
 
 func adoptCmd(args []string, stdout, stderr io.Writer) int {
+	update := len(args) > 0 && args[0] == "update"
+	if update {
+		args = args[1:]
+	}
 	fs := flag.NewFlagSet("pok adopt", flag.ContinueOnError)
-	dry := fs.Bool("dry-run", false, "report what would be created without writing")
+	dry := fs.Bool("dry-run", false, "report what would change without writing")
 	dir, ok := parse(fs, args, stderr)
 	if !ok {
 		return cli.ExitUsage
@@ -205,6 +211,15 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 		langs = append(langs, l.Name)
 	}
 	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, Languages: langs, DryRun: *dry}
+	if update {
+		acts, err := adopt.Update(o)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok adopt update: %v\n", err)
+			return cli.ExitFail
+		}
+		adopt.ReportUpdate(stdout, o, acts)
+		return cli.ExitOK
+	}
 	acts, err := adopt.Adopt(o)
 	if err != nil {
 		fmt.Fprintf(stderr, "pok adopt: %v\n", err)
