@@ -110,7 +110,11 @@ tasks:
     verify: go test ./pok/internal/progress/ ./pok/
   - id: project-ci-template
     goal: Adopted projects get a CI workflow that runs ./verify and pok tasks --run
-    status: todo
+    status: done
+    acceptance:
+      - pok adopt installs .github/workflows/verify.yml
+      - The workflow installs pok, runs ./verify and pok tasks --run
+    verify: go test ./pok/internal/adopt/ && test -f templates/engineering/.github/workflows/verify.yml
   - id: diff-checks
     goal: pok check diff fails weakened checks and structural changes without a decision record
     status: todo

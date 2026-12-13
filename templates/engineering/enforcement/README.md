@@ -99,6 +99,17 @@ Configure stages in this order; each one makes the next more trustworthy.
   - every document follows the [docs rules](#docs-rules);
   - at least one decision record exists, and every record is complete.
 
+## CI
+
+`pok adopt` installs `.github/workflows/verify.yml`. It installs Go and `pok`, runs `./verify`,
+and runs `pok tasks --run` to catch regressions. Two steps remain for the project:
+
+1. Add the setup steps for its languages, at the marked place.
+2. Make the `verify` check required on the main branch (branch protection). Without that rule,
+   a failing check does not stop a merge.
+
+A project on another CI system deletes this file and runs the same commands there.
+
 ## Docs rules
 
 `pok check knowledge` applies these rules to `AGENTS.md`, `project-knowledge/` and `progress/`.

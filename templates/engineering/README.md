@@ -12,6 +12,7 @@ there is one copy to maintain.
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | The single, agent-neutral entry point: a short map to everything below |
 | [`verify`](verify) | The quality gate: `format → lint → types → test → architecture → knowledge` |
+| [`.github/workflows/verify.yml`](.github/workflows/verify.yml) | CI: installs `pok`, runs `./verify` and the task proofs |
 | [`enforcement/`](enforcement/README.md) | Which mechanism enforces what, and adapters per ecosystem |
 | [`project-knowledge/overview.md`](project-knowledge/overview.md) | Purpose, scope, stack, commands, glossary |
 | [`project-knowledge/architecture.md`](project-knowledge/architecture.md) | Layers, invariants, data flow |

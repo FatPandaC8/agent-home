@@ -1,0 +1,33 @@
+# The project's gate in CI. It runs ./verify and re-runs every task proof.
+# Add your language setup where marked. Then make this check required on the
+# main branch (branch protection), so no change merges while it fails.
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # pok reads the history to check diffs and signed approvals
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Install pok
+        run: |
+          go install github.com/FatPandaC8/agent-home/pok@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # Add the setup steps for your languages and tools here,
+      # for example actions/setup-python or actions/setup-node.
+      - name: Gate
+        run: ./verify
+      - name: Task proofs
+        run: pok tasks --run

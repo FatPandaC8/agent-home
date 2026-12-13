@@ -152,6 +152,7 @@ agent-home/
 │   └── engineering/              # the engineering template (see its README)
 │       ├── AGENTS.md
 │       ├── verify
+│       ├── .github/workflows/    # CI for adopted projects
 │       ├── enforcement/
 │       │   └── adapters/         # python, typescript, go, rust, shell
 │       ├── project-knowledge/

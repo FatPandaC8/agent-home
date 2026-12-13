@@ -7,7 +7,9 @@ import (
 	"io/fs"
 )
 
-//go:embed templates/engineering
+// all: keeps dot directories such as .github, which embed skips by default.
+//
+//go:embed all:templates/engineering
 var templates embed.FS
 
 //go:embed skills

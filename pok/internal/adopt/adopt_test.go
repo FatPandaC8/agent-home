@@ -39,7 +39,7 @@ func TestAdoptEmptyProject(t *testing.T) {
 		"AGENTS.md", "verify", "enforcement/README.md",
 		"enforcement/adapters/python.md", "enforcement/adapters/typescript.md",
 		"project-knowledge/feature-graph.md", "project-knowledge/architecture-graph.md",
-		"project-knowledge/decisions/0000-template.md", "progress/tasks.yaml", "workflows/README.md",
+		"project-knowledge/decisions/0000-template.md", "progress/tasks.yaml", ".github/workflows/verify.yml", "workflows/README.md",
 		"skills/how/SKILL.md", "skills/how/LICENSE", "skills/how/PROVENANCE.md", "skills/architect/SKILL.md",
 		"skills/task-execution/SKILL.md", "skills/initialization/SKILL.md", "skills/continuity/SKILL.md", "progress/plans/README.md",
 	} {
