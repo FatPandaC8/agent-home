@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-13
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `16 proofs run, 0 regressions`
+- **`pok tasks --run`:** `17 proofs run, 0 regressions`
 
 ## This session
 
@@ -36,8 +36,9 @@ This note gives the state of agent-home at the end of the last session. The next
   pulls in most of pstack. arena tells the user when it falls back.
 - The STE check covers sentence length, paragraph length and passive voice. It does not
   check the licensed STE dictionary.
+- In `remove-signed-approvals`, the node that deleted code failed twice. Its verification read
+  docs that a later node owned. `node-boundaries-rule` added the two rules to the plan step.
 
-- agent-home has no plan files yet. The next task is the first one to start with a plan.
 - Signed approvals (0015) were built and then removed (0017). The owner approves by running
   `pok plan approve` in their own terminal. `remove-signed-approvals` is the first task that ran
   from an approved plan.

@@ -31,6 +31,11 @@ flowchart LR
    - Give each node one result, its dependencies, its expected output and its verification.
    - Write each verification as a shell command. Use `human review: <what to check>` only when
      no command can prove the result.
+   - Keep each verification inside the work of its node. Commands such as `go test ./...`,
+     `./verify` or a link check read the whole repository, so they also test other nodes' files.
+     Put such commands in the last node.
+   - Put a removal or rename in the same node as every document and link that names it.
+     Otherwise the node cannot pass until a later node runs.
    - A small task can have one node. Every task has a plan.
 2. **Verify the plan.** Run `pok plan check`. It checks three criteria:
    - completeness: every node has a task, an expected output and a verification;

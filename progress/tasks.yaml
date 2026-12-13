@@ -138,3 +138,10 @@ tasks:
       - The workflow, plan format, policy 13 and decisions describe approval without commit signing
       - ./verify, pok tasks --run and pok check diff pass
     verify: '! test -e pok/internal/plan/signed.go && ! grep -rn -e "--signed" -e "approvers" pok templates .github workflows && ./verify'
+  - id: node-boundaries-rule
+    goal: Plans put a change and everything it breaks in the same node
+    status: done
+    acceptance:
+      - The task-execution workflow tells the planner to keep each verification inside its node's work
+      - It tells the planner to put a removal or rename and every doc that names it in one node
+    verify: grep -q "Keep each verification inside the work of its node" workflows/task-execution/SKILL.md && grep -q "in the same node as every document and link that names it" workflows/task-execution/SKILL.md && ./verify

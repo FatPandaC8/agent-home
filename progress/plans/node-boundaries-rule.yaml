@@ -1,0 +1,26 @@
+# Plan for task node-boundaries-rule. pok rewrites this file: put notes in `notes`, not in comments.
+task: node-boundaries-rule
+goal: The task-execution workflow stops planners from splitting a change and the docs it breaks into separate nodes
+approval:
+  by: FatPandaC8
+  at: "2026-12-13T14:21:19Z"
+  hash: sha256:377393c3bae9eb05
+nodes:
+  - id: add-rule
+    task: Add two planning rules to step 1 of workflows/task-execution/SKILL.md, and the lesson to the Learned section of progress/handoff.md
+    depends_on: []
+    expected_output: 'Step 1 says: keep each verification inside the work of its node; put a removal or rename in the same node as every document and link that names it. The handoff records why.'
+    verification: grep -q "Keep each verification inside the work of its node" workflows/task-execution/SKILL.md && grep -q "in the same node as every document and link that names it" workflows/task-execution/SKILL.md && grep -q "node-boundaries-rule" progress/handoff.md && ./verify && go run ./pok check diff --knowledge-dir docs .
+    status: completed
+    evidence:
+      at: "2026-12-13T14:21:39Z"
+      exit: 0
+      output: |-
+        format        PASS  (0s)
+        lint          PASS  (2s)
+        types         PASS  (0s)
+        test          PASS  (1s)
+        architecture  PASS  (0s)
+        knowledge     PASS  (0s)
+        verify: 6 passed, 0 failed, 0 skipped
+        diff: ok
