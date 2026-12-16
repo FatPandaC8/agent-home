@@ -53,6 +53,12 @@ description: Find the cause of a test that passes and fails intermittently. Use 
 ## Done when
 ```
 
+## Skills written here
+
+| Skill | What it does |
+| --- | --- |
+| [re-bugs](re-bugs/SKILL.md) | Recreates a bug in a safe copy of the real environment, proves the cause, then proposes a solution |
+
 ## Imported skills
 
 Skills taken from elsewhere keep their upstream methodology and text. agent-home changes only

@@ -21,3 +21,13 @@ tasks:
       - ./verify passes, pok tasks --run reports 0 regressions, and pok check diff --knowledge-dir docs --base main . passes
     verify: 'test "$(go test -v ./pok/internal/adopt/ | grep -cE ''^--- PASS: (TestAdoptKeepsDeletedProjectFile|TestUpdateKeepsDeletedProjectFile|TestReportNamesDeletedFile) '')" -eq 3'
     base: 423a2ec31fd6af1a847aa118dcf82cab34533b1e
+  - id: re-bugs-skill
+    goal: 'Add the re-bugs skill: reproduce a bug safely, prove its cause, then propose a solution'
+    status: done
+    acceptance:
+      - skills/re-bugs/SKILL.md tells an agent to reproduce a bug in an isolated copy that matches the real environment, prove the cause, and then propose a solution
+      - The skill forbids real credentials, real data and writes to real services in the reproduction, and leaves the project's working tree unchanged
+      - pok adopt installs the skill into .agents/skills/re-bugs/, and skills/README.md lists it
+      - ./verify passes, pok tasks --run reports 0 regressions, and pok check diff --knowledge-dir docs --base main . passes
+    verify: d=$(mktemp -d) && go run ./pok adopt "$d" >/dev/null && cmp skills/re-bugs/SKILL.md "$d/.agents/skills/re-bugs/SKILL.md" && go run ./pok check repo .
+    base: f8cb23d904b34c45840ca09ed2731d6d2b6cc343
