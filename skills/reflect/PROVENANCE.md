@@ -26,7 +26,7 @@ Never edit a skill under `plugins/cache/`. Before approval, show its destination
 agent-home:
 
 ```text
-Never edit a skill inside a managed install location, such as a plugin cache (`plugins/cache/` in Cursor). Before approval, show its destination: the project-level or user-level skill directory your agent loads (in Cursor, `.cursor/skills/<skill>/` or `~/.cursor/skills/<skill>/`; in a project adopted from agent-home, `skills/<skill>/`, which is already the project's own copy). After approval, copy the skill folder there if it is not already there, and edit the copy.
+Never edit a skill inside a managed install location, such as a plugin cache (`plugins/cache/` in Cursor). Before approval, show its destination: the project-level or user-level skill directory your agent loads (in Cursor, `.cursor/skills/<skill>/` or `~/.cursor/skills/<skill>/`; in a project adopted from agent-home, `.agents/skills/<skill>/`, which is already the project's own copy). After approval, copy the skill folder there if it is not already there, and edit the copy.
 ```
 
 ### Change 2

@@ -47,4 +47,4 @@ license: MIT (Copyright (c) 2026 Lauren Tan; see LICENSE)
 
 ## Limitations
 
-- The rule table goes in the agent instruction file. In projects adopted from agent-home that is `AGENTS.md`, which `pok check knowledge` limits to 60 lines; a long table may need to live in `enforcement/README.md` with a link from `AGENTS.md`.
+- The rule table goes in the agent instruction file. In projects adopted from agent-home that is `AGENTS.md`, which `pok check knowledge` limits to 60 lines; a long table may need to live in `.agents/enforcement/README.md` with a link from `AGENTS.md`.

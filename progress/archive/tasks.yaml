@@ -190,3 +190,13 @@ tasks:
       - pok check diff fails a diff that changes source code but nothing in progress/
     verify: go test ./pok/internal/diffcheck/
     base: 3d289a9472184be7216ab8927e054677d1e9e3e2
+  - id: adopt-agents-dir
+    goal: pok adopt installs pok-owned files under .agents/ with a managed .gitignore block instead of copying skills/ and enforcement/ to the project root
+    status: done
+    acceptance:
+      - pok adopt installs skills, workflows and enforcement under .agents/ (skills at .agents/skills/) and nothing pok-owned at the project root except AGENTS.md, verify, .github/, project-knowledge/, progress/ and workflows/README.md
+      - pok adopt and pok adopt update maintain a marked managed block in the project .gitignore listing each pok-installed .agents/skills/<name>/ and .agents/enforcement/; project-owned lines and project-added skills under .agents/skills/ are never ignored or touched; dry run writes nothing
+      - pok adopt update on a pre-.agents adoption deletes the untouched old skills/ and enforcement/ copies and creates the .agents/ ones; an edited old shared file is a conflict, not silently deleted
+      - ./verify passes and pok tasks --run shows no regressions; decision record 0024 names the change
+    verify: go test ./pok/internal/adopt/ ./pok/ && go run ./pok check repo .
+    base: b1d1007fb43a8bc857c3bda0786b527a71ecea87

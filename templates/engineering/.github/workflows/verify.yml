@@ -27,6 +27,9 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       # Add the setup steps for your languages and tools here,
       # for example actions/setup-python or actions/setup-node.
+      # pok adopt recreates the gitignored .agents/ copies in a fresh clone.
+      - name: Adopt template
+        run: pok adopt
       - name: Gate
         run: ./verify
       - name: Task proofs

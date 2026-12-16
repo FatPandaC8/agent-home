@@ -1,0 +1,59 @@
+# Plan for task keep-deleted-files. pok rewrites this file: put notes in `notes`, not in comments.
+task: keep-deleted-files
+goal: pok adopt and pok adopt update respect a project's deletion of a project-owned template file, and still restore missing files that pok owns
+status: completed
+touches: [pok/internal/adopt/, pok/README.md, templates/engineering/README.md, docs/architecture.md, docs/decisions/0019-adopt-update-conflicts.md, docs/decisions/0025-adopt-keeps-deleted-files.md]
+approval:
+  by: FatPandaC8
+  at: "2026-12-16T13:32:45Z"
+  hash: sha256:de3ed37793f70d07
+nodes:
+  - id: keep-deleted
+    task: In pok/internal/adopt/, make Adopt and Update treat a template file as deleted on purpose when it is missing from the project, has an entry in the lock, and is not owned by pok (owned means Shared(rel) or verify, as updateFile defines it today). Do not create it, and keep its lock entry unchanged. Return an Action with reason Kept and a detail saying it was deleted here and that removing its line from progress/template.lock restores it. Print that detail in Report without the "merge by hand" advice, and in ReportUpdate. Missing owned files and files without a lock entry are still created. Add the tests TestAdoptKeepsDeletedProjectFile, TestUpdateKeepsDeletedProjectFile and TestReportNamesDeletedFile. They cover a deleted .github/workflows/verify.yml, a missing .agents/ skill, a missing verify, a repeated run, a dry run, and restoring by removing the lock line.
+    depends_on: []
+    expected_output: A deleted project-owned file stays deleted across repeated adopt and update runs, owned files come back, and both reports name the deleted file and how to restore it.
+    verification: 'test "$(go test -v ./pok/internal/adopt/ | grep -cE ''^--- PASS: (TestAdoptKeepsDeletedProjectFile|TestUpdateKeepsDeletedProjectFile|TestReportNamesDeletedFile) '')" -eq 3 && go test ./pok/internal/adopt/'
+    status: completed
+    evidence:
+      at: "2026-12-16T13:33:17Z"
+      exit: 0
+      output: "ok  \tgithub.com/FatPandaC8/agent-home/pok/internal/adopt\t(cached)"
+  - id: document
+    task: Write decision record docs/decisions/0025-adopt-keeps-deleted-files.md and add a line to 0019 that names 0025. Split the "Missing" row of the update table in templates/engineering/README.md into files that pok owns (created) and project-owned files deleted here (kept deleted, with the restore step). Update the pok adopt rows in pok/README.md and the adopt invariant in docs/architecture.md.
+    depends_on: [keep-deleted]
+    expected_output: Decision 0025 records the options, the rule and its consequences, and the user documentation says how to restore a deleted file.
+    verification: grep -q '^# 0025:' docs/decisions/0025-adopt-keeps-deleted-files.md && grep -q '0025' docs/decisions/0019-adopt-update-conflicts.md && grep -q '^| .*[Dd]eleted here' templates/engineering/README.md && grep -q '^| `pok adopt .*deleted' pok/README.md && grep -q '^| `pok adopt`.*deleted' docs/architecture.md
+    status: completed
+    evidence:
+      at: "2026-12-16T13:33:37Z"
+      exit: 0
+  - id: gate
+    task: Update progress/handoff.md, then run the full gate, the task proofs and the diff check.
+    depends_on: [keep-deleted, document]
+    expected_output: ./verify reports 0 failed and 0 skipped, pok tasks --run reports 0 regressions, and pok check diff passes.
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs --base main .
+    status: completed
+    evidence:
+      at: "2026-12-16T13:33:37Z"
+      exit: 0
+      output: |-
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work
+        PASS  grep-check-rule
+        PASS  drop-adapters
+        PASS  sign-when-judgment
+        PASS  code-needs-task
+        PASS  adopt-agents-dir
+        PASS  fix-agents-dir-followups
+        PASS  keep-deleted-files (status in-progress: proof passes, confirm acceptance and mark done)
+        28 proofs run, 0 regressions
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        diff: ok

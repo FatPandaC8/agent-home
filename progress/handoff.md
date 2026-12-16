@@ -4,9 +4,9 @@ This note gives the state of agent-home at the end of the last session. The next
 
 ## State
 
-- **Date:** 2026-12-13
+- **Date:** 2026-12-16
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `25 proofs run, 0 regressions`
+- **`pok tasks --run`:** `28 proofs run, 0 regressions`
 
 ## This session
 
@@ -41,6 +41,20 @@ This note gives the state of agent-home at the end of the last session. The next
   in `progress/protected.yaml` needs approval, and `pok tasks done` checks the diff against
   `touches`.
 - Done: `code-needs-task` (0023): `pok check diff` fails code changes without a task.
+- Done: `adopt-agents-dir` (0024): `pok adopt` installs skills, workflows and the enforcement
+  guide under `.agents/` (skills at `.agents/skills/`, the discovery convention) instead of a
+  root-level `skills/` that no agent looks in. A managed block in the project's `.gitignore`
+  lists each pok-installed directory, derived from `template.lock`; project-owned files stay at
+  the root and committed. The first update of an old adoption deletes the untouched root copies.
+- Done: `fix-agents-dir-followups`. The enforcement guide links have no `)]` typo, and its CI
+  section names `pok adopt`. The template CI runs `pok adopt` before `./verify`, so a fresh
+  clone gets the gitignored `.agents/` copies. Tests cover migrating an old adoption to
+  `.agents/`. `Report` counts updated files separately from created ones. An adopt with no
+  `.agents/` entries creates no `.gitignore`. The agent deleted the workspace `.kilo/`
+  directory and removed its layout line.
+- Done: `keep-deleted-files` (0025). `pok adopt` and `pok adopt update` no longer recreate a
+  project-owned file that the lock lists and the project deleted. Both reports name the file and
+  how to restore it. Files that agent-home owns still come back.
 - In progress: none. The to-do list is empty.
 
 ## Learned
@@ -67,10 +81,16 @@ This note gives the state of agent-home at the end of the last session. The next
 - Signed approvals (0015) were built and then removed (0017). The owner approves by running
   `pok plan approve` in their own terminal. `remove-signed-approvals` is the first task that ran
   from an approved plan.
+- A root-level `skills/` is discovered by no agent. `.agents/skills/` is the cross-agent
+  convention, so pok-owned installs go there and into `.gitignore` (one line per installed
+  directory, never the whole `.agents/`, so a project's own skills stay committable). A fresh
+  clone now needs one `pok adopt` before `.agents/` exists; CI must run it after checkout.
 
 ## Next step
 
-Use `pok adopt` and `pok adopt update` on a real project.
+Use `pok adopt` and `pok adopt update` on a real project, including one adopted under the old
+root-level `skills/` layout. The unit tests cover that migration. A real project remains the
+real test.
 
 ## Open questions and risks
 

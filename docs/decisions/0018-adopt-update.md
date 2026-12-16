@@ -1,6 +1,7 @@
 # 0018: pok adopt update replaces only the shared template files
 
 This record explains how an adopted project gets template changes without losing its own work.
+Decision 0024 supersedes the destinations named here (`skills/` and `enforcement/`).
 
 - **Status:** superseded by 0019
 - **Date:** 2026-12-13
@@ -20,7 +21,7 @@ shared rules. Others are starting points that the project fills in.
 
 ## Decision
 
-`pok adopt update` replaces the shared files: `skills/`, `enforcement/`, `progress/README.md`,
+`pok adopt update` replaces the shared files: `.agents/skills/`, `.agents/enforcement/`, `progress/README.md`,
 `progress/plans/README.md`, the decision template and `workflows/README.md`. In `verify`, it
 replaces the engine below the engine marker and keeps the stages. It creates template files
 that are missing. It never overwrites `AGENTS.md`, project knowledge, tasks, the handoff or CI.

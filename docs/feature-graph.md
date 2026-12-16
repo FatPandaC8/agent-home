@@ -19,8 +19,8 @@ flowchart LR
 | --- | --- | --- | --- |
 | Repository scan | `pok/internal/scan/` | `pok/internal/scan/scan_test.go`, `testdata/scan/` | `tools/README.md` |
 | Template adoption | `pok/internal/adopt/`, `embed.go`, `skills/` | `pok/internal/adopt/adopt_test.go` | `templates/engineering/README.md` |
-| Quality gate | `templates/engineering/verify`, `verify` | `pok/verify_engine_test.go` | `templates/engineering/enforcement/README.md` |
-| Knowledge check | `pok/internal/knowledge/` | `pok/internal/knowledge/knowledge_test.go`, `testdata/knowledge/valid/` | `templates/engineering/enforcement/README.md` |
+| Quality gate | `templates/engineering/verify`, `verify` | `pok/verify_engine_test.go` | `templates/engineering/.agents/enforcement/README.md` |
+| Knowledge check | `pok/internal/knowledge/` | `pok/internal/knowledge/knowledge_test.go`, `testdata/knowledge/valid/` | `templates/engineering/.agents/enforcement/README.md` |
 | Task tracking, proofs and archive | `pok/internal/progress/` | `pok/internal/progress/tasks_test.go`, `pok/internal/plan/archive_test.go` | `templates/engineering/progress/README.md` |
 | Docs rules (scaffold, size, decisions, ASD-STE100) | `pok/internal/docrules/` | `pok/internal/docrules/docrules_test.go`, `pok/internal/docrules/ste_test.go` | `docs/decisions/0008-docs-rules.md` |
 | Task plans (DAG, status, approval, evidence) | `pok/internal/plan/`, `workflows/task-execution/SKILL.md` | `pok/internal/plan/plan_test.go` | `templates/engineering/progress/plans/README.md` |

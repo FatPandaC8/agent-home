@@ -11,7 +11,7 @@
 # Agents, humans and CI all run exactly this; nothing else defines "done".
 #
 # Configure a stage by replacing its `skip` line with real commands.
-# Stage meaning and order: enforcement/README.md
+# Stage meaning and order: .agents/enforcement/README.md
 #
 # Each stage runs in a subshell with `set -e`: any failing command fails the
 # stage, and `cd` or `exit` inside a stage cannot affect other stages.
@@ -19,23 +19,23 @@
 STAGES="format lint types test architecture knowledge"
 
 stage_format() {
-  skip "not configured (enforcement/README.md#format)"
+  skip "not configured (.agents/enforcement/README.md#format)"
 }
 
 stage_lint() {
-  skip "not configured (enforcement/README.md#lint)"
+  skip "not configured (.agents/enforcement/README.md#lint)"
 }
 
 stage_types() {
-  skip "not configured (enforcement/README.md#types)"
+  skip "not configured (.agents/enforcement/README.md#types)"
 }
 
 stage_test() {
-  skip "not configured (enforcement/README.md#test)"
+  skip "not configured (.agents/enforcement/README.md#test)"
 }
 
 stage_architecture() {
-  skip "not configured (enforcement/README.md#architecture)"
+  skip "not configured (.agents/enforcement/README.md#architecture)"
 }
 
 # The knowledge stage never skips: without pok, no plan, graph or task is
@@ -139,7 +139,7 @@ if [ "$failed" -gt 0 ]; then
   exit 1
 fi
 if [ "$passed" -eq 0 ]; then
-  printf 'verify: nothing was verified; configure a stage (enforcement/README.md)\n'
+  printf 'verify: nothing was verified; configure a stage (.agents/enforcement/README.md)\n'
   exit 1
 fi
 exit 0

@@ -2,7 +2,7 @@
 
 Modules, the layer each belongs to, and which modules each may depend on. This is the spec
 that the `architecture` stage of `./verify` enforces with a language-specific tool
-(see [enforcement/README.md](../enforcement/README.md#architecture)).
+(see [enforcement/README.md](../.agents/enforcement/README.md#architecture)).
 
 ## Overview
 

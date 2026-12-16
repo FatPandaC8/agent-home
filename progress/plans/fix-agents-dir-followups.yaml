@@ -1,0 +1,87 @@
+# Plan for task fix-agents-dir-followups. pok rewrites this file: put notes in `notes`, not in comments.
+task: fix-agents-dir-followups
+goal: Fix the .agents/ adoption follow-up issues (enforcement link typos, fresh-clone CI pok adopt step, old-layout migration tests and minor adopt fixes, and .kilo/ cleanup)
+status: completed
+touches: [embed.go, pok/, templates/engineering/, workflows/, skills/, docs/, policies/README.md, verify]
+approval:
+  by: FatPandaC8
+  at: "2026-12-15T14:44:24Z"
+  hash: sha256:9a9edd911d584ff5
+nodes:
+  - id: fix-template-links-and-ci
+    task: Remove the stray closing parenthesis inside the seven markdown link labels in templates/engineering/.agents/enforcement/README.md, update its CI section to mention pok adopt, and add a pok adopt step before ./verify in templates/engineering/.github/workflows/verify.yml.
+    depends_on: []
+    expected_output: templates/engineering/.agents/enforcement/README.md has valid markdown link text with no )] typo, and templates/engineering/.github/workflows/verify.yml runs pok adopt before ./verify.
+    verification: '! grep -n '')\]'' templates/engineering/.agents/enforcement/README.md && grep -q ''pok adopt'' templates/engineering/.github/workflows/verify.yml && grep -q ''pok adopt'' templates/engineering/.agents/enforcement/README.md'
+    status: completed
+    evidence:
+      at: "2026-12-15T14:46:59Z"
+      exit: 0
+  - id: adopt-migration-tests-and-fixes
+    task: In pok/internal/adopt/adopt.go count updated actions separately from created in Report; in pok/internal/adopt/gitignore.go skip creating an empty .gitignore when no entries exist; in pok/internal/adopt/update_test.go and gitignore_test.go add tests for migrating an old skills/ and enforcement/ adoption to .agents/ (untouched removal, edited conflict, .gitignore update), for Report counting updated .gitignore accurately, and for empty-entries syncGitignore.
+    depends_on: []
+    expected_output: pok/internal/adopt/ tests pass with coverage of old-layout migration, Report updated count, and empty-entries syncGitignore.
+    verification: go test -v ./pok/internal/adopt/ -run 'TestUpdateMigratesOldLayout|TestReport|TestGitignore' && go test ./pok/internal/adopt/
+    status: completed
+    evidence:
+      at: "2026-12-15T14:47:40Z"
+      exit: 0
+      output: |-
+        === RUN   TestReportCountsUpdatedSeparately
+        --- PASS: TestReportCountsUpdatedSeparately (0.00s)
+        === RUN   TestGitignoreBlockOnAdopt
+        --- PASS: TestGitignoreBlockOnAdopt (0.00s)
+        === RUN   TestGitignorePreservesUserLines
+        --- PASS: TestGitignorePreservesUserLines (0.00s)
+        === RUN   TestGitignoreProjectSkillStaysCommittable
+        --- PASS: TestGitignoreProjectSkillStaysCommittable (0.00s)
+        === RUN   TestGitignoreRemovedSkillLosesItsLine
+        --- PASS: TestGitignoreRemovedSkillLosesItsLine (0.00s)
+        === RUN   TestGitignoreDryRunWritesNothing
+        --- PASS: TestGitignoreDryRunWritesNothing (0.00s)
+        === RUN   TestGitignoreEmptyEntriesCreatesNoFile
+        --- PASS: TestGitignoreEmptyEntriesCreatesNoFile (0.00s)
+        === RUN   TestUpdateMigratesOldLayout
+        --- PASS: TestUpdateMigratesOldLayout (0.00s)
+        PASS
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/adopt	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/adopt	0.030s
+  - id: remove-kilo
+    task: Delete the untracked .kilo/ directory from the workspace and remove the .kilo/ mentions from docs/architecture.md and docs/decisions/0024-adopt-installs-under-agents-dir.md.
+    depends_on: []
+    expected_output: .kilo/ no longer exists, and neither docs/architecture.md nor docs/decisions/0024-adopt-installs-under-agents-dir.md mentions .kilo.
+    verification: test ! -e .kilo && ! grep -q '\.kilo' docs/architecture.md docs/decisions/0024-adopt-installs-under-agents-dir.md
+    status: completed
+    evidence:
+      at: "2026-12-15T14:47:52Z"
+      exit: 0
+  - id: gate
+    task: Update progress/handoff.md (removing the .kilo/ bullet and recording the follow-up fixes), then run ./verify, pok tasks --run, and pok check diff --knowledge-dir docs --base main ..
+    depends_on: [fix-template-links-and-ci, adopt-migration-tests-and-fixes, remove-kilo]
+    expected_output: ./verify passes with 0 failures and 0 skips, pok tasks --run reports 0 regressions, and pok check diff passes.
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs --base main .
+    status: completed
+    evidence:
+      at: "2026-12-15T14:56:10Z"
+      exit: 0
+      output: |-
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work
+        PASS  grep-check-rule
+        PASS  drop-adapters
+        PASS  sign-when-judgment
+        PASS  code-needs-task
+        PASS  adopt-agents-dir
+        PASS  fix-agents-dir-followups (status in-progress: proof passes, confirm acceptance and mark done)
+        27 proofs run, 0 regressions
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        diff: ok
