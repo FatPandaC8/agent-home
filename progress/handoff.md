@@ -6,7 +6,7 @@ This note gives the state of agent-home at the end of the last session. The next
 
 - **Date:** 2026-12-16
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `28 proofs run, 0 regressions`
+- **`pok tasks --run`:** `29 proofs run, 0 regressions`
 
 ## This session
 
@@ -55,6 +55,10 @@ This note gives the state of agent-home at the end of the last session. The next
 - Done: `keep-deleted-files` (0025). `pok adopt` and `pok adopt update` no longer recreate a
   project-owned file that the lock lists and the project deleted. Both reports name the file and
   how to restore it. Files that agent-home owns still come back.
+- Done: `re-bugs-skill`. The first skill written here: it recreates a bug in a safe copy of the
+  real environment, proves the cause and proposes a solution. Agents can start it themselves. One
+  trial on a fixture with a production-only time zone bug found the defect. It also showed gaps
+  in the first draft, such as no result for a partly reproduced bug. No second trial has run.
 - In progress: none. The to-do list is empty.
 
 ## Learned
