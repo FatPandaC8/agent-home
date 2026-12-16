@@ -2,6 +2,7 @@
 
 This record explains how `pok adopt update` tells a local edit from an old template version.
 Decision 0024 supersedes the destinations only: shared installs now live under `.agents/`.
+Decision 0025 adds the rule for files that the project deleted.
 
 - **Status:** accepted
 - **Date:** 2026-12-13

@@ -1,5 +1,6 @@
 // Package adopt implements `pok adopt`: it installs the engineering template
-// into a project. It never overwrites, never deletes, and reports every
+// into a project. It never overwrites, never deletes, never brings back a
+// project-owned file that the project deleted, and reports every
 // decision, so running it twice is safe and its effect is reviewable. It
 // records what it installed in LockFile, which `pok adopt update` uses.
 package adopt
@@ -113,6 +114,10 @@ func install(o Options, src fs.FS, prefix string, acts *[]Action, keep func(stri
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
+		if deletedHere(lock, rel) {
+			*acts = append(*acts, Action{Path: rel, Reason: keptDeleted})
+			return nil
+		}
 		*acts = append(*acts, Action{Path: rel, Created: true})
 		if o.DryRun {
 			return nil
@@ -160,6 +165,10 @@ func Report(w io.Writer, o Options, acts []Action) {
 				v = "would update"
 			}
 			fmt.Fprintf(w, "%-13s %s\n", v, a.Path)
+		} else if a.Reason == keptDeleted {
+			skipped++
+			_, detail, _ := strings.Cut(a.Reason, ": ")
+			fmt.Fprintf(w, "%-13s %s (%s)\n", "skipped", a.Path, detail)
 		} else {
 			skipped++
 			fmt.Fprintf(w, "%-13s %s (%s: merge by hand if needed)\n", "skipped", a.Path, a.Reason)

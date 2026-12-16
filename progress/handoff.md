@@ -4,9 +4,9 @@ This note gives the state of agent-home at the end of the last session. The next
 
 ## State
 
-- **Date:** 2026-12-15
+- **Date:** 2026-12-16
 - **`./verify`:** `verify: 6 passed, 0 failed, 0 skipped`
-- **`pok tasks --run`:** `27 proofs run, 0 regressions`
+- **`pok tasks --run`:** `28 proofs run, 0 regressions`
 
 ## This session
 
@@ -52,6 +52,9 @@ This note gives the state of agent-home at the end of the last session. The next
   `.agents/`. `Report` counts updated files separately from created ones. An adopt with no
   `.agents/` entries creates no `.gitignore`. The agent deleted the workspace `.kilo/`
   directory and removed its layout line.
+- Done: `keep-deleted-files` (0025). `pok adopt` and `pok adopt update` no longer recreate a
+  project-owned file that the lock lists and the project deleted. Both reports name the file and
+  how to restore it. Files that agent-home owns still come back.
 - In progress: none. The to-do list is empty.
 
 ## Learned

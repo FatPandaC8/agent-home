@@ -39,6 +39,22 @@ func Shared(rel string) bool {
 	return false
 }
 
+// owned reports whether agent-home owns rel: a shared file, or verify for
+// its engine. The project owns every other template file.
+func owned(rel string) bool { return rel == "verify" || Shared(rel) }
+
+// deletedHere reports whether rel, a template path missing from the project,
+// was deleted by the project: pok installed it, and the project owns it. A
+// missing file that agent-home owns is restored instead, because a fresh
+// clone lacks the gitignored .agents/ copies.
+func deletedHere(lock Lock, rel string) bool {
+	_, tracked := lock[rel]
+	return tracked && !owned(rel)
+}
+
+// keptDeleted is the Reason for a file that stays deleted.
+const keptDeleted = Kept + ": deleted here; to restore it, remove its line from " + LockFile + " and run pok adopt"
+
 // Update outcomes, as Action.Reason values. A reason may continue with
 // ": " and a detail.
 const (
@@ -59,7 +75,8 @@ const (
 //     template changed too, it is reported once as Merge;
 //   - a file the template no longer has is deleted if untouched, and is a
 //     conflict if edited (Force deletes it);
-//   - a missing template file is created.
+//   - a missing template file is created, unless the project owns it and
+//     deleted it after pok installed it.
 //
 // verify keeps its stages above EngineMarker. Files that pok did not
 // install are never read or written.
@@ -118,6 +135,9 @@ func updateFile(o Options, lock Lock, rel string, want []byte) (Action, error) {
 	tpl := digest(rel, want)
 	have, err := os.ReadFile(dst)
 	if errors.Is(err, fs.ErrNotExist) {
+		if deletedHere(lock, rel) {
+			return Action{Path: rel, Reason: keptDeleted}, nil
+		}
 		lock[rel] = tpl
 		return Action{Path: rel, Created: true}, write(o, dst, rel, want)
 	} else if err != nil {
@@ -136,15 +156,14 @@ func updateFile(o Options, lock Lock, rel string, want []byte) (Action, error) {
 		return Action{Path: rel, Reason: Unchanged}, nil
 	}
 	base, tracked := lock[rel]
-	owned := rel == "verify" || Shared(rel)
 	switch {
 	case tracked && cur == base:
 		lock[rel] = tpl
 		return Action{Path: rel, Reason: Updated}, write(o, dst, rel, want)
-	case owned && o.Force:
+	case owned(rel) && o.Force:
 		lock[rel] = tpl
 		return Action{Path: rel, Reason: Updated + ": --force replaced the local edit"}, write(o, dst, rel, want)
-	case owned:
+	case owned(rel):
 		// The lock keeps the old hash, so the conflict is reported until resolved.
 		return Action{Path: rel, Reason: Conflict + ": agent-home owns this file but it was edited here"}, nil
 	case tracked && base != tpl:

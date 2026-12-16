@@ -64,7 +64,7 @@ depend on higher ones.
 | Both copies of the `verify` engine are identical | One engine, one behaviour | `pok check repo` |
 | Docs have a scaffold, at most 300 lines and 80% ASD-STE100 style | Agents and people read them quickly | [docrules](../pok/internal/docrules/docrules.go) |
 | Every decision records its reasons | A future session must not undo it by accident | [decisions.go](../pok/internal/docrules/decisions.go) |
-| `pok adopt` never overwrites a file | A project's own work comes first | [adopt.go](../pok/internal/adopt/adopt.go) |
+| `pok adopt` never overwrites a file, and never brings back a project-owned file that the project deleted | A project's own work comes first | [adopt.go](../pok/internal/adopt/adopt.go), [update.go](../pok/internal/adopt/update.go) |
 | Pok-owned installs land under `.agents/` and the managed `.gitignore` block lists each one | A fresh clone regenerates them with `pok adopt`; `git status` stays clean | [gitignore.go](../pok/internal/adopt/gitignore.go) |
 | agent-home holds no facts about one project | Shared resources stay reusable | review |
 

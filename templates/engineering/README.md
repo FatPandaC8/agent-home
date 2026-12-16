@@ -55,12 +55,17 @@ file that pok installed, so update can tell a local edit from an old template ve
 | Shared, and edited here: `.agents/skills/`, `.agents/enforcement/`, `progress/README.md`, `progress/plans/README.md`, `project-knowledge/decisions/0000-template.md`, `workflows/README.md`, the `verify` engine | Reports a `conflict`, keeps the file and exits 1. `--force` replaces it |
 | Filled in by the project (`AGENTS.md`, project knowledge, tasks, CI), and edited here | Never overwrites it. When the template changed too, reports `merge by hand` once |
 | Removed from the template | Deletes it. If it was edited here, reports a `conflict`. `--force` deletes it |
-| Missing | Creates it |
+| Missing, and shared or `verify` | Creates it |
+| Filled in by the project, and deleted here after pok installed it | Keeps it deleted and names it in the report. To restore it, remove its line from `progress/template.lock` and run `pok adopt` |
+| Missing, with no line in the lock | Creates it |
 | Not installed by pok | Never reads or writes it |
 
 `verify` keeps its stages above the engine marker. Do not edit shared files: put project rules
 in `AGENTS.md` and project skills in their own directory under `.agents/skills/`. To keep a change to a
 shared file, move it into a file of your own, then run `pok adopt update --force`.
+
+`pok adopt` follows the same rules for missing files, so a fresh clone gets its `.agents/` copies
+back and a file that the project deleted stays deleted.
 
 `pok adopt` and `pok adopt update` also maintain the managed block in `.gitignore` between the
 `# >>> pok adopt` markers: one line per pok-installed directory under `.agents/`. Lines outside
