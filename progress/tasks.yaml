@@ -1,2 +1,13 @@
 # To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.
-tasks: []
+tasks:
+  - id: fix-agents-dir-followups
+    goal: 'Fix .agents/ adoption follow-ups: enforcement links, CI verify.yml, migration tests, minor adopt fixes, and .kilo/ cleanup'
+    status: done
+    acceptance:
+      - templates/engineering/.agents/enforcement/README.md has no )] typo in markdown links
+      - templates/engineering/.github/workflows/verify.yml runs pok adopt before ./verify
+      - pok/internal/adopt/ tests cover migrating a pre-.agents skills/ and enforcement/ adoption to .agents/, Report updated count, and empty-entries syncGitignore
+      - .kilo/ is removed and not named in docs/architecture.md or docs/decisions/0024-adopt-installs-under-agents-dir.md
+      - ./verify passes, pok tasks --run reports 0 regressions, and pok check diff --knowledge-dir docs --base main . passes
+    verify: go test ./pok/internal/adopt/ ./pok/ && go run ./pok check repo .
+    base: b1d1007fb43a8bc857c3bda0786b527a71ecea87

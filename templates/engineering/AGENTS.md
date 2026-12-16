@@ -23,11 +23,11 @@ More: [project-knowledge/overview.md](project-knowledge/overview.md).
 | Code and tests behind a feature | [feature-graph.md](project-knowledge/feature-graph.md) |
 | Which module may depend on which | [architecture-graph.md](project-knowledge/architecture-graph.md) |
 | Why something is the way it is | [decisions/](project-knowledge/decisions/) |
-| How to do any task: plan, approval, evidence, report | `skills/task-execution/SKILL.md` |
-| Starting or ending a session | `skills/continuity/SKILL.md` |
+| How to do any task: plan, approval, evidence, report | `.agents/skills/task-execution/SKILL.md` |
+| Starting or ending a session | `.agents/skills/continuity/SKILL.md` |
 | Current work and how to prove it | [tasks.yaml](progress/tasks.yaml), [plans/](progress/plans/README.md), [handoff.md](progress/handoff.md) |
-| How quality is enforced | [enforcement/README.md](enforcement/README.md) |
-| A skill named in a request (`how`, `why`, `architect`, …) | `skills/<name>/SKILL.md` |
+| How quality is enforced | [.agents/enforcement/README.md](.agents/enforcement/README.md) |
+| A skill named in a request (`how`, `why`, `architect`, …) | `.agents/skills/<name>/SKILL.md` |
 
 ## Working rules
 

@@ -1,7 +1,8 @@
 # 0012: Projects carry the workflows, and the gate requires pok
 
 This record explains how agent-home makes any agent in a project follow its workflows and use
-`pok`.
+`pok`. Decision 0024 supersedes the destination only: projects now receive the workflows
+under `.agents/skills/`.
 
 - **Status:** accepted
 - **Date:** 2026-12-13
@@ -22,8 +23,8 @@ or tasks. An agent could also work on a task without a plan.
 
 ## Decision
 
-`pok adopt` installs the workflows into `skills/`, next to the skills. `AGENTS.md` sends every
-task to `skills/task-execution/SKILL.md`. The `knowledge` stage fails when `pok` is missing. An
+`pok adopt` installs the workflows into `.agents/skills/`, next to the skills. `AGENTS.md` sends every
+task to `.agents/skills/task-execution/SKILL.md`. The `knowledge` stage fails when `pok` is missing. An
 `in-progress` task without a plan fails the check. A `done` task with open plan nodes fails too.
 
 ## Reasons

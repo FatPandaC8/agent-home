@@ -8,7 +8,7 @@ for agents to forget.
 
 | Source | Idea | Mechanism in agent-home |
 | --- | --- | --- |
-| Lauren Tan: the Potato Pyramid | Reliability comes from enforceable mechanisms, strongest first; prose is a last resort | `verify` stages ordered by pyramid level; [enforcement guide](../templates/engineering/enforcement/README.md); policies that must name their enforcing code |
+| Lauren Tan: the Potato Pyramid | Reliability comes from enforceable mechanisms, strongest first; prose is a last resort | `verify` stages ordered by pyramid level; [enforcement guide](../templates/engineering/.agents/enforcement/README.md); policies that must name their enforcing code |
 | OpenAI: harness engineering | A short entry point that acts as a map; structured knowledge; conventions enforced by checks; actionable errors | `AGENTS.md` limited to 60 lines (checked); `project-knowledge/`; every finding is `file:line: problem → fix`; every `verify` failure prints a hint |
 | Andrej Karpathy: autonomous engineering loops | Clear objectives, measurable outcomes, external verification, keep or revert based on results | Tasks carry `acceptance` and a `verify` command; the gate's exit status decides; the task-execution workflow reverts steps that make results worse |
 | Anthropic: long-running agents | Persistent progress, structured handoffs, incremental tasks, resumable state | `progress/tasks.yaml` (schema-checked, unknown fields rejected); `handoff.md`; `pok tasks --run` re-establishes state from proofs instead of from memory |

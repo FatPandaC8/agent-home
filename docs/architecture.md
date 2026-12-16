@@ -12,7 +12,7 @@ shapes the repositories that agents work in.
 | Component | Responsibility | Consumed by |
 | --- | --- | --- |
 | [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge, progress tracking | projects, through `pok adopt` |
-| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents; `pok adopt` installs them into projects' `skills/` |
+| [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents; `pok adopt` installs them into projects' `.agents/skills/` |
 | [`skills/`](../skills/README.md) | Specialised capabilities, including skills imported from pstack with license and provenance | agents; `pok adopt` installs them into projects |
 | [`pok/`](../pok/README.md) | The CLI: deterministic operations that agents would otherwise compose by hand | agents, each project's `verify`, agent-home's own `verify` |
 | [`tools/`](../tools/README.md) | The contract every `pok` command follows | contributors |
@@ -32,7 +32,7 @@ flowchart LR
     PA[AGENTS.md]
     PV[verify]
     PK[project-knowledge/]
-    PS[skills/]
+    PS[.agents/skills/]
   end
   K -- "pok adopt copies" --> PA & PV & PK & PS
   PV -- "knowledge stage runs" --> K
@@ -65,13 +65,16 @@ depend on higher ones.
 | Docs have a scaffold, at most 300 lines and 80% ASD-STE100 style | Agents and people read them quickly | [docrules](../pok/internal/docrules/docrules.go) |
 | Every decision records its reasons | A future session must not undo it by accident | [decisions.go](../pok/internal/docrules/decisions.go) |
 | `pok adopt` never overwrites a file | A project's own work comes first | [adopt.go](../pok/internal/adopt/adopt.go) |
+| Pok-owned installs land under `.agents/` and the managed `.gitignore` block lists each one | A fresh clone regenerates them with `pok adopt`; `git status` stays clean | [gitignore.go](../pok/internal/adopt/gitignore.go) |
 | agent-home holds no facts about one project | Shared resources stay reusable | review |
 
 ## Data flow
 
 1. `pok adopt` copies the template, the skills and the workflows into a project. The workflows
-   go into `skills/` because they use the skill format. From then on, the copy belongs to
-   the project.
+   go into `.agents/skills/` because they use the skill format, and the enforcement guide into
+   `.agents/enforcement/`. From then on, the copies belong to the project, and the managed
+   `.gitignore` block lists each installed directory so `git status` stays clean. Project-owned
+   files (`AGENTS.md`, `verify`, `project-knowledge/`, `progress/`) stay at the root, committed.
 2. The project's `verify` runs `pok check knowledge` in its `knowledge` stage. A project depends
    on the `pok` binary, not on a checkout of agent-home.
 3. Workflows tell an agent *when* to run which check. The checks live in code.
@@ -156,7 +159,8 @@ agent-home/
 │       ├── AGENTS.md
 │       ├── verify
 │       ├── .github/workflows/    # CI for adopted projects
-│       ├── enforcement/          # what each verify stage must enforce
+│       ├── .agents/
+│       │   └── enforcement/      # what each verify stage must enforce; installs under .agents/
 │       ├── project-knowledge/
 │       │   └── decisions/
 │       ├── progress/

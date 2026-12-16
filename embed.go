@@ -30,7 +30,7 @@ func EngineeringTemplate() fs.FS {
 
 // Skills returns agent-home's skills directory (one subdirectory per skill,
 // plus the README that documents the convention). pok adopt installs the
-// skill subdirectories into a project's skills/.
+// skill subdirectories into a project's .agents/skills/.
 func Skills() fs.FS {
 	sub, err := fs.Sub(skills, "skills")
 	if err != nil {
@@ -40,8 +40,9 @@ func Skills() fs.FS {
 }
 
 // Workflows returns agent-home's shared workflows, one subdirectory each
-// with a SKILL.md. pok adopt installs them next to the skills, so a project
-// carries the procedures its AGENTS.md tells agents to follow.
+// with a SKILL.md. pok adopt installs them next to the skills in
+// .agents/skills/, so a project carries the procedures its AGENTS.md tells
+// agents to follow.
 func Workflows() fs.FS {
 	sub, err := fs.Sub(workflows, "workflows")
 	if err != nil {

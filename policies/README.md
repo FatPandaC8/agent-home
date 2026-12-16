@@ -5,7 +5,7 @@ code that fails when the policy is broken, or `human review` with the reason no 
 decide it. `pok check repo` rejects any policy that points only at prose.
 
 How these become mechanisms in a project is described in
-[the engineering template's enforcement guide](../templates/engineering/enforcement/README.md).
+[the engineering template's enforcement guide](../templates/engineering/.agents/enforcement/README.md).
 
 ## Policies
 

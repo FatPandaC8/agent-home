@@ -21,8 +21,14 @@ var notCopied = map[string]bool{"README.md": true}
 // executable files keep their execute bit (embed.FS does not preserve modes).
 var executable = map[string]bool{"verify": true}
 
-// SkillsDir is where a project keeps its skills, relative to its root.
-const SkillsDir = "skills"
+// SkillsDir is where a project keeps its skills, relative to its root:
+// the .agents/skills convention every agent discovers, not a root-level
+// "skills/" that no agent looks in.
+const SkillsDir = ".agents/skills"
+
+// AgentsEnforcementDir is where pok installs the enforcement guide: under
+// .agents/, gitignored like the skills, because pok owns and updates it.
+const AgentsEnforcementDir = ".agents/enforcement"
 
 // Options controls one adoption.
 type Options struct {
@@ -57,6 +63,11 @@ func Adopt(o Options) ([]Action, error) {
 		if err := install(o, src.fsys, src.prefix, &acts, src.keep, lock); err != nil {
 			return acts, err
 		}
+	}
+	if act, changed, err := syncGitignore(o, lock, acts); err != nil {
+		return acts, err
+	} else if changed {
+		acts = append(acts, act)
 	}
 	if o.DryRun {
 		return acts, nil
@@ -137,11 +148,18 @@ func Report(w io.Writer, o Options, acts []Action) {
 	if o.DryRun {
 		verb = "would create"
 	}
-	created, skipped := 0, 0
+	created, updated, skipped := 0, 0, 0
 	for _, a := range acts {
 		if a.Created {
 			created++
 			fmt.Fprintf(w, "%-13s %s\n", verb, a.Path)
+		} else if strings.HasPrefix(a.Reason, Updated) {
+			updated++
+			v := "updated"
+			if o.DryRun {
+				v = "would update"
+			}
+			fmt.Fprintf(w, "%-13s %s\n", v, a.Path)
 		} else {
 			skipped++
 			fmt.Fprintf(w, "%-13s %s (%s: merge by hand if needed)\n", "skipped", a.Path, a.Reason)
@@ -149,14 +167,14 @@ func Report(w io.Writer, o Options, acts []Action) {
 	}
 
 	if o.DryRun {
-		fmt.Fprintf(w, "adopt: %d would be created, %d skipped (dry run, nothing written)\n", created, skipped)
+		fmt.Fprintf(w, "adopt: %d would be created, %d would be updated, %d skipped (dry run, nothing written)\n", created, updated, skipped)
 		return
 	}
-	fmt.Fprintf(w, "adopt: %d created, %d skipped\n", created, skipped)
+	fmt.Fprintf(w, "adopt: %d created, %d updated, %d skipped\n", created, updated, skipped)
 	fmt.Fprint(w, `next:
   1. ./verify             its failures are the adoption checklist
   2. fill project-knowledge/ and AGENTS.md until "knowledge" passes
-  3. write each verify stage for this project (enforcement/README.md); pok scan lists the tools it found
+  3. write each verify stage for this project (.agents/enforcement/README.md); pok scan lists the tools it found
   4. ./verify passes → commit
 `)
 }

@@ -1,7 +1,7 @@
 # Project workflows
 
 Procedures specific to this project, for agents and humans. `pok adopt` installs the shared
-workflows (initialization, task execution, continuity) into `skills/`. agent-home's
+workflows (initialization, task execution, continuity) into `.agents/skills/`. agent-home's
 [`workflows/`](https://github.com/FatPandaC8/agent-home/tree/main/workflows) holds their
 source, so change them there.
 

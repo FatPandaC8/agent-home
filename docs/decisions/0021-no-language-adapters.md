@@ -22,7 +22,7 @@ still chose its own tools and versions.
 
 The template ships no adapters. `pok adopt` copies the same files for every project and does
 not detect languages. The initialization workflow tells the agent to write each stage with the
-project's own tools. `pok scan` lists the tools it finds, as hints. `enforcement/README.md`
+project's own tools. `pok scan` lists the tools it finds, as hints. `.agents/enforcement/README.md`
 says what each stage must check.
 
 ## Reasons

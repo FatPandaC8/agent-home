@@ -35,8 +35,8 @@ func TestRun(t *testing.T) {
 		{[]string{"check", "diff", "--base", "no-such-ref", ".."}, 2, "git merge-base"},
 		{[]string{"scan", "../testdata/scan/go-module"}, 0, "test          go test (go.mod)"},
 		{[]string{"scan", "--json", "../testdata/scan/go-module"}, 0, `"category": "lint"`},
-		{[]string{"adopt", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  enforcement/README.md"},
-		{[]string{"adopt", "update", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  enforcement/README.md"},
+		{[]string{"adopt", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  .agents/enforcement/README.md"},
+		{[]string{"adopt", "update", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  .agents/enforcement/README.md"},
 	}
 	for _, c := range cases {
 		var out bytes.Buffer

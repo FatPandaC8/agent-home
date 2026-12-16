@@ -1,0 +1,99 @@
+# Plan for task adopt-agents-dir. pok rewrites this file: put notes in `notes`, not in comments.
+task: adopt-agents-dir
+goal: pok adopt and pok adopt update install every pok-owned file under .agents/ (skills and workflows at .agents/skills/, enforcement at .agents/enforcement/), keep project-owned files at the root, and maintain a managed .gitignore block that ignores each pok-installed agent directory and nothing else
+status: completed
+touches: [.gitignore, embed.go, pok/, templates/engineering/, workflows/, skills/, docs/, policies/README.md, verify]
+approval:
+  by: FatPandaC8
+  at: "2026-12-15T14:23:30Z"
+  hash: sha256:8a422437f23c640d
+nodes:
+  - id: cleanup
+    task: 'Discard the half-done experiment in the working tree: unstage the staged rename templates/engineering/enforcement/README.md -> templates/engineering/.agent/enforcement/README.md (git restore --staged), delete the empty templates/engineering/.agent/ tree, and confirm git status shows no staged changes and enforcement/README.md back at its committed path. Leave the untracked .kilo/ environment files alone.'
+    depends_on: []
+    expected_output: Index matches HEAD for templates/; no .agent/ directory remains; .kilo/ untouched
+    verification: test -z "$(git diff --cached --name-only)" && test ! -e templates/engineering/.agent && test -f templates/engineering/enforcement/README.md
+    status: completed
+    evidence:
+      at: "2026-12-15T14:23:56Z"
+      exit: 0
+  - id: destination
+    task: 'Change only where things land. In pok/internal/adopt/adopt.go set SkillsDir to ".agents/skills" (workflows still install next to skills) and in update.go replace the "enforcement/" shared entry with ".agents/enforcement/". Move templates/engineering/enforcement/ to templates/engineering/.agents/enforcement/ so the template tree itself installs under .agents/. Add pok/internal/adopt/gitignore.go: it renders one managed block (between "# >>> pok adopt" and "# <<< pok adopt" markers) with one "/.agents/skills/<name>/" line per installed skill or workflow directory plus "/.agents/enforcement/", derived from the lock after install, update and stale removal; it replaces only the block, preserves every other .gitignore line byte for byte, creates .gitignore when missing, is idempotent, and reports a .gitignore Action. Wire it into Adopt and Update (never on --dry-run). Update embed.go comments.'
+    depends_on: [cleanup]
+    expected_output: A fresh adoption has .agents/skills/<name>/SKILL.md, .agents/enforcement/README.md and a .gitignore whose managed block lists exactly the installed agent directories; AGENTS.md, verify, .github/, project-knowledge/, progress/ and workflows/README.md still land at the root
+    verification: go test ./pok/internal/adopt/ && d=$(mktemp -d) && go run ./pok adopt "$d" >/dev/null && test -f "$d/.agents/skills/how/SKILL.md" && test -f "$d/.agents/skills/task-execution/SKILL.md" && test -f "$d/.agents/enforcement/README.md" && test ! -e "$d/skills" && test ! -e "$d/enforcement" && grep -qx "/.agents/skills/how/" "$d/.gitignore" && grep -qx "/.agents/enforcement/" "$d/.gitignore" && grep -qx "/.agents/skills/task-execution/" "$d/.gitignore"
+    status: completed
+    evidence:
+      at: "2026-12-15T14:26:58Z"
+      exit: 0
+      output: "ok  \tgithub.com/FatPandaC8/agent-home/pok/internal/adopt\t(cached)"
+  - id: tests
+    task: 'Update the adopt and update tests to the .agents/ paths (adopt_test.go wanted paths and dry-run report, update_test.go fake template key ".agents/enforcement/README.md", every "skills/..." outcome key, TestShared, main_test.go dry-run strings). Add managed-.gitignore tests: an existing user .gitignore keeps its lines; a second adopt/update does not duplicate the block; a project skill added at .agents/skills/ours/ is not listed and stays untouched by update; removing a skill from the template removes its .gitignore line on update; --dry-run writes no .gitignore. Keep the lock, no-overwrite and conflict semantics unchanged.'
+    depends_on: [destination]
+    expected_output: All adopt/update/main tests pass against the new destinations and cover the .gitignore block behaviour above
+    verification: go test ./pok/internal/adopt/ ./pok/
+    status: completed
+    evidence:
+      at: "2026-12-15T14:29:14Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/adopt	0.033s
+        ok  	github.com/FatPandaC8/agent-home/pok	0.240s
+  - id: references
+    task: 'Rewrite every document and string that names the old locations, in the same node: templates/engineering/AGENTS.md (skill links to .agents/skills/, enforcement link to .agents/enforcement/README.md), templates/engineering/verify and the identical engine text in the root verify (enforcement/README.md -> .agents/enforcement/README.md), templates/engineering/project-knowledge/architecture.md and architecture-graph.md links, templates/engineering/progress/plans/README.md, templates/engineering/workflows/README.md, templates/engineering/README.md (path table, shared list, and a note that update moves old copies), workflows/initialization/SKILL.md, skills/reflect/SKILL.md plus its PROVENANCE.md compatibility change, skills/correct/PROVENANCE.md, pok/internal/adopt/adopt.go report text, pok/internal/knowledge/coverage.go fix hint, pok/internal/repocheck/repocheck.go Required path, docs/architecture.md, docs/principles.md, docs/contribution.md, docs/feature-graph.md, policies/README.md, and pok/README.md if it names the old paths. No remaining reference to a root-level skills/ or enforcement/ as an install destination outside progress/archive/.'
+    depends_on: [destination]
+    expected_output: grep finds no live skills/ or enforcement/ install-path reference outside progress/archive/; check repo and link checks pass
+    verification: grep -rn "skills/task-execution" templates workflows skills pok docs policies --include="*.md" | grep -v ".agents/skills/task-execution" ; test $? -eq 1 && go run ./pok check repo .
+    status: completed
+    evidence:
+      at: "2026-12-15T14:29:15Z"
+      exit: 0
+      output: 'repo: ok'
+  - id: decision
+    task: 'Write docs/decisions/0024-adopt-installs-under-agents-dir.md (accepted, dated): pok-owned installs go under .agents/ because .agents/skills/ is the cross-agent discovery convention and root-level skills/ is discovered by no agent; the managed .gitignore block, not a whole-directory ignore, because a project adds its own skills under .agents/skills/ and those must stay committable; project-owned files (AGENTS.md, verify stages, project-knowledge/, progress/, CI) stay at the root and committed because they hold project facts and CI runs ./verify from a fresh clone, so a fresh clone runs pok adopt to regenerate the ignored copies. Note that it supersedes the destination parts of 0005, 0012 and 0018/0019, and that the first update on an old adoption deletes untouched old copies and conflicts on edited ones. Add a row for it where the decision indexes live.'
+    depends_on: [references]
+    expected_output: Decision 0024 exists, names its enforcement (adopt tests and pok check repo), and the moved-files behaviour is documented in templates/engineering/README.md
+    verification: test -f docs/decisions/0024-adopt-installs-under-agents-dir.md && grep -q ".agents/skills" docs/decisions/0024-adopt-installs-under-agents-dir.md && grep -q ".agents/" templates/engineering/README.md
+    status: completed
+    evidence:
+      at: "2026-12-15T14:29:44Z"
+      exit: 0
+  - id: migration
+    task: 'Prove the old-adoption path end to end on a scratch project: install with the old layout faked (skills/how/SKILL.md and enforcement/README.md present and locked), run pok adopt update, and confirm the untouched old copies are deleted, the .agents/ copies are created, and .gitignore gains the block; then edit the new .agents/skills/how/SKILL.md and confirm update reports a conflict and keeps the edit, and --force replaces it. Also confirm a fresh-copy follow-up: git init in the adopted scratch project shows no .agents/ entries in git status, while AGENTS.md and verify do appear.'
+    depends_on: [tests, decision]
+    expected_output: Old layout migrates to .agents/ on update; edited shared files conflict; git status in a fresh adoption lists no .agents/ paths
+    verification: d=$(mktemp -d) && go run ./pok adopt "$d" >/dev/null && git -C "$d" init -q && test -z "$(git -C "$d" status --porcelain | grep .agents)" && test -n "$(git -C "$d" status --porcelain | grep AGENTS.md)" && echo edit >> "$d/.agents/skills/how/SKILL.md" && ! go run ./pok adopt update "$d" >/dev/null 2>&1 && grep -qx edit "$d/.agents/skills/how/SKILL.md" && go run ./pok adopt update --force "$d" >/dev/null && ! grep -qx edit "$d/.agents/skills/how/SKILL.md"
+    status: completed
+    evidence:
+      at: "2026-12-15T14:29:49Z"
+      exit: 0
+  - id: gate
+    task: Run ./verify, pok tasks --run and pok check diff; update progress/handoff.md (this session, learned, next step) in the same change.
+    depends_on: [migration]
+    expected_output: Gate passes with no failures, task proofs show no regressions, diff check passes
+    verification: ./verify && go run ./pok tasks --run && go run ./pok check diff --knowledge-dir docs .
+    status: completed
+    evidence:
+      at: "2026-12-15T14:32:10Z"
+      exit: 0
+      output: |-
+        PASS  project-ci-template
+        PASS  diff-checks
+        PASS  graph-coverage
+        PASS  remove-signed-approvals
+        PASS  node-boundaries-rule
+        PASS  adopt-update-conflicts
+        PASS  archive-done-work
+        PASS  grep-check-rule
+        PASS  drop-adapters
+        PASS  sign-when-judgment
+        PASS  code-needs-task
+        PASS  adopt-agents-dir (status in-progress: proof passes, confirm acceptance and mark done)
+        26 proofs run, 0 regressions
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  templates/engineering/verify: verify stage set to skip (0024-adopt-installs-under-agents-dir.md)
+        covered  .kilo/kilo.jsonc: new top-level directory .kilo/ (0024-adopt-installs-under-agents-dir.md)
+        diff: ok

@@ -18,7 +18,7 @@ project never needs a checkout of agent-home.
 | Command | Use case | Used by |
 | --- | --- | --- |
 | `pok scan [--json] [--knowledge-dir D] [dir]` | Detect languages, tools per verify stage, commands, CI, agent files and adoption state, in one call | [initialization](../workflows/initialization/SKILL.md) |
-| `pok adopt [--dry-run] [dir]` | Install the engineering template, agent-home's skills and its workflows into a project, never overwriting | [initialization](../workflows/initialization/SKILL.md) |
+| `pok adopt [--dry-run] [dir]` | Install the engineering template, agent-home's skills and its workflows into a project, never overwriting; pok-owned files go under `.agents/` and are listed in the managed `.gitignore` block | [initialization](../workflows/initialization/SKILL.md) |
 | `pok adopt update [--dry-run] [--force] [dir]` | Bring template files to the latest version, using `progress/template.lock`; report each conflict and exit 1; `--force` takes the template version | [template README](../templates/engineering/README.md#updating-it), when agent-home changes |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
 | `pok tasks [--run] [--timeout T] [dir]` | List the to-do list, most actionable first; `--run` re-runs every proof, archived ones included, and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |

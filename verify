@@ -137,7 +137,7 @@ if [ "$failed" -gt 0 ]; then
   exit 1
 fi
 if [ "$passed" -eq 0 ]; then
-  printf 'verify: nothing was verified; configure a stage (enforcement/README.md)\n'
+  printf 'verify: nothing was verified; configure a stage (.agents/enforcement/README.md)\n'
   exit 1
 fi
 exit 0

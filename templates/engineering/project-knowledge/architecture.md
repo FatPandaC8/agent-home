@@ -22,7 +22,7 @@ flowchart LR
 ## Invariants
 
 Properties that must hold everywhere. Each one names the mechanism that enforces it; see
-[enforcement/README.md](../enforcement/README.md#the-pyramid) for how to choose one.
+[enforcement/README.md](../.agents/enforcement/README.md#the-pyramid) for how to choose one.
 
 | Invariant | Why | Enforced by |
 | --- | --- | --- |

@@ -1,6 +1,7 @@
 # 0005: Skills have one source, and pok adopt installs them
 
-This record explains where skills live and how projects get them.
+This record explains where skills live and how projects get them. Decision 0024 supersedes
+the destination only: projects now receive the skills under `.agents/skills/`.
 
 - **Status:** accepted
 - **Date:** 2026-12-13
@@ -18,7 +19,7 @@ template would drift from `skills/`.
 ## Decision
 
 Skills live only in `skills/`. `pok` embeds them, and `pok adopt` installs each skill folder into
-the project's `skills/`.
+the project's `.agents/skills/`.
 
 ## Reasons
 

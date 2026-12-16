@@ -25,7 +25,7 @@ var Required = []string{
 	"templates/engineering/README.md",
 	"templates/engineering/AGENTS.md",
 	"templates/engineering/verify",
-	"templates/engineering/enforcement/README.md",
+	"templates/engineering/.agents/enforcement/README.md",
 	"templates/engineering/project-knowledge/overview.md",
 	"templates/engineering/project-knowledge/architecture.md",
 	"templates/engineering/project-knowledge/feature-graph.md",

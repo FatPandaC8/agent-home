@@ -9,12 +9,12 @@ Keep these three apart. A rule nobody checks is a wish.
 
 | Term | What it is | Example | Lives in |
 | --- | --- | --- | --- |
-| Rule | A statement of what must hold | "Domain code never imports the HTTP layer" | [architecture.md](../project-knowledge/architecture.md), decision records |
+| Rule | A statement of what must hold | "Domain code never imports the HTTP layer" | [architecture.md](../../project-knowledge/architecture.md), decision records |
 | Configuration | The rule expressed for a tool | an import-linter contract, an ESLint rule | tool config files in the project |
-| Check | A command that fails when the rule breaks | `lint-imports` | a stage in [`verify`](../verify) |
+| Check | A command that fails when the rule breaks | `lint-imports` | a stage in [`verify`](../../verify) |
 
 Every rule should end up as a configuration plus a check. If it cannot, record it in
-[AGENTS.md](../AGENTS.md) under "Project-specific rules", along with the reason.
+[AGENTS.md](../../AGENTS.md) under "Project-specific rules", along with the reason.
 
 ## The pyramid
 
@@ -27,7 +27,7 @@ the compiler does not forget, and a test does not get tired.
 | 2 | Formatting, linting, static analysis, type checking | [format](#format), [lint](#lint), [types](#types) |
 | 3 | Automated tests | [test](#test) |
 | 4 | Runtime and knowledge verification | [test](#test), [knowledge](#knowledge) |
-| 5 | Prose instructions | [AGENTS.md](../AGENTS.md) (checked for length and links only) |
+| 5 | Prose instructions | [AGENTS.md](../../AGENTS.md) (checked for length and links only) |
 | 6 | Human review | not automated: reserve it for judgment calls |
 
 ## When an agent makes a mistake
@@ -42,7 +42,7 @@ the compiler does not forget, and a test does not get tired.
 
 ## Stages
 
-Each stage is a function in [`verify`](../verify). A stage passes when its commands exit 0.
+Each stage is a function in [`verify`](../../verify). A stage passes when its commands exit 0.
 Configure stages in this order; each one makes the next more trustworthy.
 
 ### format
@@ -69,7 +69,7 @@ Configure stages in this order; each one makes the next more trustworthy.
 ### test
 
 - **Catches:** behavior regressions. It is the only stage that checks what the code *does*.
-- **Rule:** every feature in [feature-graph.md](../project-knowledge/feature-graph.md) names its tests;
+- **Rule:** every feature in [feature-graph.md](../../project-knowledge/feature-graph.md) names its tests;
   the `knowledge` stage enforces that.
 - **Check:** the fast test suite. Put slow end-to-end suites in a separate stage only if they
   are too slow to run on every change.
@@ -78,7 +78,7 @@ Configure stages in this order; each one makes the next more trustworthy.
 ### architecture
 
 - **Catches:** dependencies that cross the boundaries in
-  [architecture-graph.md](../project-knowledge/architecture-graph.md).
+  [architecture-graph.md](../../project-knowledge/architecture-graph.md).
 - **Rule:** the "May depend on" column of the module table.
 - **Check:** a language-specific import or dependency checker configured to match that table.
   The graph is the spec and the tool is the enforcement; keep them in sync.
@@ -103,7 +103,8 @@ Configure stages in this order; each one makes the next more trustworthy.
 
 ## CI
 
-`pok adopt` installs `.github/workflows/verify.yml`. It installs Go and `pok`, runs `./verify`,
+`pok adopt` installs `.github/workflows/verify.yml`. It installs Go and `pok`, runs `pok adopt`
+so the gitignored `.agents/` copies exist in a fresh clone, runs `./verify`,
 runs `pok tasks --run` to catch regressions, and runs `pok check diff` against the previous
 commit. `pok check diff` also fails when source code changed without a task: a diff that
 changes code must also change `progress/`, because every task changes `progress/tasks.yaml`.

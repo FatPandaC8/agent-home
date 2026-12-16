@@ -78,7 +78,7 @@ The part of `verify` below the engine marker is shared between
   same change. `./verify` checks them.
 - Markdown must pass `markdownlint-cli2`, and all internal links and anchors must resolve.
 - Every document follows the
-  [docs rules](../templates/engineering/enforcement/README.md#docs-rules): one H1, a purpose
+  [docs rules](../templates/engineering/.agents/enforcement/README.md#docs-rules): one H1, a purpose
   line, at most 300 lines, and 80% of sentences in ASD-STE100 style. `pok check repo` enforces them.
 - Record each structural decision in [decisions/](decisions/) with its options and reasons.
 

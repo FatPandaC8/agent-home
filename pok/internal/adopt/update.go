@@ -22,7 +22,7 @@ const EngineMarker = "# ===== engine"
 // everything below it.
 var shared = []string{
 	SkillsDir + "/",
-	"enforcement/",
+	AgentsEnforcementDir + "/",
 	"progress/README.md",
 	"progress/plans/README.md",
 	"project-knowledge/decisions/0000-template.md",
@@ -97,8 +97,18 @@ func Update(o Options) ([]Action, error) {
 	}
 	removed, err := removeStale(o, lock, inTemplate)
 	acts = append(acts, removed...)
-	if err != nil || o.DryRun {
+	if err != nil {
 		return acts, err
+	}
+	// The lock now names exactly what pok has installed, so the managed
+	// .gitignore block follows deletions as well as additions.
+	if act, changed, err := syncGitignore(o, lock, acts); err != nil {
+		return acts, err
+	} else if changed {
+		acts = append(acts, act)
+	}
+	if o.DryRun {
+		return acts, nil
 	}
 	return acts, lock.write(o.Target)
 }

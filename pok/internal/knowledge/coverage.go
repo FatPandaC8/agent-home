@@ -86,7 +86,7 @@ func CheckArchitectureStage(root string, g *Graph) []cli.Finding {
 		case in && skipLineRe.MatchString(l):
 			return []cli.Finding{{File: "verify", Line: i + 1,
 				Problem: fmt.Sprintf("the architecture stage is skipped, but the architecture graph declares %d modules", len(g.Modules)),
-				Fix:     "configure an import-boundary tool that enforces the graph (enforcement/README.md#architecture)"}}
+				Fix:     "configure an import-boundary tool that enforces the graph (.agents/enforcement/README.md#architecture)"}}
 		}
 	}
 	return nil

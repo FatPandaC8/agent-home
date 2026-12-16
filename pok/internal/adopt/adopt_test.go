@@ -36,17 +36,17 @@ func TestAdoptEmptyProject(t *testing.T) {
 		got[f] = true
 	}
 	for _, want := range []string{
-		"AGENTS.md", "verify", "enforcement/README.md",
+		"AGENTS.md", "verify", ".agents/enforcement/README.md",
 		"project-knowledge/feature-graph.md", "project-knowledge/architecture-graph.md",
 		"project-knowledge/decisions/0000-template.md", "progress/tasks.yaml", ".github/workflows/verify.yml", "workflows/README.md",
-		"skills/how/SKILL.md", "skills/how/LICENSE", "skills/how/PROVENANCE.md", "skills/architect/SKILL.md",
-		"skills/task-execution/SKILL.md", "skills/initialization/SKILL.md", "skills/continuity/SKILL.md", "progress/plans/README.md",
+		".agents/skills/how/SKILL.md", ".agents/skills/how/LICENSE", ".agents/skills/how/PROVENANCE.md", ".agents/skills/architect/SKILL.md",
+		".agents/skills/task-execution/SKILL.md", ".agents/skills/initialization/SKILL.md", ".agents/skills/continuity/SKILL.md", "progress/plans/README.md",
 	} {
 		if !got[want] {
 			t.Errorf("missing %s in %v", want, got)
 		}
 	}
-	for _, unwanted := range []string{"README.md", "skills/README.md"} {
+	for _, unwanted := range []string{"README.md", ".agents/skills/README.md"} {
 		if got[unwanted] {
 			t.Errorf("should not copy %s", unwanted)
 		}
@@ -113,9 +113,41 @@ func TestAdoptDryRunWritesNothing(t *testing.T) {
 	}
 	var buf bytes.Buffer
 	Report(&buf, o, acts)
-	if !strings.Contains(buf.String(), "would create  enforcement/README.md") ||
+	if !strings.Contains(buf.String(), "would create  .agents/enforcement/README.md") ||
 		!strings.Contains(buf.String(), "dry run, nothing written") {
 		t.Errorf("bad dry-run report:\n%s", buf.String())
+	}
+}
+
+// Report counts a .gitignore update as updated, not created.
+func TestReportCountsUpdatedSeparately(t *testing.T) {
+	acts := []Action{
+		{Path: "AGENTS.md", Created: true},
+		{Path: GitignoreFile, Reason: Updated},
+		{Path: ".agents/skills/how/SKILL.md", Reason: Updated + ": --force replaced the local edit"},
+		{Path: "verify", Reason: "exists"},
+	}
+	var buf bytes.Buffer
+	Report(&buf, Options{}, acts)
+	for _, want := range []string{
+		"created       AGENTS.md",
+		"updated       .gitignore",
+		"adopt: 1 created, 2 updated, 1 skipped\n",
+	} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("report misses %q:\n%s", want, buf.String())
+		}
+	}
+	buf.Reset()
+	Report(&buf, Options{DryRun: true}, acts)
+	for _, want := range []string{
+		"would create  AGENTS.md",
+		"would update  .gitignore",
+		"adopt: 1 would be created, 2 would be updated, 1 skipped (dry run, nothing written)",
+	} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("dry-run report misses %q:\n%s", want, buf.String())
+		}
 	}
 }
 
@@ -152,7 +184,7 @@ func TestLockRecordsCreatedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, f := range files(t, dir) {
-		if f == LockFile {
+		if f == LockFile || f == GitignoreFile {
 			continue
 		}
 		if !strings.HasPrefix(lock[f], "sha256:") || len(lock[f]) != len("sha256:")+64 {
@@ -167,7 +199,7 @@ func TestLockRecordsCreatedFiles(t *testing.T) {
 	if lock["verify"] != digest("verify", []byte("# project stages changed\n"+v[strings.Index(v, EngineMarker):])) {
 		t.Error("verify hash covers more than the engine")
 	}
-	if !strings.Contains(read(t, dir, LockFile), "\n  skills/how/SKILL.md: sha256:") {
+	if !strings.Contains(read(t, dir, LockFile), "\n  .agents/skills/how/SKILL.md: sha256:") {
 		t.Errorf("lock format changed:\n%s", read(t, dir, LockFile))
 	}
 }
