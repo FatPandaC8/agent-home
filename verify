@@ -14,7 +14,7 @@
 # The engine section below is shared with templates/engineering/verify;
 # pok check repo fails if the two copies differ.
 
-STAGES="format lint types test architecture rules knowledge"
+STAGES="format lint types test architecture rules style knowledge"
 export CGO_ENABLED=0
 
 MARKDOWNLINT="markdownlint-cli2@0.24.2"
@@ -74,6 +74,10 @@ stage_rules() {
   done
 }
 
+stage_style() {
+  go run ./pok style check --changed --base HEAD .
+}
+
 stage_knowledge() {
   go run ./pok check knowledge --knowledge-dir docs .
 }
@@ -84,6 +88,7 @@ hint_types="fix the compile errors at the reported locations"
 hint_test="fix the code or the test, whichever is wrong; never delete a failing test to pass"
 hint_architecture="see docs/architecture-graph.md and docs/contribution.md"
 hint_rules="fix the banned pattern or add the safe alternate path through pok rule add"
+hint_style="rewrite the shortest style finding; run pok style check on the project"
 hint_knowledge="update docs/ graphs or progress/ to match the code"
 
 # ===== engine: keep identical in every copy (checked by pok check repo) =====

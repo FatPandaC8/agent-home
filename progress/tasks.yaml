@@ -1,2 +1,14 @@
 # To-do list for agents. Order is priority. pok rewrites this file: put notes in `notes`.
-tasks: []
+tasks:
+  - id: implement-benchmark-audit-baselines
+    goal: Implement benchmark baselines, audit checklists, scope tiers and HTML review packs
+    status: done
+    acceptance:
+      - benchmark baselines and audit checklists are implemented
+      - review packs include HTML
+      - strict scope uses git diff or non-git snapshot
+    verify: go test ./pok/internal/harness ./pok && ./verify
+    contract_hash: sha256:927d9ccce08b52fa2d5d8557779cd4893bd72a0fc3a29bd3d85ff6581d2be0f0
+    contract_at: "2026-12-20T13:11:44.781694515Z"
+    evidence_hash: sha256:804ff863269f7c4e848cd2b815e104103028c5a79da03106a2d83379d1b81d7b
+    base: 28a87b61580db623f5d69f10ab6dc9dbe6008858

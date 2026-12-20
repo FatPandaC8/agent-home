@@ -17,8 +17,8 @@ This is the mechanism inventory. Status comes from code and tests, not prior rep
 | HTTP acceptance scenarios | Partial | script-based harness support; no dedicated HTTP client |
 | Web acceptance scenarios | Partial | optional browser detection; scripts may run Chromium or Chrome |
 | desktop/mobile scenarios | Not built | unsupported; desktop/mobile are documented as out of scope |
-| audit findings traceability | Partial | file/line existence check; coverage file is goal-contract data |
-| benchmark harness runner | Partial | repeated harness execution and raw output capture |
+| audit findings traceability | Built | locked checklist outcomes, file and line existence checks |
+| benchmark harness runner | Built | 5-run baseline/final JSON, variance, environment and result classification |
 | `pok next` | Built | reads approved dependencies and returns one task |
 | `pok status --json` | Built | harness-owned task state and evidence |
 | `pok handoff` | Built | append-only handoff plus hash-chained evidence |
@@ -31,7 +31,7 @@ This is the mechanism inventory. Status comes from code and tests, not prior rep
 | goal end states | Built | verified, partial, stuck and budget-exhausted fields |
 | `pok doctor` goal checks | Built | isolation, budgets and scenario capability |
 | `pok review` | Built | evidence-derived Markdown review pack |
-| HTML review pack | Not built | Markdown only |
+| HTML review pack | Built | `pok review` writes `review.html` beside `review.md` |
 | agent launch driver | Partial | OpenCode and script adapters exist; native live mode unverified |
 | fake-agent cheat/failure loop | Partial | fake pass/fail/script adapters; add broader cheat cases |
 | proof-before-work control | Built | `pok goal check` executes and rejects passing proof |

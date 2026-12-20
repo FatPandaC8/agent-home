@@ -139,6 +139,8 @@ agent-home/
 ├── INSTALL.md                    # self-install guide for any agent harness
 ├── README.md                     # what agent-home is, quick start
 ├── verify                        # agent-home's own quality gate
+├── style/
+│   └── ste.yaml                  # plain-language documentation style rules
 ├── go.mod                        # Go module; its one dependency is declared below
 ├── go.sum                        # checksums of that dependency
 ├── embed.go                      # embeds the template, skills/ and workflows/ into pok (must sit above them)
@@ -191,6 +193,8 @@ agent-home/
 ├── policies/                     # cross-project rules with enforcement links
 ├── progress/                     # agent-home's own tasks.yaml, plans, handoff and archive/
 ├── testdata/                     # fixture projects for pok's tests
+├── style/                        # protected documentation-style rules and baseline
+│   └── ste.yaml                  # own project glossary and checkable limits
 └── docs/                         # agent-home's own project knowledge (pok check knowledge --knowledge-dir docs)
     ├── overview.md
     ├── architecture.md           # this file

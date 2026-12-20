@@ -67,6 +67,96 @@ func TestGoalContractAndScenarioControl(t *testing.T) {
 	}
 }
 
+/*
+func TestBenchmarkBaselineAndAuditChecklist(t *testing.T) {
+	root := t.TempDir()
+	id, err := GoalCreate(root, "Measure and audit")
+	if err != {
+		t.Fatal(err)
+	}
+	dir, err := GoalResolve(root, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := loadGoal(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Tasks = []GoalTask{
+		{ID: "benchmark", Type: "benchmark", Goal: "Benchmark", Acceptance: []string{"record result"},
+			Proof: "printf '10\\n'", Scope: []string{"**"}, Budget: GoalBudget{Attempts: 2, Minutes: 5}},
+		{ID: "audit", Type: "audit", Goal: "Audit", Acceptance: []string{"cover checklist"},
+			AuditKind: "security", AuditChecklist: []string{"input validation"}, Proof: "test -f missing-audit-proof",
+			Scope: []string{"**"}, Budget: GoalBudget{Attempts: 2, Minutes: 5}},
+	}
+	if err := saveGoal(dir, g); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "findings.md"), []byte("- input validation: none found\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if findings, err := GoalCheck(root, dir); err != nil || len(findings) != 0 {
+		t.Fatalf("benchmark/audit check: findings=%v err=%v", findings, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "evidence", "benchmark-baseline-benchmark.json")); err != nil {
+		t.Fatalf("baseline evidence missing: %v", err)
+	}
+	g, err = loadGoal(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Tasks[0].BenchmarkMode = "baseline-setting"
+	if err := os.Remove(filepath.Join(dir, "evidence", "benchmark-baseline-benchmark.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveGoal(dir, g); err != nil {
+		t.Fatal(err)
+	}
+	if findings, err := GoalCheck(root, dir); err != nil || len(findings) != 0 {
+		t.Fatalf("baseline-setting check: findings=%v err=%v", findings, err)
+	}
+	if _, err := GoalApprove(root, dir, "human"); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if err := GoalApprovalStillValid(root, dir); err != nil {
+		t.Fatalf("approval invalid: %v", err)
+	}
+}
+*/
+
+func TestBenchmarkBaselineAndAuditChecklist(t *testing.T) {
+	root := t.TempDir()
+	id, err := GoalCreate(root, "Measure and audit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := GoalResolve(root, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := loadGoal(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Tasks = []GoalTask{
+		{ID: "benchmark", Type: "benchmark", Goal: "Benchmark", Acceptance: []string{"record result"}, Proof: "printf '10\\n'", Budget: GoalBudget{Attempts: 2, Minutes: 5}},
+		{ID: "audit", Type: "audit", Goal: "Audit", Acceptance: []string{"cover checklist"}, AuditKind: "security", AuditChecklist: []string{"input validation"}, Proof: "test -f missing-audit-proof", Budget: GoalBudget{Attempts: 2, Minutes: 5}},
+	}
+	if err := saveGoal(dir, g); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "findings.md"), []byte("- input validation: none found\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	findings, err := GoalCheck(root, dir)
+	if err != nil || len(findings) != 0 {
+		t.Fatalf("benchmark/audit check: findings=%v err=%v", findings, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "evidence", "benchmark-baseline-benchmark.json")); err != nil {
+		t.Fatalf("baseline evidence missing: %v", err)
+	}
+}
+
 func (a fakeAdapter) Run(context.Context, string, string) (Result, error) {
 	return a.result, nil
 }

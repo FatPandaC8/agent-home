@@ -17,7 +17,7 @@
 # Each stage runs in a subshell with `set -e`: any failing command fails the
 # stage, and `cd` or `exit` inside a stage cannot affect other stages.
 
-STAGES="format lint types test architecture rules knowledge"
+STAGES="format lint types test architecture rules style knowledge"
 
 stage_format() {
   skip "not configured (.agents/enforcement/README.md#format)"
@@ -52,6 +52,14 @@ stage_rules() {
   done
 }
 
+stage_style() {
+  if ! command -v pok >/dev/null 2>&1; then
+    echo "pok is not installed"
+    return 1
+  fi
+  pok style check --changed --base HEAD .
+}
+
 # The knowledge stage never skips: without pok, no plan, graph or task is
 # checked, so a missing pok fails the gate instead of passing it silently.
 stage_knowledge() {
@@ -69,6 +77,7 @@ hint_types="fix the type errors at the reported locations"
 hint_test="fix the code or the test, whichever is wrong; never delete a failing test to pass"
 hint_architecture="a dependency crosses a boundary: see project-knowledge/architecture-graph.md"
 hint_rules="fix the banned pattern or add the safe alternate path through pok rule add"
+hint_style="rewrite the shortest style finding; run pok style check on the project"
 hint_knowledge="update project-knowledge/ or progress/ to match the code"
 
 # ===== engine: keep identical in every copy (checked by pok check repo) =====

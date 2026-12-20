@@ -1,0 +1,24 @@
+# Plan for task implement-benchmark-audit-baselines. pok rewrites this file: put notes in `notes`, not in comments.
+task: implement-benchmark-audit-baselines
+goal: Implement benchmark baselines, audit checklists, scope tiers and HTML review packs
+status: completed
+touches: [pok/internal/harness/goal.go, pok/internal/harness/harness_test.go, docs/status.md, docs/threat-model.md, pok/README.md]
+approval:
+  by: project owner
+  at: "2026-12-20T13:14:33Z"
+  hash: sha256:88e6d964375e8b4a
+  snapshot: git:28a87b61580db623f5d69f10ab6dc9dbe6008858
+nodes:
+  - id: implement
+    task: Add the benchmark, audit, scope and HTML mechanisms
+    depends_on: []
+    acceptance: [tests cover baseline and audit behavior, HTML review is generated, scope checks use git diff or snapshot]
+    expected_output: verified implementation
+    verification: go test ./pok/internal/harness ./pok
+    status: completed
+    evidence:
+      at: "2026-12-20T13:14:33Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/harness	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok	0.380s

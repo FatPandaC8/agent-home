@@ -19,6 +19,7 @@ import (
 	"github.com/FatPandaC8/agent-home/pok/internal/adopt"
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 	"github.com/FatPandaC8/agent-home/pok/internal/diffcheck"
+	"github.com/FatPandaC8/agent-home/pok/internal/docrules"
 	"github.com/FatPandaC8/agent-home/pok/internal/harness"
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/pok/internal/plan"
@@ -60,6 +61,8 @@ Usage:
   pok protect [--update] [dir]  check or explicitly update the human-owned protection manifest
   pok done [--timeout T] ID     harness-owned task completion
   pok doctor [dir]             test guard controls and report advisory controls
+  pok style check [--changed] [--base REF] [--baseline FILE] [paths]
+                               check Markdown and HTML with the project style rules
   pok approve-tools --tool T [--tool T] [dir]
                                record a human-approved tool set
   pok catalog                 show the short vetted tool catalog
@@ -154,6 +157,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return doneCmd(args[1:], stdout, stderr)
 	case "doctor":
 		return doctorCmd(args[1:], stdout, stderr)
+	case "style":
+		return styleCmd(args[1:], stdout, stderr)
 	case "report":
 		return reportCmd(args[1:], stdout, stderr)
 	case "approve-tools":
@@ -549,6 +554,75 @@ func safeRunCmd(args []string, stdout, stderr io.Writer) int {
 	return cli.ExitOK
 }
 
+func styleCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 || args[0] != "check" {
+		fmt.Fprintln(stderr, "pok style: use `pok style check [paths]`")
+		return cli.ExitUsage
+	}
+	fs := flag.NewFlagSet("pok style check", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	changed := fs.Bool("changed", false, "check documentation changed from the base")
+	base := fs.String("base", "HEAD", "git base for --changed")
+	if err := fs.Parse(args[1:]); err != nil {
+		return cli.ExitUsage
+	}
+	root := "."
+	paths := []string{"."}
+	if fs.NArg() == 0 {
+		paths = []string{"."}
+	} else {
+		paths = fs.Args()
+	}
+	if *changed {
+		cmd := exec.Command("git", "-C", root, "diff", "--name-only", *base)
+		raw, err := cmd.CombinedOutput()
+		if err != nil {
+			fmt.Fprintf(stderr, "pok style check: %v\n", strings.TrimSpace(string(raw)))
+			return cli.ExitFail
+		}
+		paths = []string{}
+		for _, p := range strings.Fields(string(raw)) {
+			if ext := strings.ToLower(filepath.Ext(p)); ext == ".md" || ext == ".html" || ext == ".htm" {
+				paths = append(paths, p)
+			}
+		}
+		cmd = exec.Command("git", "-C", root, "ls-files", "--others", "--exclude-standard")
+		raw, err = cmd.CombinedOutput()
+		if err == nil {
+			for _, p := range strings.Fields(string(raw)) {
+				if ext := strings.ToLower(filepath.Ext(p)); ext == ".md" || ext == ".html" || ext == ".htm" {
+					paths = append(paths, p)
+				}
+			}
+		}
+		if len(paths) == 0 {
+			fmt.Fprintln(stdout, "style: ok")
+			return cli.ExitOK
+		}
+	}
+	findings, err := docrules.CheckStyle(root, paths)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok style check: %v\n", err)
+		return cli.ExitFail
+	}
+	hasFail := false
+	for _, f := range findings {
+		fmt.Fprintln(stdout, f.String())
+		if strings.Contains(f.Problem, "[FAIL]") {
+			hasFail = true
+		}
+	}
+	if len(findings) == 0 {
+		fmt.Fprintln(stdout, "style: ok")
+		return cli.ExitOK
+	}
+	fmt.Fprintf(stdout, "style: %d findings\n", len(findings))
+	if hasFail {
+		return cli.ExitFail
+	}
+	return cli.ExitOK
+}
+
 func protectCmd(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pok protect", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -573,6 +647,12 @@ func protectCmd(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			fmt.Fprintf(stderr, "pok protect --update: %v\n", err)
 			return cli.ExitFail
+		}
+		if _, err := os.Stat(filepath.Join(root, "style", "ste.yaml")); err == nil {
+			if err := docrules.UpdateStyleBaseline(root); err != nil {
+				fmt.Fprintf(stderr, "pok protect --update: style baseline: %v\n", err)
+				return cli.ExitFail
+			}
 		}
 		fmt.Fprintf(stdout, "protection manifest updated: %s\n", strings.Join(paths, ", "))
 		return cli.ExitOK
@@ -1320,7 +1400,7 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 }
 
 // scope checks the work of a task against its plan, from the commit the
-// task started at: every changed file must match touches, and a plan
+// task started at: every changed file matches touches, and a plan
 // without approval may change no protected file and weaken no check.
 // Files under the progress directory belong to the workflow and are not
 // checked, except the protected list itself.

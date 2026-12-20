@@ -49,7 +49,7 @@ project never needs a checkout of agent-home.
 | `pok status [--json] [goal]` | Print harness-owned task state and evidence | orchestration |
 | `pok handoff [goal] NOTE` | Append an advisory fresh-context handoff | continuity |
 | `pok done --goal [goal]` | Run all sub-task proofs and the full gate | goal completion |
-| `pok review [goal]` | Generate an evidence-derived Markdown review pack | review |
+| `pok review [goal]` | Generate evidence-derived Markdown and HTML review packs | review |
 | `pok improve --report [goal]` | Cluster evidence patterns without editing | self-improvement |
 | `pok note TEXT` | Append a manual intervention to evidence | trial protocol |
 | `pok safe-run [goal]` | Check isolation and per-task budgets | unattended safety |

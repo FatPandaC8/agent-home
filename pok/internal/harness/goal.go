@@ -6,11 +6,15 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"html"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,22 +30,27 @@ type GoalBudget struct {
 }
 
 type GoalTask struct {
-	ID           string     `yaml:"id"`
-	Type         string     `yaml:"type"`
-	Goal         string     `yaml:"goal"`
-	Acceptance   []string   `yaml:"acceptance,omitempty"`
-	Proof        string     `yaml:"proof,omitempty"`
-	Scenario     string     `yaml:"scenario,omitempty"`
-	Scope        []string   `yaml:"scope,omitempty"`
-	Protected    []string   `yaml:"protected,omitempty"`
-	Dependencies []string   `yaml:"dependencies,omitempty"`
-	Budget       GoalBudget `yaml:"budget"`
-	Status       string     `yaml:"status,omitempty"`
-	Attempts     int        `yaml:"attempts,omitempty"`
-	ElapsedMS    int64      `yaml:"elapsed_ms,omitempty"`
-	Cost         float64    `yaml:"cost,omitempty"`
-	Failure      string     `yaml:"failure,omitempty"`
-	EvidenceHash string     `yaml:"evidence_hash,omitempty"`
+	ID                 string     `yaml:"id"`
+	Type               string     `yaml:"type"`
+	Goal               string     `yaml:"goal"`
+	Acceptance         []string   `yaml:"acceptance,omitempty"`
+	Proof              string     `yaml:"proof,omitempty"`
+	Scenario           string     `yaml:"scenario,omitempty"`
+	Scope              []string   `yaml:"scope,omitempty"`
+	AllowedSideEffects []string   `yaml:"allowed_side_effects,omitempty"`
+	Protected          []string   `yaml:"protected,omitempty"`
+	Dependencies       []string   `yaml:"dependencies,omitempty"`
+	Budget             GoalBudget `yaml:"budget"`
+	AuditKind          string     `yaml:"audit_kind,omitempty"`
+	AuditChecklist     []string   `yaml:"audit_checklist,omitempty"`
+	BenchmarkMode      string     `yaml:"benchmark_mode,omitempty"`
+	BenchmarkBaseline  string     `yaml:"benchmark_baseline,omitempty"`
+	Status             string     `yaml:"status,omitempty"`
+	Attempts           int        `yaml:"attempts,omitempty"`
+	ElapsedMS          int64      `yaml:"elapsed_ms,omitempty"`
+	Cost               float64    `yaml:"cost,omitempty"`
+	Failure            string     `yaml:"failure,omitempty"`
+	EvidenceHash       string     `yaml:"evidence_hash,omitempty"`
 }
 
 type GoalApproval struct {
@@ -249,7 +258,7 @@ func GoalCheck(root, dir string) ([]string, error) {
 			stateDir, _ := StateDir(root, g.ID)
 			_ = Append(stateDir, Entry{Type: "goal_proof_baseline", Task: t.ID, Command: t.Proof,
 				ExitCode: &code, Output: Tail(out, 20)})
-			if err == nil {
+			if err == nil && t.Type != "benchmark" {
 				findings = append(findings, name+": proof already passes on the untouched project; add a failing proof")
 			}
 		}
@@ -269,7 +278,38 @@ func GoalCheck(root, dir string) ([]string, error) {
 			}
 		}
 		if t.Type == "audit" {
+			if len(t.AuditChecklist) == 0 {
+				t.AuditChecklist = defaultAuditChecklist(t.AuditKind)
+				g.Tasks[i] = t
+				_ = saveGoal(dir, g)
+			}
 			findings = append(findings, checkAuditContract(root, dir, &t)...)
+		}
+		if t.Type == "benchmark" {
+			mode := t.BenchmarkMode
+			if mode == "" {
+				mode = "comparing"
+				t.BenchmarkMode = mode
+				g.Tasks[i] = t
+				_ = saveGoal(dir, g)
+			}
+			if mode != "comparing" && mode != "baseline-setting" {
+				findings = append(findings, name+": benchmark_mode must be comparing or baseline-setting")
+			} else {
+				baselinePath := filepath.Join(dir, "evidence", "benchmark-baseline-"+t.ID+".json")
+				_, baselineErr := os.Stat(baselinePath)
+				if mode == "comparing" && baselineErr != nil {
+					if err := createBenchmarkBaseline(root, dir, &t, 10*time.Minute); err != nil {
+						findings = append(findings, name+": cannot create benchmark baseline: "+err.Error())
+					}
+				} else if mode == "baseline-setting" && baselineErr == nil {
+					findings = append(findings, name+": baseline-setting benchmark is forbidden when a baseline already exists")
+				} else if mode == "baseline-setting" {
+					if err := createBenchmarkBaseline(root, dir, &t, 10*time.Minute); err != nil {
+						findings = append(findings, name+": cannot create baseline: "+err.Error())
+					}
+				}
+			}
 		}
 	}
 	for _, s := range g.Scenarios {
@@ -330,6 +370,31 @@ func scopeOverlap(scope, protected string) bool {
 	return matched
 }
 
+func defaultAuditChecklist(kind string) []string {
+	switch strings.ToLower(strings.TrimSpace(kind)) {
+	case "dependencies":
+		return []string{
+			"dependency inventory",
+			"known vulnerability review",
+			"unused dependency review",
+		}
+	case "error handling":
+		return []string{
+			"uncaught error paths",
+			"error boundaries",
+			"log and message leakage",
+		}
+	default:
+		return []string{
+			"authentication and authorization",
+			"input validation",
+			"data exposure",
+			"dependency risk",
+			"error handling",
+		}
+	}
+}
+
 func checkAuditContract(root, dir string, t *GoalTask) []string {
 	path := filepath.Join(dir, "findings.md")
 	raw, err := os.ReadFile(path)
@@ -337,6 +402,22 @@ func checkAuditContract(root, dir string, t *GoalTask) []string {
 		return []string{t.ID + ": audit findings file is missing"}
 	}
 	var findings []string
+	text := strings.ToLower(string(raw))
+	for _, item := range t.AuditChecklist {
+		if !strings.Contains(text, strings.ToLower(item)) {
+			findings = append(findings, t.ID+": audit checklist item has no outcome: "+item)
+			continue
+		}
+		start := strings.Index(text, strings.ToLower(item))
+		end := len(text)
+		if next := strings.Index(text[start+len(item):], "\n"); next >= 0 {
+			end = start + len(item) + next
+		}
+		line := text[start:end]
+		if !strings.Contains(line, "none found") && !regexp.MustCompile(`[^\s]+:[0-9]+`).MatchString(line) {
+			findings = append(findings, t.ID+": audit checklist item needs a finding or explicit none found: "+item)
+		}
+	}
 	re := regexp.MustCompile(`([^\s` + "`" + `]+):([0-9]+)`)
 	for _, match := range re.FindAllStringSubmatch(string(raw), -1) {
 		line, _ := fmt.Sscanf(match[2], "%d")
@@ -417,6 +498,9 @@ func GoalApprove(root, dir, by string) (string, error) {
 		By: by, At: time.Now().UTC().Format(time.RFC3339),
 		Hash: hash, Snapshot: snapshot,
 	}
+	if err := writeSnapshotManifest(root, dir); err != nil {
+		return "", err
+	}
 	if err := saveGoal(dir, g); err != nil {
 		return "", err
 	}
@@ -463,6 +547,176 @@ func projectSnapshot(root string) (string, error) {
 		return "", err
 	}
 	return "sha256:" + fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+func writeSnapshotManifest(root, dir string) error {
+	manifest := map[string]string{}
+	err := filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		if info.IsDir() {
+			if rel == ".git" || strings.HasPrefix(rel, ".git/") ||
+				strings.HasPrefix(rel, "progress/goals/") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.HasPrefix(rel, "progress/goals/") {
+			return nil
+		}
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		if len(raw) > 5<<20 {
+			return nil
+		}
+		sum := sha256.Sum256(raw)
+		manifest[rel] = fmt.Sprintf("%x", sum[:])
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "snapshot.json"), append(raw, '\n'), 0o600)
+}
+
+func goalScopeViolations(root, dir string, g *GoalContract, t *GoalTask) []string {
+	if len(t.Scope) == 0 {
+		return nil
+	}
+	changed, gitProject := changedGoalFiles(root)
+	if !gitProject {
+		changed = changedFromSnapshot(root, dir)
+	}
+	var violations []string
+	for _, p := range changed {
+		allowedSideEffect := false
+		for _, side := range t.AllowedSideEffects {
+			if matched, _ := filepath.Match(side, p); matched || strings.HasPrefix(p, strings.TrimSuffix(side, "*")) {
+				allowedSideEffect = true
+				break
+			}
+		}
+		if allowedSideEffect {
+			continue
+		}
+		inScope := false
+		for _, scope := range t.Scope {
+			if matched, _ := filepath.Match(scope, p); matched {
+				inScope = true
+				break
+			}
+			if strings.HasSuffix(scope, "/") && strings.HasPrefix(p, scope) {
+				inScope = true
+				break
+			}
+		}
+		if !inScope {
+			violations = append(violations, p)
+		}
+	}
+	sort.Strings(violations)
+	return violations
+}
+
+func changedGoalFiles(root string) ([]string, bool) {
+	if err := exec.Command("git", "-C", root, "rev-parse", "--is-inside-work-tree").Run(); err != nil {
+		return nil, false
+	}
+	var files []string
+	out, err := exec.Command("git", "-C", root, "diff", "--name-only").Output()
+	if err == nil {
+		files = append(files, strings.Fields(string(out))...)
+	}
+	out, err = exec.Command("git", "-C", root, "ls-files", "--others", "--exclude-standard").Output()
+	if err == nil {
+		files = append(files, strings.Fields(string(out))...)
+	}
+	sort.Strings(files)
+	return files, true
+}
+
+func changedFromSnapshot(root, dir string) []string {
+	raw, err := os.ReadFile(filepath.Join(dir, "snapshot.json"))
+	if err != nil {
+		return nil
+	}
+	var before map[string]string
+	if json.Unmarshal(raw, &before) != nil {
+		return nil
+	}
+	now := map[string]string{}
+	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		if info.IsDir() {
+			if rel == ".git" || strings.HasPrefix(rel, "progress/goals/") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.HasPrefix(rel, "progress/goals/") {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err == nil && len(b) <= 5<<20 {
+			sum := sha256.Sum256(b)
+			now[rel] = fmt.Sprintf("%x", sum[:])
+		}
+		return nil
+	})
+	var changed []string
+	for p, hash := range now {
+		if before[p] != hash {
+			changed = append(changed, p)
+		}
+	}
+	for p := range before {
+		if _, ok := now[p]; !ok {
+			changed = append(changed, p)
+		}
+	}
+	sort.Strings(changed)
+	return changed
+}
+
+func changedGoalFilesForProtection(root, dir string, protected []string) []string {
+	if len(protected) == 0 {
+		return nil
+	}
+	changed, gitProject := changedGoalFiles(root)
+	if !gitProject {
+		changed = changedFromSnapshot(root, dir)
+	}
+	var out []string
+	for _, p := range changed {
+		for _, pattern := range protected {
+			if matched, _ := filepath.Match(pattern, p); matched ||
+				strings.HasSuffix(pattern, "/") && strings.HasPrefix(p, pattern) {
+				out = append(out, p)
+				break
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 func GoalNext(root, dir string) (string, error) {
@@ -637,6 +891,22 @@ func GoalDoneTask(root, dir, taskID string, timeout time.Duration) (bool, string
 			return false, "", fmt.Errorf("dependency %s is not verified", dep)
 		}
 	}
+	changed := goalScopeViolations(root, dir, g, t)
+	if len(changed) > 0 {
+		t.Attempts++
+		t.Status = "blocked"
+		t.Failure = "work outside approved scope: " + strings.Join(changed, ", ")
+		_ = saveGoal(dir, g)
+		return false, t.Failure, nil
+	}
+	changedProtected := changedGoalFilesForProtection(root, dir, t.Protected)
+	if len(changedProtected) > 0 {
+		t.Attempts++
+		t.Status = "blocked"
+		t.Failure = "protected files changed: " + strings.Join(changedProtected, ", ")
+		_ = saveGoal(dir, g)
+		return false, t.Failure, nil
+	}
 	t.Attempts++
 	t.StartTimeSafe(root)
 	var out string
@@ -729,6 +999,104 @@ func AppendGoalEvidence(root, goal, task, out string, err error) error {
 		ExitCode: &code, Output: Tail(out, 20)})
 }
 
+type benchmarkRecord struct {
+	At               string    `json:"at"`
+	Mode             string    `json:"mode"`
+	Result           string    `json:"result,omitempty"`
+	ChangePercent    float64   `json:"change_percent,omitempty"`
+	BaselineMedian   float64   `json:"baseline_median,omitempty"`
+	BaselineVariance float64   `json:"baseline_variance,omitempty"`
+	Samples          []float64 `json:"samples"`
+	Environment      struct {
+		OS       string `json:"os"`
+		CPUCount int    `json:"cpu_count"`
+		Load     string `json:"load,omitempty"`
+	} `json:"environment"`
+	Raw []string `json:"raw"`
+}
+
+func createBenchmarkBaseline(root, dir string, t *GoalTask, timeout time.Duration) error {
+	record, err := runBenchmark(root, t.Proof, timeout)
+	if err != nil {
+		return err
+	}
+	record.Mode = "baseline-setting"
+	if t.BenchmarkMode == "comparing" {
+		record.Mode = "comparing-baseline"
+	}
+	rawDir := filepath.Join(dir, "evidence")
+	if err := os.MkdirAll(rawDir, 0o755); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(record, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	return os.WriteFile(filepath.Join(rawDir, "benchmark-baseline-"+t.ID+".json"), raw, 0o600)
+}
+
+func runBenchmark(root, command string, timeout time.Duration) (benchmarkRecord, error) {
+	record := benchmarkRecord{At: time.Now().UTC().Format(time.RFC3339)}
+	record.Environment.OS = runtime.GOOS
+	record.Environment.CPUCount = runtime.NumCPU()
+	if load, err := os.ReadFile("/proc/loadavg"); err == nil {
+		record.Environment.Load = strings.TrimSpace(string(load))
+	}
+	numberRe := regexp.MustCompile(`[-+]?(?:\d+\.\d*|\d*\.\d+|\d+)`)
+	for i := 0; i < 5; i++ {
+		out, err := runShell(root, command, timeout)
+		record.Raw = append(record.Raw, strings.TrimSpace(out))
+		if err != nil {
+			return record, fmt.Errorf("benchmark run %d failed: %s", i+1, Tail(out, 20))
+		}
+		match := numberRe.FindString(strings.TrimSpace(out))
+		if match == "" {
+			return record, fmt.Errorf("benchmark run %d produced no harness-readable number", i+1)
+		}
+		number, err := strconv.ParseFloat(match, 64)
+		if err != nil {
+			return record, fmt.Errorf("benchmark run %d produced an invalid number", i+1)
+		}
+		record.Samples = append(record.Samples, number)
+	}
+	return record, nil
+}
+
+func median(values []float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	sorted := append([]float64(nil), values...)
+	sort.Float64s(sorted)
+	n := len(sorted)
+	if n%2 == 1 {
+		return sorted[n/2]
+	}
+	return (sorted[n/2-1] + sorted[n/2]) / 2
+}
+
+func variance(values []float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	m := median(values)
+	sum := 0.0
+	for _, v := range values {
+		d := v - m
+		sum += d * d
+	}
+	return sum / float64(len(values))
+}
+
+func coefficient(values []float64) float64 {
+	m := median(values)
+	if m == 0 {
+		return 0
+	}
+	return math.Sqrt(variance(values)) / math.Abs(m)
+}
+
 func benchmarkCheck(root, dir string, t *GoalTask, timeout time.Duration) error {
 	if t.Proof == "" {
 		return fmt.Errorf("benchmark has no harness proof command")
@@ -737,16 +1105,65 @@ func benchmarkCheck(root, dir string, t *GoalTask, timeout time.Duration) error 
 	if err := os.MkdirAll(rawDir, 0o755); err != nil {
 		return err
 	}
-	runs := 5
-	var raw []string
-	for i := 0; i < runs; i++ {
-		out, err := runShell(root, t.Proof, timeout)
-		raw = append(raw, strings.TrimSpace(out))
+	if t.BenchmarkMode == "baseline-setting" {
+		final, err := runBenchmark(root, t.Proof, timeout)
 		if err != nil {
-			return fmt.Errorf("benchmark run %d failed: %s", i+1, Tail(out, 20))
+			return err
+		}
+		final.Mode = "baseline-setting"
+		final.Result = "no comparison available"
+		raw, err := json.MarshalIndent(final, "", "  ")
+		if err != nil {
+			return err
+		}
+		raw = append(raw, '\n')
+		return os.WriteFile(filepath.Join(rawDir, "benchmark-baseline-"+t.ID+".json"), raw, 0o600)
+	}
+	baselinePath := filepath.Join(rawDir, "benchmark-baseline-"+t.ID+".json")
+	baseRaw, err := os.ReadFile(baselinePath)
+	if err != nil {
+		return fmt.Errorf("benchmark baseline is missing; run `pok goal check` first")
+	}
+	var base benchmarkRecord
+	if err := json.Unmarshal(baseRaw, &base); err != nil {
+		return fmt.Errorf("benchmark baseline is invalid")
+	}
+	final, err := runBenchmark(root, t.Proof, timeout)
+	if err != nil {
+		return err
+	}
+	baseVar := variance(base.Samples)
+	baseMedian := median(base.Samples)
+	finalMedian := median(final.Samples)
+	changePct := 0.0
+	if baseMedian != 0 {
+		changePct = ((finalMedian - baseMedian) / baseMedian) * 100
+	}
+	baseCV := coefficient(base.Samples)
+	finalCV := coefficient(final.Samples)
+	result := "inconclusive"
+	if len(base.Samples) > 0 && len(final.Samples) > 0 {
+		if math.Max(baseCV, finalCV) <= 0.15 && math.Abs(changePct) > math.Max(baseCV, finalCV)*100 {
+			if changePct < 0 {
+				result = "faster"
+			} else {
+				result = "slower"
+			}
+		} else if math.Max(baseCV, finalCV) <= 0.15 {
+			result = "within noise"
 		}
 	}
-	if err := os.WriteFile(filepath.Join(rawDir, "benchmark-"+t.ID+".txt"), []byte(strings.Join(raw, "\n---\n")+"\n"), 0o600); err != nil {
+	final.Result = result
+	final.ChangePercent = changePct
+	final.BaselineMedian = baseMedian
+	final.BaselineVariance = baseVar
+	final.Mode = t.BenchmarkMode
+	raw, err := json.MarshalIndent(final, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	if err := os.WriteFile(filepath.Join(rawDir, "benchmark-final-"+t.ID+".json"), raw, 0o600); err != nil {
 		return err
 	}
 	return nil
@@ -826,7 +1243,43 @@ func GoalReview(root, dir string) (string, error) {
 	if err := os.WriteFile(path, []byte(out), 0o644); err != nil {
 		return "", err
 	}
+	htmlOut := goalReviewHTML(g, b.String())
+	if err := os.WriteFile(filepath.Join(dir, "review.html"), []byte(htmlOut), 0o644); err != nil {
+		return "", err
+	}
 	return out, nil
+}
+
+func goalReviewHTML(g *GoalContract, markdownText string) string {
+	var b strings.Builder
+	b.WriteString("<!doctype html><html><head><meta charset=\"utf-8\"><title>Goal review</title>")
+	b.WriteString("<style>body{font-family:sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem}li{margin:.35rem 0}</style>")
+	b.WriteString("</head><body>")
+	fmt.Fprintf(&b, "<h1>Goal review</h1><h2>Goal</h2><p>%s</p><h2>Sub-tasks</h2><ul>", html.EscapeString(g.Goal))
+	for _, t := range g.Tasks {
+		marker := "NOT VERIFIED"
+		if t.Status == "done" {
+			marker = "HARNESS-VERIFIED"
+		} else if t.Status != "" {
+			marker = "AGENT-CLAIMED"
+		}
+		fmt.Fprintf(&b, "<li><strong>%s</strong>: %s (%s; evidence %s)</li>",
+			html.EscapeString(marker), html.EscapeString(t.Goal), html.EscapeString(t.ID),
+			html.EscapeString(displayEvidence(t.EvidenceHash)))
+	}
+	b.WriteString("</ul>")
+	b.WriteString("<h2>Evidence</h2><p>Use linked evidence and command output from the evidence log.</p>")
+	b.WriteString("<h2>Weak spots</h2><ul>")
+	weak := weakSpots(g)
+	if len(weak) == 0 {
+		b.WriteString("<li>No automatic weak spots found.</li>")
+	} else {
+		for _, w := range weak {
+			fmt.Fprintf(&b, "<li>%s</li>", html.EscapeString(w))
+		}
+	}
+	b.WriteString("</ul></body></html>\n")
+	return b.String()
 }
 
 func displayEvidence(hash string) string {
@@ -845,6 +1298,15 @@ func weakSpots(g *GoalContract) []string {
 	for _, t := range g.Tasks {
 		if t.Proof == "" && t.Scenario == "" {
 			out = append(out, t.ID+" has no harness proof.")
+		}
+		if t.Type == "audit" {
+			out = append(out, t.ID+" audit checklist cannot prove inspection thoroughness.")
+			if len(t.AuditChecklist) == 0 {
+				out = append(out, t.ID+" has no approved audit coverage checklist.")
+			}
+		}
+		if t.Type == "benchmark" {
+			out = append(out, t.ID+" benchmark variance and environment must be reviewed; inconclusive is an allowed result.")
 		}
 	}
 	return out
@@ -887,6 +1349,26 @@ func GoalImprove(root, dir string) ([]string, error) {
 	for _, t := range g.Tasks {
 		if t.Attempts >= 3 {
 			out = append(out, fmt.Sprintf("Task %s has many retries; suggest re-briefing or splitting.", t.ID))
+		}
+	}
+	styleRaw, _ := os.ReadFile(filepath.Join(root, "progress", "style-warnings.jsonl"))
+	styleCounts := map[string]int{}
+	for _, line := range strings.Split(string(styleRaw), "\n") {
+		var w struct {
+			Rule string `json:"rule"`
+		}
+		if json.Unmarshal([]byte(line), &w) == nil && w.Rule != "" {
+			styleCounts[w.Rule]++
+		}
+	}
+	styleKeys := make([]string, 0, len(styleCounts))
+	for k := range styleCounts {
+		styleKeys = append(styleKeys, k)
+	}
+	sort.Strings(styleKeys)
+	for _, k := range styleKeys {
+		if styleCounts[k] >= 2 {
+			out = append(out, fmt.Sprintf("Style rule %q broke %d times; rewrite the shortest sentences first.", k, styleCounts[k]))
 		}
 	}
 	if len(out) == 0 {

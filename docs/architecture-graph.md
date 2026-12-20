@@ -55,7 +55,7 @@ flowchart TD
 | research | `pok/internal/research/` | checks | cli |
 | repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
 | diffcheck | `pok/internal/diffcheck/` | checks | cli, docrules, knowledge, markdown, source |
-| pok | `pok/` | command | cli, diffcheck, harness, knowledge, plan, progress, scan, adopt, research, rules, repocheck, template |
+| pok | `pok/` | command | cli, diffcheck, docrules, harness, knowledge, plan, progress, scan, adopt, research, rules, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
 | policies | `policies/` | guidance | diffcheck, knowledge, plan, progress, adopt, repocheck, template |
 | conventions | `skills/`, `tools/`, `docs/` | guidance | pok, template, workflows, policies |
