@@ -31,3 +31,17 @@ for judgment.
 The result was not a controlled runtime. The worker could choose not to read advice, grade its own
 work or stop without an independent check. The next work adds executable boundaries, harness-owned
 evidence and a runner that owns the final gate.
+
+## Adapter decisions
+
+OpenCode provides headless `opencode run`, native project permissions and plugin/server events.
+This design uses `opencode run` as the work adapter, native permissions for protected edit and
+dangerous shell rules, and the SDK or event stream as a later structured meter source. The
+current runner starts with CLI JSON when the installed OpenCode supports it. It wraps the CLI
+because the executable in this environment is not the OpenCode agent binary, so native live
+stream validation was not possible here.
+
+Claude Code hooks map to the same boundaries. PreToolUse blocks protected writes. PostToolUse
+runs the fast check. Stop is handled by the harness, not by agent prose. Claude support needs
+a future adapter and a hook bridge. Freehand's lean prompt, model-managed context and meter are
+applied through the runner. A bash-only loop and its workflow presets are not copied.

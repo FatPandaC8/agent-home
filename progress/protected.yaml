@@ -6,6 +6,9 @@ paths:
   - go.sum
   - verify
   - templates/engineering/verify
+  - pok/verify_engine_test.go
+  - pok/internal/harness/
+  - pok/internal/progress/tasks.go
   - .github/
   - AGENTS.md
   - policies/

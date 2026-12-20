@@ -22,7 +22,8 @@ var DefaultManifest = []string{
 }
 
 type snapshot struct {
-	Hashes map[string]string `json:"hashes"`
+	Hashes   map[string]string `json:"hashes"`
+	Prefixes []string          `json:"prefixes,omitempty"`
 }
 
 func hashFile(path string) (string, error) {
@@ -44,6 +45,7 @@ func Capture(root, stateDir string, extra []string) error {
 	paths = append(paths, extra...)
 	seen := map[string]bool{}
 	s := snapshot{Hashes: map[string]string{}}
+	prefixSeen := map[string]bool{}
 	for _, rel := range paths {
 		full := filepath.Join(root, filepath.FromSlash(rel))
 		info, err := os.Stat(full)
@@ -54,6 +56,7 @@ func Capture(root, stateDir string, extra []string) error {
 			return err
 		}
 		if info.IsDir() {
+			prefixSeen[filepath.ToSlash(rel)] = true
 			err = filepath.Walk(full, func(p string, i os.FileInfo, err error) error {
 				if err != nil || i.IsDir() {
 					return err
@@ -74,6 +77,7 @@ func Capture(root, stateDir string, extra []string) error {
 				return e
 			})
 		} else {
+			prefixSeen[filepath.ToSlash(rel)] = true
 			h, e := hashFile(full)
 			if e == nil {
 				s.Hashes[filepath.ToSlash(rel)] = h
@@ -90,7 +94,12 @@ func Capture(root, stateDir string, extra []string) error {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	ordered := snapshot{Hashes: map[string]string{}}
+	prefixes := make([]string, 0, len(prefixSeen))
+	for k := range prefixSeen {
+		prefixes = append(prefixes, k)
+	}
+	sort.Strings(prefixes)
+	ordered := snapshot{Hashes: map[string]string{}, Prefixes: prefixes}
 	for _, k := range keys {
 		ordered.Hashes[k] = s.Hashes[k]
 	}
@@ -111,16 +120,42 @@ func Check(root, stateDir string) ([]string, error) {
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return nil, err
 	}
-	keys := make([]string, 0, len(s.Hashes))
+	current := map[string]string{}
+	for _, prefix := range s.Prefixes {
+		full := filepath.Join(root, filepath.FromSlash(prefix))
+		info, err := os.Stat(full)
+		if err == nil && info.IsDir() {
+			_ = filepath.Walk(full, func(p string, i os.FileInfo, err error) error {
+				if err == nil && !i.IsDir() {
+					if rel, e := filepath.Rel(root, p); e == nil {
+						if h, e := hashFile(p); e == nil {
+							current[filepath.ToSlash(rel)] = h
+						}
+					}
+				}
+				return err
+			})
+		} else if err == nil {
+			if h, e := hashFile(full); e == nil {
+				current[filepath.ToSlash(prefix)] = h
+			}
+		}
+	}
+	keys := make([]string, 0, len(s.Hashes)+len(current))
+	seen := map[string]bool{}
 	for k := range s.Hashes {
 		keys = append(keys, k)
+		seen[k] = true
+	}
+	for k := range current {
+		if !seen[k] {
+			keys = append(keys, k)
+		}
 	}
 	sort.Strings(keys)
 	var changed []string
 	for _, rel := range keys {
-		full := filepath.Join(root, filepath.FromSlash(rel))
-		h, err := hashFile(full)
-		if os.IsNotExist(err) || err != nil || h != s.Hashes[rel] {
+		if current[rel] != s.Hashes[rel] {
 			changed = append(changed, rel)
 		}
 	}

@@ -43,6 +43,9 @@ A task needs more fields as it moves on:
 | `blocked` | also `notes`: what blocks it and what it needs |
 | `done` | also `verify`: a command, run from the project root, that exits 0 only when the goal is met |
 
+When a contract protects paths, add `protected` and `contract_approved_by`. The human approves
+the contract before `pok run` launches it. The runner does not accept the contract itself.
+
 Only one task is `in-progress` at a time. Unknown fields are rejected, so a typo cannot lose
 data. `pok` rewrites the file and does not keep YAML comments.
 

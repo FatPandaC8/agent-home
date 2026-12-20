@@ -6,8 +6,7 @@ contributors and for agents that change agent-home.
 ## Context
 
 agent-home holds resources that make software projects legible and checkable for coding agents.
-It is not an agent runtime, an orchestrator or a multi-agent framework. It never runs agents. It
-shapes the repositories that agents work in.
+The optional runner wraps existing agents. It never owns or implements model and tool loops.
 
 | Component | Responsibility | Consumed by |
 | --- | --- | --- |
@@ -15,6 +14,7 @@ shapes the repositories that agents work in.
 | [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents; `pok adopt` installs them into projects' `.agents/skills/` |
 | [`skills/`](../skills/README.md) | Specialised capabilities, including skills imported from pstack with license and provenance | agents; `pok adopt` installs them into projects |
 | [`pok/`](../pok/README.md) | The CLI: deterministic operations that agents would otherwise compose by hand | agents, each project's `verify`, agent-home's own `verify` |
+| [`pok/internal/harness/`](../pok/internal/harness/harness_test.go) | Run budgets, OpenCode adapter, protected manifests and append-only evidence | `pok run` |
 | [`tools/`](../tools/README.md) | The contract every `pok` command follows | contributors |
 | [`policies/`](../policies/README.md) | Cross-project rules, each tied to the code that enforces it | agents and reviewers |
 | [`docs/`](overview.md) | agent-home's own project knowledge | contributors |
@@ -66,6 +66,8 @@ depend on higher ones.
 | Every decision records its reasons | A future session must not undo it by accident | [decisions.go](../pok/internal/docrules/decisions.go) |
 | `pok adopt` never overwrites a file, and never brings back a project-owned file that the project deleted | A project's own work comes first | [adopt.go](../pok/internal/adopt/adopt.go), [update.go](../pok/internal/adopt/update.go) |
 | Pok-owned installs land under `.agents/` and the managed `.gitignore` block lists each one | A fresh clone regenerates them with `pok adopt`; `git status` stays clean | [gitignore.go](../pok/internal/adopt/gitignore.go) |
+| `pok run` runs the final gate and protected-file referee | The agent cannot approve its own result or change the inspector | [runner.go](../pok/internal/harness/runner.go), [referee.go](../pok/internal/harness/referee.go) |
+| Harness evidence is append-only outside the project | The agent cannot rewrite or use the record as context | [evidence.go](../pok/internal/harness/evidence.go) |
 | agent-home holds no facts about one project | Shared resources stay reusable | review |
 
 ## Data flow
@@ -144,6 +146,7 @@ agent-home/
 │   ├── verify_engine_test.go     # tests the shared verify engine
 │   └── internal/
 │       ├── cli/                  # finding format, exit codes
+│       ├── harness/              # runner, adapter, referee and evidence
 │       ├── markdown/             # minimal Markdown reader, link and Mermaid checks
 │       ├── docrules/             # docs rules: size, scaffolds, decisions, ASD-STE100 style
 │       ├── source/               # which files are source code and which are tests
@@ -190,6 +193,8 @@ agent-home/
     ├── feature-graph.md
     ├── principles.md             # the five sources, mapped to mechanisms
     ├── contribution.md
+    ├── audit.md                  # enforce-or-advise audit
+    ├── knowledge-provenance.md   # provenance design
     └── decisions/                # why agent-home is built this way
 ```
 

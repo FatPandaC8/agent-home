@@ -47,6 +47,28 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRunCommandVerified(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	os.MkdirAll("progress", 0o755)
+	os.MkdirAll("bin", 0o755)
+	os.WriteFile("progress/tasks.yaml", []byte(`tasks:
+  - id: demo
+    goal: Make the gate pass
+    status: todo
+    acceptance: [gate passes]
+    verify: "true"
+`), 0o644)
+	os.WriteFile("verify", []byte("#!/bin/sh\nexit 0\n"), 0o755)
+	os.WriteFile("bin/opencode", []byte("#!/bin/sh\nexit 0\n"), 0o755)
+	t.Setenv("PATH", filepath.Join(dir, "bin")+":"+os.Getenv("PATH"))
+	var out bytes.Buffer
+	code := run([]string{"run", "--attempts", "1", "demo"}, &out, &out)
+	if code != 0 || !strings.Contains(out.String(), "verified:") {
+		t.Fatalf("pok run: code=%d\n%s", code, out.String())
+	}
+}
+
 // TestPlanCommands walks one plan through approve, next and verify. Plan
 // commands resolve paths from the working directory, as agents run them.
 func TestPlanCommands(t *testing.T) {

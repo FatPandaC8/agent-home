@@ -3,7 +3,7 @@
 Shared resources that make software projects understandable and checkable by coding agents,
 in any language and with any agent.
 
-agent-home does not run agents. It shapes the repositories they work in: a short entry point,
+agent-home shapes repositories and can run existing agents through `pok run`: a short entry point,
 one quality gate, project knowledge that is checked against the code, and progress records a
 new session can resume from.
 

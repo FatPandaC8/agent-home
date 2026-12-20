@@ -1,12 +1,12 @@
 ---
 name: task-execution
-description: Plan, check, execute, verify and report any piece of agent work through one approved DAG plan. Use when implementing a feature, fixing a bug, refactoring, or doing any task in a repository that has AGENTS.md, ./verify and progress/tasks.yaml, and when asked whether work is done.
+description: Escalate planning when a task fails twice. Use when runner attempt two fails, when work is unclear, or when a human approves a protected scope.
 ---
 
 # Task execution
 
-Every task goes through one workflow. The agent plans before it acts. A human checks the plan
-before it runs. Each result needs evidence that `pok` records.
+Planning is optional for the first attempt. The fixed task contract defines acceptance, proof and
+protected paths. The harness runs the final gate. Use this workflow only after repeated failure.
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
      a folder that holds the plan, because the plan names the same words. Look for a unique
      marker, or match a whole line with `grep -x`. A common word can already be in the file, and
      then the check can never pass.
-   - A small task can have one node. Every task has a plan.
+   - A small task can have one node. A plan is optional until repeated failure needs it.
 2. **Verify the plan.** Run `pok plan check`. It checks three criteria:
    - completeness: every node has a task, an expected output and a verification;
    - executability: ids are unique, every dependency exists, and the plan has no cycle;

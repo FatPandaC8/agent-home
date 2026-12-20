@@ -22,11 +22,12 @@ project never needs a checkout of agent-home.
 | `pok adopt update [--dry-run] [--force] [dir]` | Bring template files to the latest version, using `progress/template.lock`; keep deleted project-owned files deleted; report each conflict and exit 1; `--force` takes the template version | [template README](../templates/engineering/README.md#updating-it), when agent-home changes |
 | `pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]` | Verify the graphs, tasks, decisions, docs rules, `AGENTS.md`, links and fill markers against the project | the `knowledge` stage of every project's `verify` |
 | `pok tasks [--run] [--timeout T] [dir]` | List the to-do list, most actionable first; `--run` re-runs every proof, archived ones included, and flags regressions | [continuity](../workflows/continuity/SKILL.md), [task execution](../workflows/task-execution/SKILL.md) |
-| `pok tasks add [--acceptance A]... [--verify CMD] ID GOAL` | Add a to-do at the end of the list | [task execution](../workflows/task-execution/SKILL.md), step 1; [continuity](../workflows/continuity/SKILL.md) |
+| `pok tasks add [--acceptance A]... [--verify CMD] [--protected P]... [--contract-approved-by NAME] ID GOAL` | Add a fixed task contract at the end of the list | [task execution](../workflows/task-execution/SKILL.md), step 1; [continuity](../workflows/continuity/SKILL.md) |
 | `pok tasks start ID` | Set a task in progress and record its base commit; needs acceptance criteria and a plan | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok tasks block ID REASON` | Set a task blocked, with the reason | [task execution](../workflows/task-execution/SKILL.md), step 4 |
 | `pok tasks done [--timeout T] ID` | Run the task's proof, check its plan, and check the diff since the base against the plan's `touches` and `progress/protected.yaml`; set it done only if all pass | [task execution](../workflows/task-execution/SKILL.md), step 5 |
 | `pok tasks archive` | Move done tasks to `progress/archive/tasks.yaml` and their completed plans to `progress/archive/plans/` | [continuity](../workflows/continuity/SKILL.md), step 1 |
+| `pok run [--acceptance A]... [--verify CMD] [--protected P]... [--contract-approved-by NAME] TASK` | Create or read a fixed contract, launch OpenCode headlessly, retry with budgets and run the harness-owned final gate | autonomous runner |
 | `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |
@@ -47,6 +48,7 @@ findings, `2` usage error. Every finding reads `file:line: problem → fix`.
 | [`internal/markdown/`](internal/markdown/markdown.go) | Minimal Markdown reader; link, anchor and Mermaid checks |
 | [`internal/docrules/`](internal/docrules/docrules.go) | Docs rules: size, scaffolds, decision records, ASD-STE100 style |
 | [`internal/progress/`](internal/progress/tasks.go) | `tasks.yaml` schema, status changes and the proof runner |
+| [`internal/harness/`](internal/harness/runner.go) | Run budgets, adapters, protected manifests and append-only evidence |
 | [`internal/knowledge/`](internal/knowledge/knowledge.go) | `pok check knowledge` |
 | [`internal/scan/`](internal/scan/scan.go) | `pok scan` |
 | [`internal/adopt/`](internal/adopt/adopt.go) | `pok adopt` |

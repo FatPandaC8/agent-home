@@ -40,7 +40,7 @@ Usage:
   pok check repo [dir]         agent-home self-checks: structure, links, skills, policies, imports
   pok tasks [--run] [--timeout T] [--progress-dir D] [dir]
                                list the to-do list; --run re-runs each task's verify command
-  pok tasks add [--acceptance A]... [--verify CMD] ID GOAL
+  pok tasks add [--acceptance A]... [--verify CMD] [--protected P]... [--contract-approved-by NAME] ID GOAL
                                add a to-do at the end of the list
   pok tasks start ID           move a task to in-progress; needs acceptance and a plan
   pok tasks block ID REASON    mark a task blocked, with the reason
@@ -456,12 +456,16 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
 	var acceptance list
+	var protected list
 	verify := new(string)
+	approvedBy := new(string)
 	timeout := new(time.Duration)
 	switch sub {
 	case "add":
 		fs.Var(&acceptance, "acceptance", "an observable condition that means done (repeat for more)")
+		fs.Var(&protected, "protected", "additional protected path or glob (repeat)")
 		verify = fs.String("verify", "", "the command that proves the task, run from the project root")
+		approvedBy = fs.String("contract-approved-by", "", "human who approved the fixed contract")
 	case "done":
 		timeout = fs.Duration("timeout", 10*time.Minute, "timeout for the proof")
 	}
@@ -489,6 +493,11 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 				Fix: "choose another id; never reuse one"}})
 		}
 		findings = f.Add(id, fs.Arg(1), acceptance, *verify)
+		if len(findings) == 0 {
+			t := f.Task(id)
+			t.Protected = append([]string(nil), protected...)
+			t.ApprovedBy = *approvedBy
+		}
 	case "start":
 		_, err := os.Stat(planPath)
 		findings = f.Start(id, err == nil, planPath, progress.Head("."))
