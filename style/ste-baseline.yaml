@@ -1,0 +1,195 @@
+violations:
+    INSTALL.md:
+        passive_voice: 1
+    README.md:
+        passive_voice: 1
+        sentence_length: 1
+    docs/architecture.md:
+        banned_word: 1
+        passive_voice: 1
+    docs/audit.md:
+        paragraph_length: 1
+        passive_voice: 2
+        sentence_length: 1
+    docs/contribution.md:
+        banned_word: 2
+        passive_voice: 2
+        sentence_length: 1
+    docs/decisions/0001-go-cli-standard-library-only.md:
+        banned_word: 1
+    docs/decisions/0004-one-gate-shared-engine.md:
+        passive_voice: 1
+    docs/decisions/0005-skills-single-source.md:
+        banned_word: 1
+    docs/decisions/0008-docs-rules.md:
+        banned_word: 1
+    docs/decisions/0009-tasks-carry-proof.md:
+        passive_voice: 1
+    docs/decisions/0010-yaml-plans-and-declared-dependencies.md:
+        banned_word: 1
+        passive_voice: 1
+    docs/decisions/0011-approved-dag-plans.md:
+        passive_voice: 1
+    docs/decisions/0012-projects-carry-workflows-and-require-pok.md:
+        banned_word: 1
+        passive_voice: 3
+    docs/decisions/0013-tasks-yaml-todo-list.md:
+        banned_word: 1
+        paragraph_length: 1
+        passive_voice: 1
+    docs/decisions/0014-diff-checks-need-decision-records.md:
+        banned_word: 1
+        sentence_length: 1
+    docs/decisions/0015-signed-plan-approvals.md:
+        banned_word: 2
+        paragraph_length: 1
+        passive_voice: 1
+        sentence_length: 1
+    docs/decisions/0016-graph-coverage-and-architecture-stage.md:
+        banned_word: 2
+        passive_voice: 1
+    docs/decisions/0017-human-runs-plan-approval.md:
+        passive_voice: 3
+        sentence_length: 1
+    docs/decisions/0018-adopt-update.md:
+        passive_voice: 1
+    docs/decisions/0019-adopt-update-conflicts.md:
+        passive_voice: 2
+    docs/decisions/0020-plan-status-and-archive.md:
+        passive_voice: 1
+    docs/decisions/0021-no-language-adapters.md:
+        banned_word: 1
+        sentence_length: 1
+    docs/decisions/0022-approval-by-protected-paths.md:
+        banned_word: 1
+        paragraph_length: 1
+        passive_voice: 1
+    docs/decisions/0024-adopt-installs-under-agents-dir.md:
+        banned_word: 1
+        passive_voice: 3
+        sentence_length: 2
+    docs/decisions/0025-adopt-keeps-deleted-files.md:
+        banned_word: 1
+        paragraph_length: 1
+        passive_voice: 2
+    docs/decisions/0026-permanent-mistake-controls.md:
+        banned_word: 1
+        passive_voice: 1
+    docs/knowledge-provenance.md:
+        banned_word: 1
+    docs/threat-model.md:
+        banned_word: 1
+    docs/trial.md:
+        banned_word: 1
+        passive_voice: 1
+    pok/README.md:
+        banned_word: 1
+    policies/README.md:
+        banned_word: 2
+        paragraph_length: 2
+        passive_voice: 7
+        sentence_length: 1
+    progress/handoff.md:
+        banned_word: 1
+        passive_voice: 1
+    skills/README.md:
+        passive_voice: 5
+    skills/architect/PROVENANCE.md:
+        passive_voice: 1
+    skills/architect/SKILL.md:
+        sentence_length: 2
+    skills/arena/PROVENANCE.md:
+        passive_voice: 5
+        sentence_length: 2
+    skills/arena/SKILL.md:
+        paragraph_length: 4
+        passive_voice: 4
+        sentence_length: 7
+    skills/correct/PROVENANCE.md:
+        passive_voice: 1
+    skills/correct/SKILL.md:
+        passive_voice: 1
+        sentence_length: 2
+    skills/how/PROVENANCE.md:
+        passive_voice: 2
+    skills/how/SKILL.md:
+        sentence_length: 1
+    skills/in-your-own-words/PROVENANCE.md:
+        passive_voice: 1
+    skills/principle-laziness-protocol/PROVENANCE.md:
+        passive_voice: 1
+    skills/principle-prove-it-works/PROVENANCE.md:
+        passive_voice: 1
+    skills/principle-prove-it-works/SKILL.md:
+        banned_word: 1
+        sentence_length: 1
+    skills/principle-redesign-from-first-principles/PROVENANCE.md:
+        passive_voice: 1
+    skills/principle-separate-before-serializing-shared-state/PROVENANCE.md:
+        passive_voice: 1
+    skills/principle-separate-before-serializing-shared-state/SKILL.md:
+        passive_voice: 1
+        sentence_length: 1
+    skills/reflect/PROVENANCE.md:
+        passive_voice: 3
+        sentence_length: 1
+    skills/reflect/SKILL.md:
+        passive_voice: 1
+        sentence_length: 3
+    skills/sharpen/PROVENANCE.md:
+        passive_voice: 1
+    skills/sharpen/SKILL.md:
+        passive_voice: 1
+    skills/why/PROVENANCE.md:
+        passive_voice: 1
+    skills/why/SKILL.md:
+        sentence_length: 1
+    templates/engineering/.agents/enforcement/README.md:
+        banned_word: 3
+        passive_voice: 1
+    templates/engineering/INSTALL.md:
+        passive_voice: 1
+    templates/engineering/README.md:
+        passive_voice: 3
+        sentence_length: 2
+    templates/engineering/progress/README.md:
+        banned_word: 1
+        paragraph_length: 2
+        passive_voice: 1
+    templates/engineering/progress/handoff.md:
+        banned_word: 1
+        passive_voice: 1
+        sentence_length: 1
+    templates/engineering/project-knowledge/architecture-graph.md:
+        banned_word: 1
+        passive_voice: 2
+    templates/engineering/project-knowledge/architecture.md:
+        banned_word: 2
+    templates/engineering/project-knowledge/decisions/0000-template.md:
+        banned_word: 1
+    templates/engineering/project-knowledge/feature-graph.md:
+        banned_word: 2
+        passive_voice: 2
+    templates/engineering/workflows/README.md:
+        sentence_length: 1
+    templates/research/brief.md:
+        sentence_length: 1
+    testdata/scan/polyglot-with-ci/AGENTS.md:
+        sentence_length: 1
+    tools/README.md:
+        banned_word: 2
+        passive_voice: 1
+    workflows/continuity/SKILL.md:
+        one_instruction: 7
+        passive_voice: 3
+        sentence_length: 2
+    workflows/initialization/SKILL.md:
+        one_instruction: 8
+        passive_voice: 1
+        sentence_length: 4
+    workflows/orchestrator.md:
+        one_instruction: 1
+        sentence_length: 1
+    workflows/task-execution/SKILL.md:
+        passive_voice: 3
+        sentence_length: 1

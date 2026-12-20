@@ -14,9 +14,9 @@ This is the agent setup path. The agent chooses native hooks. The guard gate rem
 7. Run `pok done <task>` for completion. Do not edit `tasks.yaml` to mark done.
 8. Run `pok doctor .`.
 
-`pok doctor` creates temporary canaries. It tests git hooks, protected edits, evidence tampering and
-done without evidence. It labels native hooks and branch protection as advisory when it cannot test
-the agent or repository administrator.
+`pok doctor` creates temporary canaries.
+It tests git hooks, protected edits, evidence tampering and completion without evidence.
+It marks native hooks and branch protection as advisory.
 
 Set the CI check as required in branch protection. CI runs `./verify`, task proofs and `pok check diff`.
 Local git hooks can be deleted or bypassed with shell access. CI catches the result before merge.

@@ -31,7 +31,7 @@ and project knowledge that is checked against the code.
    - Start from the tool `pok scan` found for that category. Prefer the project's existing
      command (for example `npm run lint`) over a new one.
    - Write the stage body yourself with the project's tools. `.agents/enforcement/README.md` says what
-     each stage must check. agent-home ships no ready-made commands.
+     each stage check. agent-home ships no ready-made commands.
    - Run `./verify <stage>` after each.
    - If the stage fails on existing code: apply purely mechanical fixes (the formatter) in
      their own commit. Otherwise ask the human whether to fix now or use the tool's baseline

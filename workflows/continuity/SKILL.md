@@ -5,8 +5,8 @@ description: Leave work resumable by a session with no memory of this one, and r
 
 # Continuity
 
-The next session will not remember this one. Everything it needs must be in the repository,
-and every claim must be re-checkable by a command.
+The next session will not remember this one. Keep all needed facts in the repository.
+Make every claim re-checkable by a command.
 
 ## Steps
 

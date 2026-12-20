@@ -1,0 +1,25 @@
+max_sentence_length:
+  procedure: 20
+  description: 25
+max_paragraph_length: 6
+banned_words:
+  utilize: use
+  perform: do
+  shall: will
+  must: do
+allowed_technical_terms:
+  - Markdown
+  - HTML
+  - Go
+  - OpenCode
+  - agent-home
+passive_voice_limit: 0
+one_instruction_per_sentence_for_procedures: true
+doc_type_map:
+  "AGENTS.md": description
+  "workflows/**": procedure
+  "**/workflows/**": procedure
+  "templates/engineering/verify": procedure
+  "verify": procedure
+  "**/*.md": description
+fail_rules: []

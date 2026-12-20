@@ -1,13 +1,11 @@
 # AGENTS.md
 
-agent-home is a shared, agent-neutral harness layer for coding agents.
+agent-home gives coding agents a shared, agent-neutral harness.
+Run `./verify --fast` during work. Run `./verify` to finish.
+Read [architecture](docs/architecture.md), [feature graph](docs/feature-graph.md), [architecture graph](docs/architecture-graph.md), [tasks](progress/tasks.yaml), [handoff](progress/handoff.md), and [continuity](workflows/continuity/SKILL.md).
 
-Done means `./verify` passes. Use `./verify --fast` during work. Use the full gate to finish.
+## Chat style (advisory)
 
-- Read [architecture](docs/architecture.md), [feature graph](docs/feature-graph.md) and
-  [architecture graph](docs/architecture-graph.md) for structure.
-- Read [tasks](progress/tasks.yaml) and [handoff](progress/handoff.md) for current work.
-- Add a Go module only with a decision record.
-- Edit `templates/engineering/verify` first, then copy its engine to `verify`.
-- Update the layout and both graphs in the same change.
-- End with [continuity](workflows/continuity/SKILL.md).
+Good: Run `./verify --fast`. Then read the result.
+
+Bad: You should probably run checks and maybe continue when it looks acceptable.

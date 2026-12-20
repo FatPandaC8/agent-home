@@ -23,6 +23,7 @@ flowchart LR
 | Knowledge check | `pok/internal/knowledge/` | `pok/internal/knowledge/knowledge_test.go`, `testdata/knowledge/valid/` | `templates/engineering/.agents/enforcement/README.md` |
 | Task tracking, proofs and archive | `pok/internal/progress/` | `pok/internal/progress/tasks_test.go`, `pok/internal/plan/archive_test.go` | `templates/engineering/progress/README.md` |
 | Docs rules (scaffold, size, decisions, ASD-STE100) | `pok/internal/docrules/` | `pok/internal/docrules/docrules_test.go`, `pok/internal/docrules/ste_test.go` | `docs/decisions/0008-docs-rules.md` |
+| Documentation style gate | `pok/internal/docrules/style.go`, `style/ste.yaml` | `pok/internal/docrules/style_test.go` | `docs/style.md` |
 | Task plans (DAG, status, approval, evidence) | `pok/internal/plan/`, `workflows/task-execution/SKILL.md` | `pok/internal/plan/plan_test.go` | `templates/engineering/progress/plans/README.md` |
 | Diff checks (weakened checks, structural changes) | `pok/internal/diffcheck/` | `pok/internal/diffcheck/diffcheck_test.go` | `docs/decisions/0014-diff-checks-need-decision-records.md` |
 | Graph coverage and architecture stage | `pok/internal/knowledge/coverage.go`, `pok/internal/source/` | `pok/internal/knowledge/coverage_test.go`, `pok/internal/source/source_test.go` | `docs/decisions/0016-graph-coverage-and-architecture-stage.md` |

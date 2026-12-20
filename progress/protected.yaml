@@ -14,3 +14,5 @@ paths:
   - policies/
   - docs/decisions/
   - docs/architecture-graph.md
+  - style/ste.yaml
+  - style/ste-baseline.yaml
