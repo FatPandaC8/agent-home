@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -43,6 +44,47 @@ func TestEvidenceAndReferee(t *testing.T) {
 	}
 }
 
+func TestGuardInstallIsIdempotent(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("git", "-C", root, "init", "-q")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v\n%s", err, out)
+	}
+	first, err := GuardInstall(root)
+	if err != nil || len(first) != 2 {
+		t.Fatalf("first install: %v %v", first, err)
+	}
+	second, err := GuardInstall(root)
+	if err != nil || len(second) != 0 {
+		t.Fatalf("second install: %v %v", second, err)
+	}
+}
+
+func TestEvidenceChainTamper(t *testing.T) {
+	dir := t.TempDir()
+	code := 0
+	if err := Append(dir, Entry{Type: "done", Status: "done", ExitCode: &code}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "evidence.jsonl")
+	ok, _, err := VerifyChain(path)
+	if err != nil || !ok {
+		t.Fatalf("chain: %v %v", ok, err)
+	}
+	raw, _ := os.ReadFile(path)
+	raw = append(raw, []byte("{}\n")...)
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ok, _, err = VerifyChain(path)
+	if err != nil || ok {
+		t.Fatalf("tampered chain accepted: %v %v", ok, err)
+	}
+}
+
 func TestRunnerVerifiedAndEscalated(t *testing.T) {
 	root := t.TempDir()
 	os.WriteFile(filepath.Join(root, "verify"), []byte("#!/bin/sh\nexit 0\n"), 0o755)
@@ -63,5 +105,27 @@ func TestRunnerVerifiedAndEscalated(t *testing.T) {
 	})
 	if err != nil || fail.Status != "escalated" {
 		t.Fatalf("fail: %v %+v", err, fail)
+	}
+}
+
+func TestScriptAdapterRetry(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, "verify"), []byte("#!/bin/sh\nexit 0\n"), 0o755)
+	state, err := Run(Options{
+		Root: root, Task: "script", Goal: "script", Acceptance: []string{"gate passes"},
+		Verify: "./verify", Attempts: 2, AttemptTimeout: time.Second,
+		TimeLimit: time.Second, Adapter: ScriptAdapter{Command: "echo start; exit 0"},
+	})
+	if err != nil || state.Status != "verified" {
+		t.Fatalf("script adapter: %v %+v", err, state)
+	}
+
+	state, err = Run(Options{
+		Root: root, Task: "script-fail", Goal: "fail", Acceptance: []string{"gate passes"},
+		Verify: "./verify", Attempts: 2, AttemptTimeout: time.Second,
+		TimeLimit: time.Second, Adapter: ScriptAdapter{Command: "printf '#!/bin/sh\\nexit 1\\n' > verify; exit 1"},
+	})
+	if err != nil || state.Status != "escalated" {
+		t.Fatalf("script fail: %v %+v", err, state)
 	}
 }

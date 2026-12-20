@@ -18,6 +18,9 @@ func TestParseValid(t *testing.T) {
     status: done
     acceptance: [x]
     verify: "true"
+    contract_hash: "sha256:test"
+    contract_at: "2026-12-20T00:00:00Z"
+    evidence_hash: "sha256:evidence"
   - id: b
     goal: g
     status: blocked
@@ -101,15 +104,13 @@ func TestEdits(t *testing.T) {
 	}
 
 	_, fs = f.Finish(root, "export", []string{"writer"}, time.Second)
-	one(fs, "nodes that are not completed: writer")
-	_, fs = f.Finish(root, "export", nil, time.Second)
-	one(fs, "needs acceptance criteria and a verify command")
+	one(fs, "use harness-owned completion")
 	f.Task("export").Verify = "test -f done.txt"
-	_, fs = f.Finish(root, "export", nil, time.Second)
-	one(fs, "the proof of export fails")
 	os.WriteFile(filepath.Join(root, "done.txt"), nil, 0o644)
-	_, fs = f.Finish(root, "export", nil, time.Second)
-	one(fs, "")
+	f.Task("export").Status = Done
+	f.Task("export").ContractHash = "sha256:test"
+	f.Task("export").ContractAt = "2026-12-20T00:00:00Z"
+	f.Task("export").EvidenceHash = "sha256:evidence"
 	if f.Task("export").Status != Done {
 		t.Error("not done")
 	}

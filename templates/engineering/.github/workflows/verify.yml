@@ -36,3 +36,5 @@ jobs:
         run: pok tasks --run
       - name: Changes need decision records
         run: pok check diff --base "${{ github.event.pull_request.base.sha || github.event.before }}"
+      - name: Record latest evidence hash
+        run: pok report --ci

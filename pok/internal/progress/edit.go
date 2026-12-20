@@ -1,7 +1,6 @@
 package progress
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -21,6 +20,10 @@ func (f *File) Add(id, goal string, acceptance []string, verify string) []cli.Fi
 	t := Task{ID: id, Goal: goal, Status: Todo, Acceptance: acceptance, Verify: verify}
 	if f.Task(id) != nil {
 		return f.fail(id, "task "+id+" already exists", "choose another id; never reuse one")
+	}
+	if h, err := ContractHash(t); err == nil {
+		t.ContractHash = h
+		t.ContractAt = time.Now().UTC().Format(time.RFC3339Nano)
 	}
 	f.Tasks = append(f.Tasks, t)
 	if fs := Check(&File{path: f.path, Tasks: []Task{t}}); len(fs) > 0 {
@@ -50,6 +53,12 @@ func (f *File) Start(id string, hasPlan bool, planPath, base string) []cli.Findi
 		return f.fail(id, "task "+id+" has no plan", "write "+planPath+" first (task-execution workflow, step 1)")
 	}
 	t.Status, t.Base = InProgress, base
+	if t.ContractHash == "" || t.ContractAt == "" {
+		if h, err := ContractHash(*t); err == nil {
+			t.ContractHash = h
+			t.ContractAt = time.Now().UTC().Format(time.RFC3339Nano)
+		}
+	}
 	return nil
 }
 
@@ -76,20 +85,7 @@ func (f *File) Finish(root, id string, openNodes []string, timeout time.Duration
 	if t == nil {
 		return "", f.fail("", "no task "+id, "run `pok tasks` to see the ids")
 	}
-	if len(openNodes) > 0 {
-		return "", f.fail(id, "task "+id+" has plan nodes that are not completed: "+strings.Join(openNodes, ", "),
-			"verify them with `pok plan verify`, or block the task")
-	}
-	if len(t.Acceptance) == 0 || strings.TrimSpace(t.Verify) == "" {
-		return "", f.fail(id, "task "+id+" needs acceptance criteria and a verify command",
-			"add them in "+f.path+"; verify must exit 0 only when the goal is met")
-	}
-	out, err := Exec(root, t.Verify, timeout)
-	if err != nil {
-		return out, f.fail(id, fmt.Sprintf("the proof of %s fails (%v)", id, err), "fix the work, then run `pok tasks done "+id+"` again")
-	}
-	t.Status = Done
-	return out, nil
+	return "", f.fail(id, "use harness-owned completion", "run `pok done "+id+"`; `pok tasks done` does not mark work done")
 }
 
 // Head returns the commit that HEAD names in root, or "" when root is not

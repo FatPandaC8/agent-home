@@ -15,6 +15,9 @@ const archiveTasks = `tasks:
     status: done
     acceptance: [a]
     verify: "true"
+    contract_hash: "sha256:test"
+    contract_at: "2026-12-20T00:00:00Z"
+    evidence_hash: "sha256:evidence"
   - id: b
     goal: B
     status: todo
@@ -23,6 +26,9 @@ const archiveTasks = `tasks:
     status: done
     acceptance: [c]
     verify: "true"
+    contract_hash: "sha256:test"
+    contract_at: "2026-12-20T00:00:00Z"
+    evidence_hash: "sha256:evidence"
 `
 
 func archiveRoot(t *testing.T, planStatus Status) string {
@@ -97,6 +103,9 @@ func TestCheckArchive(t *testing.T) {
     status: done
     acceptance: [x]
     verify: "true"
+    contract_hash: "sha256:test"
+    contract_at: "2026-12-20T00:00:00Z"
+    evidence_hash: "sha256:evidence"
 `), 0o644)
 	os.WriteFile(filepath.Join(root, "progress/archive/plans/x.yaml"), []byte(strings.Replace(valid, "task: demo", "task: x", 1)), 0o644)
 	os.WriteFile(filepath.Join(root, "progress/archive/plans/y.yaml"), []byte(strings.Replace(valid, "task: demo", "task: y", 1)), 0o644)

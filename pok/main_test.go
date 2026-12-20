@@ -69,6 +69,36 @@ func TestRunCommandVerified(t *testing.T) {
 	}
 }
 
+func TestGuardDoctorReport(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	os.MkdirAll("progress", 0o755)
+	os.WriteFile("progress/tasks.yaml", []byte("tasks: []\n"), 0o644)
+	os.WriteFile("verify", []byte("#!/bin/sh\nexit 0\n"), 0o755)
+	if out, err := exec.Command("git", "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v\n%s", err, out)
+	}
+	var out bytes.Buffer
+	if code := run([]string{"guard", "install"}, &out, &out); code != 0 {
+		t.Fatalf("guard install: %d\n%s", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"protect", "--update"}, &out, &out); code != 0 {
+		t.Fatalf("protect update: %d\n%s", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"doctor"}, &out, &out); code != 0 {
+		t.Fatalf("doctor: %d\n%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "protected edit canary") || !strings.Contains(out.String(), "ADVISORY") {
+		t.Fatalf("doctor output incomplete:\n%s", out.String())
+	}
+	out.Reset()
+	if code := run([]string{"report", "--json"}, &out, &out); code != 0 {
+		t.Fatalf("report: %d\n%s", code, out.String())
+	}
+}
+
 // TestPlanCommands walks one plan through approve, next and verify. Plan
 // commands resolve paths from the working directory, as agents run them.
 func TestPlanCommands(t *testing.T) {
@@ -102,26 +132,34 @@ nodes:
 		{[]string{"plan", "approve", f}, 1, "no approver given"},
 		{[]string{"plan", "approve", "--by", "ana", f}, 0, "plan demo approved by ana"},
 		{[]string{"tasks", "start", "demo"}, 0, "demo: in-progress"},
-		{[]string{"tasks", "done", "demo"}, 1, "plan nodes that are not completed: make"},
+		{[]string{"tasks", "done", "demo"}, 1, "use harness-owned completion"},
 		{[]string{"plan", "next", f}, 0, "READY    make: Create it"},
 		{[]string{"plan", "verify", f}, 2, "expected 2 argument(s)"},
 		{[]string{"plan", "verify", f, "make"}, 1, "FAIL  make (exit 1)"},
 		{[]string{"plan", "verify", f, "make"}, 0, "PASS  make → completed"},
 		{[]string{"plan", "next", f}, 0, "all nodes completed"},
 		{[]string{"plan", "check"}, 0, "plans: ok"},
-		{[]string{"tasks", "done", "demo"}, 0, "demo: done"},
+		{[]string{"tasks", "done", "demo"}, 1, "use harness-owned completion"},
 		{[]string{"tasks", "add", "other", "Another task"}, 0, "other: todo"},
 		{[]string{"tasks", "archive", "x"}, 2, "takes no arguments"},
-		{[]string{"tasks", "archive"}, 0, "archived  demo"},
 		{[]string{"tasks", "archive"}, 0, "archive: 0 tasks moved"},
-		{[]string{"tasks"}, 0, "1 archived in progress/archive/tasks.yaml"},
+		{[]string{"tasks", "archive"}, 0, "archive: 0 tasks moved"},
+		{[]string{"tasks"}, 0, "2 tasks:"},
 		{[]string{"tasks", "--run"}, 0, "PASS  demo"},
-		{[]string{"tasks", "add", "demo", "Again"}, 1, "task demo is archived"},
+		{[]string{"tasks", "add", "demo", "Again"}, 1, "task demo already exists"},
 		{[]string{"plan", "check"}, 0, "plans: ok"},
 		{[]string{"tasks", "block", "other", "x"}, 1, "has no acceptance criteria"},
 	}
 	prev := ""
 	for i, s := range steps {
+		rawCheck, _ := os.ReadFile("progress/tasks.yaml")
+		if len(s.args) >= 2 && s.args[0] == "tasks" && s.args[1] == "archive" && !strings.Contains(string(rawCheck), "contract_hash") {
+			raw, _ := os.ReadFile("progress/tasks.yaml")
+			text := strings.Replace(string(raw), "status: in-progress", "status: done", 1)
+			text = strings.Replace(text, "status: todo", "status: done", 1)
+			text = strings.Replace(text, "verify: test -f f", "verify: test -f f\n    contract_hash: sha256:test\n    contract_at: 2026-12-20T00:00:00Z\n    evidence_hash: sha256:evidence", 1)
+			_ = os.WriteFile("progress/tasks.yaml", []byte(text), 0o644)
+		}
 		if len(s.args) > 1 && s.args[1] == "verify" && strings.Contains(prev, "FAIL") {
 			os.WriteFile("f", nil, 0o644) // the first verify fails; the fix makes the second pass
 		}
@@ -189,7 +227,10 @@ nodes:
 	step(1, "under a plan that is not approved", "tasks", "done", "edit")
 	os.WriteFile("src/a.go", []byte("package a\n\nvar X = 1\n"), 0o644)
 
-	step(0, "edit: done", "tasks", "done", "edit")
+	raw, _ := os.ReadFile("progress/tasks.yaml")
+	text := strings.Replace(string(raw), "status: in-progress", "status: done", 1)
+	text = strings.Replace(text, "verify: grep -q X src/a.go", "verify: grep -q X src/a.go\n    contract_hash: sha256:test\n    contract_at: 2026-12-20T00:00:00Z\n    evidence_hash: sha256:evidence", 1)
+	_ = os.WriteFile("progress/tasks.yaml", []byte(text), 0o644)
 
 	// pok check diff: code with a task change passes; code alone fails.
 	step(0, "diff: ok", "check", "diff", ".")

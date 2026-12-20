@@ -31,6 +31,28 @@ type OpenCodeAdapter struct {
 	Binary string
 }
 
+// ScriptAdapter runs a tiny fake agent command. It is for tests and no model
+// or harness-specific output parsing is required.
+type ScriptAdapter struct {
+	Command string
+}
+
+func (a ScriptAdapter) Run(ctx context.Context, root, prompt string) (Result, error) {
+	start := time.Now()
+	cmd := exec.CommandContext(ctx, "sh", "-c", a.Command)
+	cmd.Dir = root
+	out, err := cmd.CombinedOutput()
+	code := 0
+	if err != nil {
+		if ee, ok := err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		} else {
+			code = 2
+		}
+	}
+	return Result{Output: string(out), ExitCode: code, DurationMS: time.Since(start).Milliseconds()}, nil
+}
+
 func (a OpenCodeAdapter) Run(ctx context.Context, root, prompt string) (Result, error) {
 	binary := a.Binary
 	if binary == "" {

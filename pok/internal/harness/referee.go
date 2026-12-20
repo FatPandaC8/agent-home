@@ -14,11 +14,16 @@ var DefaultManifest = []string{
 	"verify",
 	"templates/engineering/verify",
 	"pok/verify_engine_test.go",
-	"progress/tasks.yaml",
+	"pok/internal/harness/",
+	"pok/internal/progress/",
+	"pok/main.go",
 	"progress/protected.yaml",
 	"policies/",
 	".github/workflows/verify.yml",
 	"AGENTS.md",
+	"INSTALL.md",
+	".git/hooks/pre-commit",
+	".git/hooks/pre-push",
 }
 
 type snapshot struct {

@@ -8,6 +8,9 @@ package progress
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -39,15 +42,18 @@ var statusOrder = []string{InProgress, Blocked, Todo, Done}
 
 // Task is one to-do item.
 type Task struct {
-	ID         string   `yaml:"id"`
-	Goal       string   `yaml:"goal"`
-	Status     string   `yaml:"status"`
-	Acceptance []string `yaml:"acceptance,omitempty"`
-	Verify     string   `yaml:"verify,omitempty"`
-	Protected  []string `yaml:"protected,omitempty,flow"`
-	ApprovedBy string   `yaml:"contract_approved_by,omitempty"`
-	Notes      string   `yaml:"notes,omitempty"`
-	Base       string   `yaml:"base,omitempty"` // the commit the task started from, written by Start
+	ID           string   `yaml:"id"`
+	Goal         string   `yaml:"goal"`
+	Status       string   `yaml:"status"`
+	Acceptance   []string `yaml:"acceptance,omitempty"`
+	Verify       string   `yaml:"verify,omitempty"`
+	Protected    []string `yaml:"protected,omitempty,flow"`
+	ApprovedBy   string   `yaml:"contract_approved_by,omitempty"`
+	ContractHash string   `yaml:"contract_hash,omitempty"`
+	ContractAt   string   `yaml:"contract_at,omitempty"`
+	EvidenceHash string   `yaml:"evidence_hash,omitempty"`
+	Notes        string   `yaml:"notes,omitempty"`
+	Base         string   `yaml:"base,omitempty"` // the commit the task started from, written by Start
 }
 
 // File is the whole tasks.yaml document.
@@ -70,6 +76,27 @@ func (f *File) Task(id string) *Task {
 		}
 	}
 	return nil
+}
+
+// ContractHash returns a stable hash of the fixed task outcome fields.
+func ContractHash(t Task) (string, error) {
+	value := struct {
+		Goal       string
+		Acceptance []string
+		Verify     string
+		Protected  []string
+		ApprovedBy string
+	}{
+		Goal: t.Goal, Acceptance: t.Acceptance, Verify: t.Verify,
+		Protected: t.Protected, ApprovedBy: t.ApprovedBy,
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return "", err
+
+	}
+	sum := sha256.Sum256(raw)
+	return "sha256:" + hex.EncodeToString(sum[:]), nil
 }
 
 var (

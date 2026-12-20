@@ -6,6 +6,9 @@ tasks:
     acceptance:
       - valid credentials return a session
     verify: test -f tests/test_login.py
+    contract_hash: "sha256:test"
+    contract_at: "2026-12-20T00:00:00Z"
+    evidence_hash: "sha256:evidence"
   - id: export-csv
     goal: Invoices export as CSV
     status: todo

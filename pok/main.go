@@ -49,6 +49,12 @@ Usage:
   pok tasks archive            move done tasks and their plans to progress/archive/
   pok run [--acceptance A]... [--verify CMD] [--protected P]... [--contract-approved-by NAME] TASK
                                launch an OpenCode run with a fixed contract and harness-owned verification
+  pok guard install [dir]      install chained pre-commit and pre-push guards
+  pok guard check [dir]        run the protected-file check and full gate
+  pok protect [--update] [dir]  check or explicitly update the human-owned protection manifest
+  pok done [--timeout T] ID     harness-owned task completion
+  pok doctor [dir]             test guard controls and report advisory controls
+  pok report [--json] [dir]    summarize harness evidence
   pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
   pok plan approve --by NAME FILE
@@ -94,6 +100,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return planCmd(args[1:], stdout, stderr)
 	case "run":
 		return runCmd(args[1:], stdout, stderr)
+	case "guard":
+		return guardCmd(args[1:], stdout, stderr)
+	case "protect":
+		return protectCmd(args[1:], stdout, stderr)
+	case "done":
+		return doneCmd(args[1:], stdout, stderr)
+	case "doctor":
+		return doctorCmd(args[1:], stdout, stderr)
+	case "report":
+		return reportCmd(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version())
 		return cli.ExitOK
@@ -169,6 +185,270 @@ func tasks(args []string, stdout, stderr io.Writer) int {
 	// Archived proofs still run: they guard against regressions.
 	all := &progress.File{Tasks: append(append([]progress.Task{}, arch.Tasks...), f.Tasks...)}
 	return progress.ReportRun(stdout, progress.Run(dir, all, *timeout))
+}
+
+func guardCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "pok guard: use install or check")
+		return cli.ExitUsage
+	}
+	sub, rest := args[0], args[1:]
+	fs := flag.NewFlagSet("pok guard "+sub, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.String("hook", "", "lifecycle label: pre-commit or pre-push")
+	if err := fs.Parse(rest); err != nil {
+		return cli.ExitUsage
+	}
+	root := "."
+	if fs.NArg() == 1 {
+		root = fs.Arg(0)
+	} else if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "pok guard: expected at most one directory")
+		return cli.ExitUsage
+	}
+	switch sub {
+	case "install":
+		hooks, err := harness.GuardInstall(root)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok guard install: %v\n", err)
+			return cli.ExitFail
+		}
+		for _, hook := range hooks {
+			fmt.Fprintf(stdout, "installed  %s\n", hook)
+		}
+		if len(hooks) == 0 {
+			fmt.Fprintln(stdout, "guard: hooks already installed")
+		}
+		fmt.Fprintln(stdout, "guard: install complete")
+		return cli.ExitOK
+	case "check":
+		out, code := harness.GuardCheck(root)
+		fmt.Fprint(stdout, out)
+		if code == 0 {
+			return cli.ExitOK
+		}
+		return cli.ExitFail
+	default:
+		fmt.Fprintln(stderr, "pok guard: use install or check")
+		return cli.ExitUsage
+	}
+}
+
+func protectCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok protect", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	update := fs.Bool("update", false, "human-only explicit update of the protection manifest")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	root := "."
+	if fs.NArg() == 1 {
+		root = fs.Arg(0)
+	} else if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "pok protect: expected at most one directory")
+		return cli.ExitUsage
+	}
+	if *update {
+		paths, err := harness.ProtectUpdate(root)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok protect --update: %v\n", err)
+			return cli.ExitFail
+		}
+		fmt.Fprintf(stdout, "protection manifest updated: %s\n", strings.Join(paths, ", "))
+		return cli.ExitOK
+	}
+	changed, err := harness.ProtectCheck(root)
+	if err != nil {
+		fmt.Fprintf(stdout, "protect: FAIL: %v\n", err)
+		return cli.ExitFail
+	}
+	if len(changed) > 0 {
+		fmt.Fprintf(stdout, "protect: FAIL: %s\nhint: restore the protected files\n", strings.Join(changed, ", "))
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, "protect: PASS")
+	return cli.ExitOK
+}
+
+func doneCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok done", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	timeout := fs.Duration("timeout", 10*time.Minute, "gate and proof timeout")
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(stderr, "pok done: expected one task id")
+		return cli.ExitUsage
+	}
+	root := "."
+	id := fs.Arg(0)
+	f, findings := progress.Load(root, *pd+"/"+progress.FileName)
+	if len(findings) > 0 {
+		return cli.Report(stdout, "done", findings)
+	}
+	t := f.Task(id)
+	if t == nil {
+		return cli.Report(stdout, "done", []cli.Finding{{File: *pd + "/" + progress.FileName,
+			Problem: "no task " + id, Fix: "run `pok tasks` to see task ids"}})
+	}
+	if len(t.Acceptance) == 0 || strings.TrimSpace(t.Verify) == "" {
+		return cli.Report(stdout, "done", []cli.Finding{{File: *pd + "/" + progress.FileName,
+			Problem: "task contract is incomplete", Fix: "fix acceptance and verify before work starts"}})
+	}
+	hash, err := progress.ContractHash(*t)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok done: %v\n", err)
+		return cli.ExitFail
+	}
+	if t.ContractHash == "" || t.ContractAt == "" {
+		return cli.Report(stdout, "done", []cli.Finding{{File: *pd + "/" + progress.FileName,
+			Problem: "task contract was not recorded before work", Fix: "recreate the task and start from a fixed contract"}})
+	}
+	if hash != t.ContractHash {
+		return cli.Report(stdout, "done", []cli.Finding{{File: *pd + "/" + progress.FileName,
+			Problem: "task contract changed after work began", Fix: "reopen the task and create a new fixed contract"}})
+	}
+	changed, err := harness.ProtectCheck(root)
+	if err != nil {
+		fmt.Fprintf(stdout, "done: FAIL: %v\n", err)
+		return cli.ExitFail
+	}
+	if len(changed) > 0 {
+		fmt.Fprintf(stdout, "done: FAIL: protected files changed: %s\nhint: restore them or run `pok protect --update` with human approval\n", strings.Join(changed, ", "))
+		return cli.ExitFail
+	}
+	originalStatuses := map[string]string{}
+	for i := range f.Tasks {
+		originalStatuses[f.Tasks[i].ID] = f.Tasks[i].Status
+		if f.Tasks[i].Status == progress.Done {
+			f.Tasks[i].Status = progress.InProgress
+		}
+	}
+	t.Status = progress.InProgress
+	if err := f.Save(root); err != nil {
+		fmt.Fprintf(stderr, "pok done: cannot prepare in-progress state: %v\n", err)
+		return cli.ExitFail
+	}
+	gateOut, gateErr := progress.Exec(root, "./verify", *timeout)
+	if gateErr != nil {
+		fmt.Fprintf(stdout, "done: FAIL: full gate\n%s\n", harness.Tail(gateOut, 20))
+		fmt.Fprintln(stdout, "hint: fix the shortest failing check, then run `pok done "+id+"`")
+	}
+	proofOut, proofErr := progress.Exec(root, t.Verify, *timeout)
+	proofCode := 0
+	if proofErr != nil {
+		proofCode = 1
+	}
+	stateDir, err := harness.StateDir(root, id)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok done: %v\n", err)
+		return cli.ExitFail
+	}
+	if gateErr != nil || proofErr != nil {
+		for i := range f.Tasks {
+			f.Tasks[i].Status = originalStatuses[f.Tasks[i].ID]
+		}
+		_ = f.Save(root)
+		_ = harness.Append(stateDir, harness.Entry{Type: "done", Task: id, Status: "failed",
+			Command: t.Verify, ExitCode: &proofCode, Output: harness.Tail(proofOut, 20)})
+		if proofErr != nil {
+			fmt.Fprintf(stdout, "done: FAIL: proof\n%s\nhint: fix the work and rerun `pok done %s`\n", harness.Tail(proofOut, 20), id)
+		}
+		return cli.ExitFail
+	}
+	code := 0
+	_ = harness.Append(stateDir, harness.Entry{Type: "done", Task: id, Status: "done",
+		Command: t.Verify, ExitCode: &code, Output: harness.Tail(gateOut, 5)})
+	latest, err := harness.LatestHash(stateDir + "/evidence.jsonl")
+	if err != nil {
+		fmt.Fprintf(stderr, "pok done: evidence hash: %v\n", err)
+		return cli.ExitFail
+	}
+	t.Status = progress.Done
+	t.EvidenceHash = latest
+	for i := range f.Tasks {
+		if f.Tasks[i].ID != id && originalStatuses[f.Tasks[i].ID] == progress.Done {
+			f.Tasks[i].Status = progress.Done
+		}
+	}
+	if err := f.Save(root); err != nil {
+		fmt.Fprintf(stderr, "pok done: evidence exists but tasks save failed: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintf(stdout, "done: PASS  %s\nevidence: %s\n", id, latest)
+	return cli.ExitOK
+}
+
+func doctorCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok doctor", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	root := "."
+	if fs.NArg() == 1 {
+		root = fs.Arg(0)
+	} else if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "pok doctor: expected at most one directory")
+		return cli.ExitUsage
+	}
+	results, err := harness.Doctor(root)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok doctor: %v\n", err)
+		return cli.ExitFail
+	}
+	failed := false
+	for _, r := range results {
+		fmt.Fprintf(stdout, "%-28s %-8s %s\n", r.Control, r.Status, r.Detail)
+		if r.Status == "FAIL" {
+			failed = true
+		}
+	}
+	if failed {
+		fmt.Fprintln(stdout, "doctor: FAIL")
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, "doctor: PASS")
+	return cli.ExitOK
+}
+
+func reportCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok report", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	asJSON := fs.Bool("json", false, "print a JSON summary")
+	ci := fs.Bool("ci", false, "print the latest evidence hash for CI")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	root := "."
+	if fs.NArg() == 1 {
+		root = fs.Arg(0)
+	} else if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "pok report: expected at most one directory")
+		return cli.ExitUsage
+	}
+	report, err := harness.ReportRoot(root)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok report: %v\n", err)
+		return cli.ExitFail
+	}
+	if *ci {
+		fmt.Fprintln(stdout, report.LatestHash)
+		return cli.ExitOK
+	}
+	if *asJSON {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			return cli.ExitFail
+		}
+		return cli.ExitOK
+	}
+	fmt.Fprintf(stdout, "runs=%d verified=%d failed=%d attempts=%d elapsed_ms=%d latest=%s\n",
+		report.Runs, report.Verified, report.Failed, report.Attempts, report.ElapsedMS, report.LatestHash)
+	return cli.ExitOK
 }
 
 // runCmd creates or reads a fixed task contract and launches the configured

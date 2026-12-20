@@ -67,7 +67,6 @@ func Run(opts Options) (RunState, error) {
 	}
 
 	extra := append([]string{}, opts.Protected...)
-	extra = append(extra, filepath.ToSlash(filepath.Join(opts.ProgressDir, "tasks.yaml")))
 	extra = append(extra, filepath.ToSlash(filepath.Join(opts.ProgressDir, "protected.yaml")))
 	refereePath := filepath.Join(stateDir, "referee.json")
 	if _, err := os.Stat(refereePath); err != nil || !opts.Resume {
