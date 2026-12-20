@@ -54,6 +54,7 @@ type Task struct {
 	EvidenceHash string   `yaml:"evidence_hash,omitempty"`
 	Notes        string   `yaml:"notes,omitempty"`
 	Base         string   `yaml:"base,omitempty"` // the commit the task started from, written by Start
+	Plan         string   `yaml:"plan,omitempty"` // none or required
 }
 
 // File is the whole tasks.yaml document.
@@ -86,9 +87,10 @@ func ContractHash(t Task) (string, error) {
 		Verify     string
 		Protected  []string
 		ApprovedBy string
+		Plan       string
 	}{
 		Goal: t.Goal, Acceptance: t.Acceptance, Verify: t.Verify,
-		Protected: t.Protected, ApprovedBy: t.ApprovedBy,
+		Protected: t.Protected, ApprovedBy: t.ApprovedBy, Plan: t.Plan,
 	}
 	raw, err := json.Marshal(value)
 	if err != nil {
@@ -187,8 +189,18 @@ func Check(f *File) []cli.Finding {
 		if t.Status == Blocked && strings.TrimSpace(t.Notes) == "" {
 			add("blocked without notes", "say what blocks it in notes")
 		}
+		if t.Plan != "" && t.Plan != "none" && t.Plan != "required" {
+			add("invalid plan setting", "use plan: none or plan: required")
+		}
 		if t.Status == Done && strings.TrimSpace(t.Verify) == "" {
 			add("done without a verify command", "add the command that proves it, or reopen the task")
+		} else if t.Status == Done && !strings.Contains(f.path, "/archive/") {
+			if strings.TrimSpace(t.ContractHash) == "" || strings.TrimSpace(t.ContractAt) == "" {
+				add("done without a fixed contract", "reopen the task and run `pok tasks start` before work")
+			}
+			if strings.TrimSpace(t.EvidenceHash) == "" {
+				add("done without harness evidence", "run `pok done <task>`; never edit tasks.yaml to mark work done")
+			}
 		}
 		if len(t.Protected) > 0 && strings.TrimSpace(t.ApprovedBy) == "" {
 			add("protected contract without approval", "ask the human to approve the contract and set contract_approved_by")

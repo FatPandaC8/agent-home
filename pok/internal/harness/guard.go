@@ -31,7 +31,7 @@ func ManifestDir(root string) (string, error) {
 
 // ProtectUpdate captures a human-approved baseline. It is separate from
 // normal guard checks so normal agent flow cannot change the baseline.
-func ProtectUpdate(root string) ([]string, error) {
+func ProtectUpdate(root string, reason ...string) ([]string, error) {
 	dir, err := ManifestDir(root)
 	if err != nil {
 		return nil, err
@@ -45,7 +45,11 @@ func ProtectUpdate(root string) ([]string, error) {
 		return nil, err
 	}
 	code := 0
-	_ = Append(stateDir, Entry{Type: "protect_update", ExitCode: &code})
+	why := "human-approved protection update"
+	if len(reason) > 0 && strings.TrimSpace(reason[0]) != "" {
+		why = strings.TrimSpace(reason[0])
+	}
+	_ = Append(stateDir, Entry{Type: "protect_update", Reason: why, ExitCode: &code})
 	return []string{manifest}, nil
 }
 
@@ -118,7 +122,16 @@ func GuardCheck(root string) (string, int) {
 		fmt.Fprintf(&b, "task evidence: FAIL: progress/tasks.yaml is invalid\n")
 	}
 	if !taskCheat {
-		fmt.Fprintln(&b, "task evidence: PASS")
+		if id, err := VerifyTaskEvidence(root, "progress"); err != nil || id != "" {
+			taskCheat = true
+			if id != "" {
+				fmt.Fprintf(&b, "task evidence: FAIL: %s evidence hash does not match the harness record\n", id)
+			} else {
+				fmt.Fprintf(&b, "task evidence: FAIL: %v\n", err)
+			}
+		} else {
+			fmt.Fprintln(&b, "task evidence: PASS")
+		}
 	}
 	cmd := exec.Command("./verify")
 	cmd.Dir = root
@@ -299,5 +312,14 @@ func Doctor(root string) ([]DoctorResult, error) {
 
 	results = append(results, DoctorResult{"native hooks", "ADVISORY", "only agent harness can report and doctor cannot test agent-specific hooks"})
 	results = append(results, DoctorResult{"branch protection", "ADVISORY", "requires repository administrator and CI provider settings"})
+	results = append(results, DoctorResult{"tool approval", "ADVISORY", "human approval file is absent or not testable in a temporary copy"})
+	verifyRaw, _ := os.ReadFile(filepath.Join(root, "verify"))
+	if strings.Contains(string(verifyRaw), "stage_test") && strings.Contains(string(verifyRaw), "skip") {
+		results = append(results, DoctorResult{"test stage", "ADVISORY", "no test stage is configured; verification is weak"})
+	} else if len(verifyRaw) == 0 {
+		results = append(results, DoctorResult{"test stage", "ADVISORY", "no test stage, verification is weak"})
+	} else {
+		results = append(results, DoctorResult{"test stage", "PASS", "verify defines a test stage"})
+	}
 	return results, nil
 }

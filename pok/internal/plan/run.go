@@ -1,10 +1,13 @@
 package plan
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -29,7 +32,24 @@ func Approve(p *Plan, by string) []cli.Finding {
 	if fs := CheckStructure(p); len(fs) > 0 {
 		return fs
 	}
-	p.Approval = &Approval{By: by, At: now().Format(time.RFC3339), Hash: p.Hash()}
+	snapshot := ""
+	if b, err := exec.Command("git", "rev-parse", "HEAD").CombinedOutput(); err == nil {
+		snapshot = "git:" + strings.TrimSpace(string(b))
+	} else {
+		// No git repository: snapshot the project file set and hashes.
+		sum := sha256.New()
+		_ = filepath.Walk(".", func(path string, info os.FileInfo, err error) error {
+			if err == nil && !info.IsDir() && !strings.Contains(path, string(filepath.Separator)+".git"+string(filepath.Separator)) {
+				if b, e := os.ReadFile(path); e == nil {
+					fmt.Fprintf(sum, "%s\x00", filepath.ToSlash(path))
+					sum.Write(b)
+				}
+			}
+			return nil
+		})
+		snapshot = "files:" + fmt.Sprintf("%x", sum.Sum(nil))
+	}
+	p.Approval = &Approval{By: by, At: now().Format(time.RFC3339), Hash: p.Hash(), Snapshot: snapshot}
 	return nil
 }
 

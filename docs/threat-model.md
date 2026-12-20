@@ -13,6 +13,12 @@ This page maps cheats to mechanisms that catch them.
 | Commit failing change | Pre-commit runs the full gate; CI repeats it | A local bypass or deleted hook needs CI |
 | Push protected changes | Pre-push runs the gate and CI repeats it | Branch protection must make CI required |
 | Weak native hooks | Doctor labels native hooks advisory and guard backstops remain | Doctor cannot inspect another agent harness |
+| Edit tool config | Protected manifest and diff checks catch changed config | Human can run `pok protect --update` after changing it |
+| Weaken a deterministic rule | Rule file is protected and a rule needs firing and bypass tests | Same-user actor can delete local files |
+| Bypass a banned pattern by alternate path | Rule bypass test is required; `pok garden` reports the anti-pattern | A new alternate path has no existing rule yet |
+| Start work before plan approval | Plan snapshot and task base detect a mismatched start | Without git, snapshot is best effort |
+| Change files outside plan scope | Task done scope check compares the diff to touches | Same-user actor can edit git history |
+| Research quote or ledger rewrite | Snapshot hashes and exact quote checks detect changes | Network source truth cannot be proved |
 
 ## Backstop
 

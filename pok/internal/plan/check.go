@@ -32,6 +32,19 @@ func CheckStructure(p *Plan) []cli.Finding {
 	if len(p.Nodes) == 0 {
 		add("", "plan has no nodes", "add at least one node; a small task can have one")
 	}
+	for _, criterion := range p.Acceptance {
+		covered := false
+		for _, n := range p.Nodes {
+			if slices.Contains(n.Acceptance, criterion) {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			add("", fmt.Sprintf("acceptance criterion %q is not covered by a step", criterion),
+				"add its ID to at least one node's acceptance list")
+		}
+	}
 	for _, t := range p.Touches {
 		if _, err := path.Match(t, ""); err != nil || strings.TrimSpace(t) == "" {
 			add("", fmt.Sprintf("touches pattern %q is not valid", t), "use a path, a directory ending in /, or a glob")
@@ -140,7 +153,7 @@ func Check(p *Plan) []cli.Finding {
 		if !validTime(a.At) {
 			add("", fmt.Sprintf("approval time %q is not RFC 3339", a.At), "run `pok plan approve` again")
 		}
-		if a.Hash != p.Hash() {
+		if a.Hash != p.Hash() && a.Hash != p.LegacyHash() {
 			add("", "plan changed after approval",
 				"stop the affected nodes, show the new plan to the human, and run `pok plan approve` again")
 		}

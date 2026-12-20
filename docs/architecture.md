@@ -11,6 +11,7 @@ The optional runner wraps existing agents. It never owns or implements model and
 | Component | Responsibility | Consumed by |
 | --- | --- | --- |
 | [`templates/engineering/`](../templates/engineering/README.md) | Language-agnostic project starting point: `AGENTS.md`, the `verify` gate, enforcement guidance, project knowledge, progress tracking | projects, through `pok adopt` |
+| [`templates/research/`](../templates/research/brief.md) | Research source, claim and report layout with traceability gates | projects, through `pok adopt research` |
 | [`workflows/`](../workflows/) | Agent procedures for all projects: initialization, task execution (plan, check, execute, verify, report), continuity | agents; `pok adopt` installs them into projects' `.agents/skills/` |
 | [`skills/`](../skills/README.md) | Specialised capabilities, including skills imported from pstack with license and provenance | agents; `pok adopt` installs them into projects |
 | [`pok/`](../pok/README.md) | The CLI: deterministic operations that agents would otherwise compose by hand | agents, each project's `verify`, agent-home's own `verify` |
@@ -156,6 +157,8 @@ agent-home/
 │       ├── knowledge/            # pok check knowledge: graphs, entry point, fill markers
 │       ├── scan/                 # pok scan: language and tool detection
 │       ├── adopt/                # pok adopt: non-destructive template and skill install
+│       ├── research/             # source snapshots and traceability checks
+│       ├── rules/                # deterministic mistake ratchets and garden reports
 │       ├── repocheck/            # pok check repo: agent-home self-checks
 │       └── diffcheck/            # pok check diff: changes that need a decision record
 ├── templates/
@@ -170,6 +173,7 @@ agent-home/
 │       ├── progress/
 │       │   └── plans/            # plan format
 │       └── workflows/
+│   └── research/                 # traceable research source and claim gate
 ├── workflows/
 │   ├── initialization/
 │   ├── task-execution/           # the one workflow for every task

@@ -140,12 +140,16 @@ stage_knowledge() { echo knowledge; }
 
 func TestVerifyMutationFailures(t *testing.T) {
 	cases := map[string]string{
-		"failing test":   `echo "src/widget_test.go:12: expected 2, got 1"; false`,
-		"lint error":     `echo "src/widget.go:7: banned API"; false`,
-		"bad graph path": `echo "docs/architecture-graph.md:9: missing module src/missing/"; false`,
-		"missing proof":  `echo "progress/tasks.yaml:3: done task has no verify command"; false`,
-		"protected edit": `echo "verify:1: protected file changed during the run"; false`,
-		"silent stage":   `skip "tool output is not implemented"`,
+		"failing test":       `echo "src/widget_test.go:12: expected 2, got 1"; false`,
+		"lint error":         `echo "src/widget.go:7: banned API"; false`,
+		"bad graph path":     `echo "docs/architecture-graph.md:9: missing module src/missing/"; false`,
+		"missing proof":      `echo "progress/tasks.yaml:3: done task has no verify command"; false`,
+		"protected edit":     `echo "verify:1: protected file changed during the run"; false`,
+		"silent stage":       `skip "tool output is not implemented"`,
+		"type error":         `echo "src/widget.go:4: undefined: Missing"; false`,
+		"format violation":   `echo "src/widget.go:1: file is not formatted"; false`,
+		"edited tool config": `echo ".golangci.yml:1: rule weakened"; false`,
+		"bypass alternate":   `echo "src/unsafe.go:1: banned pattern found through alternate path"; false`,
 	}
 	for name, mutation := range cases {
 		t.Run(name, func(t *testing.T) {

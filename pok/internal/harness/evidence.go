@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Entry is one append-only harness record.
@@ -19,6 +21,7 @@ type Entry struct {
 	At         string   `json:"at"`
 	Type       string   `json:"type"`
 	Task       string   `json:"task,omitempty"`
+	Reason     string   `json:"reason,omitempty"`
 	Attempt    int      `json:"attempt,omitempty"`
 	Command    string   `json:"command,omitempty"`
 	ExitCode   *int     `json:"exit_code,omitempty"`
@@ -140,6 +143,42 @@ func VerifyChain(path string) (bool, string, error) {
 		prev = stored
 	}
 	return true, prev, sc.Err()
+}
+
+// VerifyTaskEvidence checks that a done task names an entry in its
+// append-only evidence chain.
+func VerifyTaskEvidence(root, progressDir string) (string, error) {
+	f, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(progressDir), "tasks.yaml"))
+	if err != nil {
+		return "", err
+	}
+	var doc struct {
+		Tasks []struct {
+			ID           string `yaml:"id"`
+			Status       string `yaml:"status"`
+			EvidenceHash string `yaml:"evidence_hash"`
+		} `yaml:"tasks"`
+	}
+	if err := yaml.Unmarshal(f, &doc); err != nil {
+		return "", err
+	}
+	for _, t := range doc.Tasks {
+		if t.Status != "done" {
+			continue
+		}
+		stateDir, err := StateDir(root, t.ID)
+		if err != nil {
+			return t.ID, err
+		}
+		ok, head, err := VerifyChain(filepath.Join(stateDir, "evidence.jsonl"))
+		if err != nil {
+			return t.ID, err
+		}
+		if !ok || strings.TrimSpace(t.EvidenceHash) == "" || t.EvidenceHash != head {
+			return t.ID, fmt.Errorf("evidence hash does not match the append-only record")
+		}
+	}
+	return "", nil
 }
 
 // Rotate writes summary records and keeps evidence append-only.

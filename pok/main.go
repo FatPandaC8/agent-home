@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -22,6 +23,8 @@ import (
 	"github.com/FatPandaC8/agent-home/pok/internal/plan"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
 	"github.com/FatPandaC8/agent-home/pok/internal/repocheck"
+	"github.com/FatPandaC8/agent-home/pok/internal/research"
+	"github.com/FatPandaC8/agent-home/pok/internal/rules"
 	"github.com/FatPandaC8/agent-home/pok/internal/scan"
 )
 
@@ -31,6 +34,8 @@ Usage:
   pok scan [--json] [--knowledge-dir D] [dir]
                                detect languages, tools, commands, CI, agent files, adoption state
   pok adopt [--dry-run] [dir]  install the engineering template and skills; never overwrites
+  pok adopt research [--dry-run] [dir]
+                               install the research template; never overwrites
   pok adopt update [--dry-run] [--force] [dir]
                                bring template files to the latest version; report conflicts, exit 1 on any
   pok check knowledge [--knowledge-dir D] [--progress-dir D] [dir]
@@ -54,6 +59,16 @@ Usage:
   pok protect [--update] [dir]  check or explicitly update the human-owned protection manifest
   pok done [--timeout T] ID     harness-owned task completion
   pok doctor [dir]             test guard controls and report advisory controls
+  pok approve-tools --tool T [--tool T] [dir]
+                               record a human-approved tool set
+  pok catalog                 show the short vetted tool catalog
+  pok rule add --pattern TEXT --bypass TEXT ID
+                               create a protected deterministic rule with tests
+  pok rule check [dir]        verify rule firing and bypass tests exist
+  pok garden [dir]            report copyable anti-patterns
+  pok source add [--reliability NOTE] URL [dir]
+                               fetch a research source and update ledger.yaml
+  pok research check [dir]    verify research traceability and uncertainty
   pok report [--json] [dir]    summarize harness evidence
   pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
@@ -110,6 +125,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return doctorCmd(args[1:], stdout, stderr)
 	case "report":
 		return reportCmd(args[1:], stdout, stderr)
+	case "approve-tools":
+		return approveToolsCmd(args[1:], stdout, stderr)
+	case "catalog":
+		adopt.CatalogText(stdout)
+		return cli.ExitOK
+	case "rule":
+		return ruleCmd(args[1:], stdout, stderr)
+	case "garden":
+		return gardenCmd(args[1:], stdout, stderr)
+	case "source":
+		return sourceCmd(args[1:], stdout, stderr)
+	case "research":
+		return researchCmd(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version())
 		return cli.ExitOK
@@ -238,6 +266,7 @@ func protectCmd(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pok protect", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	update := fs.Bool("update", false, "human-only explicit update of the protection manifest")
+	reason := fs.String("reason", "", "human reason for a protection update")
 	if err := fs.Parse(args); err != nil {
 		return cli.ExitUsage
 	}
@@ -249,7 +278,11 @@ func protectCmd(args []string, stdout, stderr io.Writer) int {
 		return cli.ExitUsage
 	}
 	if *update {
-		paths, err := harness.ProtectUpdate(root)
+		if strings.TrimSpace(*reason) == "" {
+			fmt.Fprintln(stderr, "pok protect --update: a human --reason is required")
+			return cli.ExitFail
+		}
+		paths, err := harness.ProtectUpdate(root, *reason)
 		if err != nil {
 			fmt.Fprintf(stderr, "pok protect --update: %v\n", err)
 			return cli.ExitFail
@@ -451,6 +484,126 @@ func reportCmd(args []string, stdout, stderr io.Writer) int {
 	return cli.ExitOK
 }
 
+func approveToolsCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok approve-tools", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var tools list
+	fs.Var(&tools, "tool", "approved stage=tool entry (repeat)")
+	dir, ok := parse(fs, args, stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	findings, err := adopt.WriteApproval(dir, tools)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok approve-tools: %v\n", err)
+		return cli.ExitFail
+	}
+	if len(findings) > 0 {
+		return cli.Report(stdout, "approve-tools", findings)
+	}
+	fmt.Fprintf(stdout, "approved: %s\n", strings.Join(tools, ", "))
+	return cli.ExitOK
+}
+
+func ruleCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "pok rule: use add or check")
+		return cli.ExitUsage
+	}
+	switch args[0] {
+	case "check":
+		fs := flag.NewFlagSet("pok rule check", flag.ContinueOnError)
+		dir, ok := parse(fs, args[1:], stderr)
+		if !ok {
+			return cli.ExitUsage
+		}
+		return cli.Report(stdout, "rules", rules.Check(dir))
+	case "add":
+		fs := flag.NewFlagSet("pok rule add", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		pattern := fs.String("pattern", "", "banned pattern")
+		bypass := fs.String("bypass", "", "known safe alternate-path sample")
+		if err := fs.Parse(args[1:]); err != nil {
+			return cli.ExitUsage
+		}
+		if fs.NArg() != 1 {
+			fmt.Fprintln(stderr, "pok rule add: expected one rule id")
+			return cli.ExitUsage
+		}
+		findings, err := rules.Add(".", fs.Arg(0), *pattern, *bypass)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok rule add: %v\n", err)
+			return cli.ExitFail
+		}
+		if len(findings) > 0 {
+			return cli.Report(stdout, "rules", findings)
+		}
+		fmt.Fprintf(stdout, "rule: added %s with violation and bypass tests\n", fs.Arg(0))
+		return cli.ExitOK
+	default:
+		fmt.Fprintf(stderr, "pok: unknown command \"rule %s\"\n", args[0])
+		return cli.ExitUsage
+	}
+}
+
+func gardenCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok garden", flag.ContinueOnError)
+	dir, ok := parse(fs, args, stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	findings := rules.Garden(dir)
+	if len(findings) == 0 {
+		fmt.Fprintln(stdout, "garden: no copyable anti-patterns found")
+		return cli.ExitOK
+	}
+	for _, f := range findings {
+		fmt.Fprintf(stdout, "%s:%d: %s -> %s\n", f.File, f.Line, f.Problem, f.Fix)
+	}
+	fmt.Fprintf(stdout, "garden: %d cleanup items\n", len(findings))
+	return cli.ExitOK
+}
+
+func sourceCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 || args[0] != "add" {
+		fmt.Fprintln(stderr, "pok source: use add")
+		return cli.ExitUsage
+	}
+	fs := flag.NewFlagSet("pok source add", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	reliability := fs.String("reliability", "unassessed", "short reliability note")
+	if err := fs.Parse(args[1:]); err != nil {
+		return cli.ExitUsage
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(stderr, "pok source add: expected one URL")
+		return cli.ExitUsage
+	}
+	findings, err := research.AddSource(".", fs.Arg(0), *reliability)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok source add: %v\n", err)
+		return cli.ExitFail
+	}
+	if len(findings) > 0 {
+		return cli.Report(stdout, "source", findings)
+	}
+	fmt.Fprintln(stdout, "source: snapshot saved and ledger updated")
+	return cli.ExitOK
+}
+
+func researchCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 || args[0] != "check" {
+		fmt.Fprintln(stderr, "pok research: use check")
+		return cli.ExitUsage
+	}
+	fs := flag.NewFlagSet("pok research check", flag.ContinueOnError)
+	dir, ok := parse(fs, args[1:], stderr)
+	if !ok {
+		return cli.ExitUsage
+	}
+	return cli.Report(stdout, "research", research.Check(dir))
+}
+
 // runCmd creates or reads a fixed task contract and launches the configured
 // agent adapter. pok owns retries, the final gate and the evidence log.
 func runCmd(args []string, stdout, stderr io.Writer) int {
@@ -590,6 +743,10 @@ func scanCmd(args []string, stdout, stderr io.Writer) int {
 }
 
 func adoptCmd(args []string, stdout, stderr io.Writer) int {
+	researchTemplate := len(args) > 0 && args[0] == "research"
+	if researchTemplate {
+		args = args[1:]
+	}
 	update := len(args) > 0 && args[0] == "update"
 	if update {
 		args = args[1:]
@@ -604,7 +761,11 @@ func adoptCmd(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return cli.ExitUsage
 	}
-	o := adopt.Options{Template: agenthome.EngineeringTemplate(), Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, DryRun: *dry}
+	templateFS := agenthome.EngineeringTemplate()
+	if researchTemplate {
+		templateFS = agenthome.ResearchTemplate()
+	}
+	o := adopt.Options{Template: templateFS, Skills: agenthome.Skills(), Workflows: agenthome.Workflows(), Target: dir, DryRun: *dry}
 	if update {
 		o.Force = *force
 		acts, err := adopt.Update(o)
@@ -739,6 +900,7 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 	var protected list
 	verify := new(string)
 	approvedBy := new(string)
+	planRequired := fs.String("plan", "", "plan requirement: none or required")
 	timeout := new(time.Duration)
 	switch sub {
 	case "add":
@@ -777,6 +939,11 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 			t := f.Task(id)
 			t.Protected = append([]string(nil), protected...)
 			t.ApprovedBy = *approvedBy
+			t.Plan = *planRequired
+			if h, err := progress.ContractHash(*t); err == nil {
+				t.ContractHash = h
+				t.ContractAt = time.Now().UTC().Format(time.RFC3339Nano)
+			}
 		}
 	case "start":
 		_, err := os.Stat(planPath)
@@ -785,7 +952,22 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 		findings = f.Block(id, fs.Arg(1))
 	case "done":
 		var open []string
+		if t := f.Task(id); t != nil && t.Plan == "required" {
+			if _, err := os.Stat(planPath); err != nil {
+				return cli.Report(stdout, "tasks", []cli.Finding{{File: planPath,
+					Problem: "required plan is missing", Fix: "create progress/<plan>.yaml and ask the human to approve it"}})
+			}
+		}
 		if p, pf := plan.Load(".", planPath); p != nil {
+			if t := f.Task(id); t != nil && t.Plan == "required" {
+				if p.Approval == nil {
+					return cli.Report(stdout, "tasks", []cli.Finding{{File: planPath,
+						Problem: "required plan is not approved", Fix: "ask the human to run `pok plan approve --by <name>`"}})
+				}
+				if fs := plan.Check(p); len(fs) > 0 {
+					return cli.Report(stdout, "tasks", fs)
+				}
+			}
 			for _, n := range p.Nodes {
 				if n.Status != plan.Completed {
 					open = append(open, n.ID)
@@ -822,6 +1004,13 @@ func taskEdit(sub string, args []string, stdout, stderr io.Writer) int {
 // checked, except the protected list itself.
 func scope(progressDir string, p *plan.Plan, base string) []cli.Finding {
 	approved := p.Approval != nil
+	if approved && p.Approval.Snapshot != "" && strings.HasPrefix(p.Approval.Snapshot, "git:") && base != "" {
+		snapshot := strings.TrimPrefix(p.Approval.Snapshot, "git:")
+		if err := exec.Command("git", "merge-base", "--is-ancestor", snapshot, base).Run(); err != nil {
+			return []cli.Finding{{File: p.Path(), Problem: "work may have begun before plan approval",
+				Fix: "reopen the task, run `pok plan approve` again, and start the task from the approval snapshot"}}
+		}
+	}
 	if approved && len(p.Touches) == 0 {
 		return nil // an approval without touches covers the scope, as before
 	}

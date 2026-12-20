@@ -200,3 +200,43 @@ tasks:
       - ./verify passes and pok tasks --run shows no regressions; decision record 0024 names the change
     verify: go test ./pok/internal/adopt/ ./pok/ && go run ./pok check repo .
     base: b1d1007fb43a8bc857c3bda0786b527a71ecea87
+  - id: fix-agents-dir-followups
+    goal: 'Fix .agents/ adoption follow-ups: enforcement links, CI verify.yml, migration tests, minor adopt fixes, and .kilo/ cleanup'
+    status: done
+    acceptance:
+      - templates/engineering/.agents/enforcement/README.md has no )] typo in markdown links
+      - templates/engineering/.github/workflows/verify.yml runs pok adopt before ./verify
+      - pok/internal/adopt/ tests cover migrating a pre-.agents skills/ and enforcement/ adoption to .agents/, Report updated count, and empty-entries syncGitignore
+      - .kilo/ is removed and not named in docs/architecture.md or docs/decisions/0024-adopt-installs-under-agents-dir.md
+      - ./verify passes, pok tasks --run reports 0 regressions, and pok check diff --knowledge-dir docs --base main . passes
+    verify: go test ./pok/internal/adopt/ ./pok/ && go run ./pok check repo .
+    contract_hash: sha256:bbed868b3102e5c7180124aab388e71806e42ede3b9166e6eafad208c4dea795
+    contract_at: "2026-12-20T17:53:00Z"
+    evidence_hash: sha256:86264eb8417243a9774b5506306d1d96a9ced07375d9749b93f79a5acf731654
+    base: b1d1007fb43a8bc857c3bda0786b527a71ecea87
+  - id: keep-deleted-files
+    goal: Keep a project-owned template file deleted when the project deleted it on purpose
+    status: done
+    acceptance:
+      - pok adopt and pok adopt update do not recreate a project-owned file that progress/template.lock lists and the project deleted
+      - Both commands still recreate missing files that pok owns, so a fresh clone gets its .agents/ copies back
+      - Both reports name each file they left deleted, and say that removing its line from progress/template.lock restores it
+      - ./verify passes, pok tasks --run reports 0 regressions, and pok check diff --knowledge-dir docs --base main . passes
+    verify: 'test "$(go test -v ./pok/internal/adopt/ | grep -cE ''^--- PASS: (TestAdoptKeepsDeletedProjectFile|TestUpdateKeepsDeletedProjectFile|TestReportNamesDeletedFile) '')" -eq 3'
+    contract_hash: sha256:5a39cd95e9b38e59b116a7d7c17dd6639065e6bb8831c9b58944d6ee8ba88c88
+    contract_at: "2026-12-20T17:53:00Z"
+    evidence_hash: sha256:fbc8144576e75499c83b8d610c1120c48d9e42fe34d096a164b0c0517838f9b2
+    base: 423a2ec31fd6af1a847aa118dcf82cab34533b1e
+  - id: rebuild-mistakes-permanent-checks
+    goal: Rebuild agent-home around permanent deterministic checks
+    status: done
+    acceptance:
+      - ./verify passes
+      - mutation and cheat tests pass
+      - adoption and research controls exist
+    verify: ./verify
+    contract_hash: sha256:4407d49c3a05cc1ade070ae22d0540b11a221bd3579f9218ebac5b7c7159ae28
+    contract_at: "2026-12-20T11:23:58.91192562Z"
+    evidence_hash: sha256:1f6e7b12c61f3e3c6977ad800971b7cb90b289d6603fec623288a7b2cabef48e
+    base: 710017403246d0813e57288e5da0831fad9aee2e
+    plan: required

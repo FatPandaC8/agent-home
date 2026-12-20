@@ -12,6 +12,9 @@ import (
 //go:embed all:templates/engineering
 var templates embed.FS
 
+//go:embed all:templates/research
+var researchTemplates embed.FS
+
 //go:embed skills
 var skills embed.FS
 
@@ -24,6 +27,15 @@ func EngineeringTemplate() fs.FS {
 	sub, err := fs.Sub(templates, "templates/engineering")
 	if err != nil {
 		panic(err) // the path is a compile-time constant checked by go:embed
+	}
+	return sub
+}
+
+// ResearchTemplate returns the research template rooted at its own directory.
+func ResearchTemplate() fs.FS {
+	sub, err := fs.Sub(researchTemplates, "templates/research")
+	if err != nil {
+		panic(err)
 	}
 	return sub
 }

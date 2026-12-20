@@ -31,6 +31,13 @@ project never needs a checkout of agent-home.
 | `pok guard install [dir]` | Install idempotent pre-commit and pre-push hooks that chain existing hooks | guard mode |
 | `pok guard check [dir]` | Run protected-file and full-gate checks | guard mode |
 | `pok protect [--update] [dir]` | Check or explicitly human-update the git-private protection manifest | guard mode |
+| `pok approve-tools --tool T [dir]` | Record a human-approved tool set | adoption |
+| `pok catalog` | Print vetted tool defaults for Go, JavaScript and Python | adoption |
+| `pok rule add --pattern TEXT --bypass TEXT ID` | Add a protected rule with violation and bypass tests | ratchet |
+| `pok rule check [dir]` | Verify rule test samples and run checks | verification |
+| `pok garden [dir]` | Report copyable anti-patterns without editing | ratchet |
+| `pok source add [--reliability NOTE] URL [dir]` | Fetch and snapshot a research source | research |
+| `pok research check [dir]` | Verify source, quote, citation and uncertainty traceability | research |
 | `pok done [--timeout T] ID` | Run the full gate and proof, verify the fixed contract, and record harness evidence | task completion |
 | `pok doctor [dir]` | Test guard controls with temporary canaries and label advisory controls | self-install |
 | `pok report [--json] [--ci] [dir]` | Summarize runs or print the latest evidence hash | evidence meter |

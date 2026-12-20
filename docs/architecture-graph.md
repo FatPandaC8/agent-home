@@ -8,7 +8,7 @@ checks this table for consistency, and `pok check repo` checks every Go import a
 
 ```mermaid
 flowchart TD
-  pok[pok] --> scan & adopt & knowledge & plan & progress & harness & repocheck & diffcheck & template
+  pok[pok] --> scan & adopt & knowledge & plan & progress & harness & repocheck & diffcheck & rules & research & template
   diffcheck --> knowledge & docrules & source
   scan & knowledge --> source
   knowledge --> plan
@@ -50,10 +50,12 @@ flowchart TD
 | plan | `pok/internal/plan/` | checks | cli, progress |
 | knowledge | `pok/internal/knowledge/` | checks | cli, docrules, markdown, plan, progress, source |
 | scan | `pok/internal/scan/` | checks | knowledge, progress, source |
-| adopt | `pok/internal/adopt/` | checks | none |
+| adopt | `pok/internal/adopt/` | checks | cli |
+| rules | `pok/internal/rules/` | checks | cli |
+| research | `pok/internal/research/` | checks | cli |
 | repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
 | diffcheck | `pok/internal/diffcheck/` | checks | cli, docrules, knowledge, markdown, source |
-| pok | `pok/` | command | cli, diffcheck, harness, knowledge, plan, progress, scan, adopt, repocheck, template |
+| pok | `pok/` | command | cli, diffcheck, harness, knowledge, plan, progress, scan, adopt, research, rules, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
 | policies | `policies/` | guidance | diffcheck, knowledge, plan, progress, adopt, repocheck, template |
 | conventions | `skills/`, `tools/`, `docs/` | guidance | pok, template, workflows, policies |

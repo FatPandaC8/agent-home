@@ -66,6 +66,7 @@ type Node struct {
 	ID             string    `yaml:"id"`
 	Task           string    `yaml:"task"`
 	DependsOn      []string  `yaml:"depends_on,flow"`
+	Acceptance     []string  `yaml:"acceptance,omitempty,flow"`
 	ExpectedOutput string    `yaml:"expected_output"`
 	Verification   string    `yaml:"verification"`
 	Status         Status    `yaml:"status"`
@@ -76,19 +77,21 @@ type Node struct {
 
 // Approval records that a human confirmed the plan's correctness and scope.
 type Approval struct {
-	By   string `yaml:"by"`
-	At   string `yaml:"at"`
-	Hash string `yaml:"hash"`
+	By       string `yaml:"by"`
+	At       string `yaml:"at"`
+	Hash     string `yaml:"hash"`
+	Snapshot string `yaml:"snapshot,omitempty"`
 }
 
 // Plan is one task's DAG.
 type Plan struct {
-	Task     string    `yaml:"task"`
-	Goal     string    `yaml:"goal"`
-	Status   string    `yaml:"status"`
-	Touches  []string  `yaml:"touches,omitempty,flow"` // path patterns the work may change
-	Approval *Approval `yaml:"approval,omitempty"`
-	Nodes    []Node    `yaml:"nodes"`
+	Task       string    `yaml:"task"`
+	Goal       string    `yaml:"goal"`
+	Status     string    `yaml:"status"`
+	Touches    []string  `yaml:"touches,omitempty,flow"` // path patterns the work may change
+	Acceptance []string  `yaml:"acceptance,omitempty,flow"`
+	Approval   *Approval `yaml:"approval,omitempty"`
+	Nodes      []Node    `yaml:"nodes"`
 
 	path        string         // as given to Load, for findings
 	progressDir string         // the directory that holds plans/ for this plan
@@ -210,11 +213,32 @@ func (p *Plan) Save(root string) error {
 func (p *Plan) Hash() string {
 	type shape struct {
 		ID, Task, ExpectedOutput, Verification string
+		Acceptance                             []string
+		DependsOn                              []string
+	}
+	s := struct {
+		Goal       string
+		Acceptance []string `json:",omitempty"`
+		Touches    []string `json:",omitempty"` // left out when empty, so older approvals stay valid
+		Nodes      []shape
+	}{Goal: p.Goal, Acceptance: p.Acceptance, Touches: p.Touches}
+	for _, n := range p.Nodes {
+		s.Nodes = append(s.Nodes, shape{n.ID, n.Task, n.ExpectedOutput, n.Verification, n.Acceptance, n.DependsOn})
+	}
+	b, _ := json.Marshal(s)
+	sum := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(sum[:8])
+}
+
+// LegacyHash preserves approvals made before acceptance IDs were added.
+func (p *Plan) LegacyHash() string {
+	type shape struct {
+		ID, Task, ExpectedOutput, Verification string
 		DependsOn                              []string
 	}
 	s := struct {
 		Goal    string
-		Touches []string `json:",omitempty"` // left out when empty, so older approvals stay valid
+		Touches []string `json:",omitempty"`
 		Nodes   []shape
 	}{Goal: p.Goal, Touches: p.Touches}
 	for _, n := range p.Nodes {

@@ -1,0 +1,57 @@
+# Plan for task rebuild-mistakes-permanent-checks. pok rewrites this file: put notes in `notes`, not in comments.
+task: rebuild-mistakes-permanent-checks
+goal: Rebuild agent-home around permanent deterministic checks
+status: completed
+touches: [pok/, templates/, docs/, README.md, progress/]
+acceptance: [verify-passes, mutation-tests, adoption-research]
+approval:
+  by: human
+  at: "2026-12-20T11:23:08Z"
+  hash: sha256:acd4e78096aeb400
+  snapshot: git:710017403246d0813e57288e5da0831fad9aee2e
+nodes:
+  - id: implementation
+    task: Add referee, adoption, ratchet and research controls
+    depends_on: []
+    acceptance: [verify-passes, adoption-research]
+    expected_output: Commands and templates work
+    verification: ./verify
+    status: completed
+    evidence:
+      at: "2026-12-20T11:23:12Z"
+      exit: 0
+      output: |-
+        format        PASS  (0s)
+        lint          PASS  (5s)
+        types         PASS  (1s)
+        test          PASS  (1s)
+        architecture  PASS  (0s)
+        rules         PASS  (0s)
+        knowledge     PASS  (1s)
+        verify: 7 passed, 0 failed, 0 skipped
+  - id: mutation-tests
+    task: Add mutation and cheat coverage
+    depends_on: [implementation]
+    acceptance: [mutation-tests]
+    expected_output: Mutation tests remain green
+    verification: go test ./pok/...
+    status: completed
+    evidence:
+      at: "2026-12-20T11:23:20Z"
+      exit: 0
+      output: |-
+        ok  	github.com/FatPandaC8/agent-home/pok	0.445s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/adopt	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/cli	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/diffcheck	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/docrules	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/harness	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/knowledge	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/markdown	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/plan	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/progress	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/repocheck	0.077s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/research	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/rules	(cached)
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/scan	0.006s
+        ok  	github.com/FatPandaC8/agent-home/pok/internal/source	(cached)

@@ -37,6 +37,9 @@ func TestRun(t *testing.T) {
 		{[]string{"scan", "--json", "../testdata/scan/go-module"}, 0, `"category": "lint"`},
 		{[]string{"adopt", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  .agents/enforcement/README.md"},
 		{[]string{"adopt", "update", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  .agents/enforcement/README.md"},
+		{[]string{"adopt", "research", "--dry-run", "../testdata/scan/go-module"}, 0, "would create  brief.md"},
+		{[]string{"catalog"}, 0, "Go: format=gofmt"},
+		{[]string{"rule", "check", ".."}, 0, "rules: ok"},
 	}
 	for _, c := range cases {
 		var out bytes.Buffer
@@ -83,7 +86,7 @@ func TestGuardDoctorReport(t *testing.T) {
 		t.Fatalf("guard install: %d\n%s", code, out.String())
 	}
 	out.Reset()
-	if code := run([]string{"protect", "--update"}, &out, &out); code != 0 {
+	if code := run([]string{"protect", "--update", "--reason", "test baseline"}, &out, &out); code != 0 {
 		t.Fatalf("protect update: %d\n%s", code, out.String())
 	}
 	out.Reset()

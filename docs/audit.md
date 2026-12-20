@@ -25,6 +25,10 @@ for judgment.
 | Policies | Required links and policy structure are checked | The policy statements |
 | Workflows | Structure and links are checked | Planning depth and task procedure |
 | Skills | Metadata and license provenance are checked | Skill content and when to load it |
+| Harness completion | `pok done` runs gate and proof and appends hash-chained evidence | Human reasons in `pok protect --reason` |
+| Tool selection | A human-approved tool file is recorded; doctor tests missing controls | Existing-tool detection by `pok scan` |
+| Deterministic rules | `pok rule add` requires violation and bypass samples and the gate runs it | `pok garden` cleanup guidance |
+| Research | Source snapshots, exact quotes and citations are checked | Truth and factual correctness |
 
 ## Conclusion
 
