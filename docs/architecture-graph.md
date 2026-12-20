@@ -8,7 +8,7 @@ checks this table for consistency, and `pok check repo` checks every Go import a
 
 ```mermaid
 flowchart TD
-  pok[pok] --> scan & adopt & knowledge & plan & progress & repocheck & diffcheck & template
+  pok[pok] --> scan & adopt & knowledge & plan & progress & harness & repocheck & diffcheck & template
   diffcheck --> knowledge & docrules & source
   scan & knowledge --> source
   knowledge --> plan
@@ -46,13 +46,14 @@ flowchart TD
 | source | `pok/internal/source/` | foundation | none |
 | template | `embed.go`, `templates/engineering/`, `skills/` | resources | none |
 | progress | `pok/internal/progress/` | checks | cli |
+| harness | `pok/internal/harness/` | checks | cli, progress |
 | plan | `pok/internal/plan/` | checks | cli, progress |
 | knowledge | `pok/internal/knowledge/` | checks | cli, docrules, markdown, plan, progress, source |
 | scan | `pok/internal/scan/` | checks | knowledge, progress, source |
 | adopt | `pok/internal/adopt/` | checks | none |
 | repocheck | `pok/internal/repocheck/` | checks | cli, docrules, knowledge, markdown |
 | diffcheck | `pok/internal/diffcheck/` | checks | cli, docrules, knowledge, markdown, source |
-| pok | `pok/` | command | cli, diffcheck, knowledge, plan, progress, scan, adopt, repocheck, template |
+| pok | `pok/` | command | cli, diffcheck, harness, knowledge, plan, progress, scan, adopt, repocheck, template |
 | workflows | `workflows/` | guidance | pok, template |
 | policies | `policies/` | guidance | diffcheck, knowledge, plan, progress, adopt, repocheck, template |
 | conventions | `skills/`, `tools/`, `docs/` | guidance | pok, template, workflows, policies |

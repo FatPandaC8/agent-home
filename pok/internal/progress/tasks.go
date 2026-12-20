@@ -44,6 +44,8 @@ type Task struct {
 	Status     string   `yaml:"status"`
 	Acceptance []string `yaml:"acceptance,omitempty"`
 	Verify     string   `yaml:"verify,omitempty"`
+	Protected  []string `yaml:"protected,omitempty,flow"`
+	ApprovedBy string   `yaml:"contract_approved_by,omitempty"`
 	Notes      string   `yaml:"notes,omitempty"`
 	Base       string   `yaml:"base,omitempty"` // the commit the task started from, written by Start
 }
@@ -160,6 +162,9 @@ func Check(f *File) []cli.Finding {
 		}
 		if t.Status == Done && strings.TrimSpace(t.Verify) == "" {
 			add("done without a verify command", "add the command that proves it, or reopen the task")
+		}
+		if len(t.Protected) > 0 && strings.TrimSpace(t.ApprovedBy) == "" {
+			add("protected contract without approval", "ask the human to approve the contract and set contract_approved_by")
 		}
 	}
 	return out

@@ -17,6 +17,7 @@ import (
 	"github.com/FatPandaC8/agent-home/pok/internal/adopt"
 	"github.com/FatPandaC8/agent-home/pok/internal/cli"
 	"github.com/FatPandaC8/agent-home/pok/internal/diffcheck"
+	"github.com/FatPandaC8/agent-home/pok/internal/harness"
 	"github.com/FatPandaC8/agent-home/pok/internal/knowledge"
 	"github.com/FatPandaC8/agent-home/pok/internal/plan"
 	"github.com/FatPandaC8/agent-home/pok/internal/progress"
@@ -46,6 +47,8 @@ Usage:
   pok tasks done [--timeout T] ID
                                run the task's proof; mark it done if the proof and its plan pass
   pok tasks archive            move done tasks and their plans to progress/archive/
+  pok run [--acceptance A]... [--verify CMD] [--protected P]... [--contract-approved-by NAME] TASK
+                               launch an OpenCode run with a fixed contract and harness-owned verification
   pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
   pok plan approve --by NAME FILE
@@ -89,6 +92,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return tasks(args[1:], stdout, stderr)
 	case "plan":
 		return planCmd(args[1:], stdout, stderr)
+	case "run":
+		return runCmd(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version())
 		return cli.ExitOK
@@ -164,6 +169,89 @@ func tasks(args []string, stdout, stderr io.Writer) int {
 	// Archived proofs still run: they guard against regressions.
 	all := &progress.File{Tasks: append(append([]progress.Task{}, arch.Tasks...), f.Tasks...)}
 	return progress.ReportRun(stdout, progress.Run(dir, all, *timeout))
+}
+
+// runCmd creates or reads a fixed task contract and launches the configured
+// agent adapter. pok owns retries, the final gate and the evidence log.
+func runCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok run", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var acceptance list
+	fs.Var(&acceptance, "acceptance", "observable acceptance criterion (repeat)")
+	verify := fs.String("verify", "", "task proof command")
+	var protected list
+	fs.Var(&protected, "protected", "additional protected path or glob (repeat)")
+	approvedBy := fs.String("contract-approved-by", "", "human who approved the fixed contract")
+	attempts := fs.Int("attempts", 3, "maximum agent attempts")
+	timeout := fs.Duration("timeout", 10*time.Minute, "per-attempt and proof timeout")
+	timeLimit := fs.Duration("time-limit", 30*time.Minute, "whole-run time budget")
+	costLimit := fs.Float64("cost-limit", 0, "whole-run cost budget; 0 disables")
+	resume := fs.Bool("resume", false, "resume this task from its harness state")
+	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(stderr, "pok run: expected one task goal or task id")
+		return cli.ExitUsage
+	}
+	root := "."
+	taskArg := fs.Arg(0)
+	f, findings := progress.Load(root, *pd+"/"+progress.FileName)
+	if len(findings) > 0 {
+		return cli.Report(stdout, "run", findings)
+	}
+	t := f.Task(taskArg)
+	if t == nil {
+		if len(acceptance) == 0 || strings.TrimSpace(*verify) == "" {
+			fmt.Fprintln(stderr, "pok run: new tasks require --acceptance and --verify")
+			return cli.ExitUsage
+		}
+		findings = f.Add(taskArg, taskArg, acceptance, *verify)
+		if len(findings) > 0 {
+			return cli.Report(stdout, "run", findings)
+		}
+		t = f.Task(taskArg)
+		t.Protected = append([]string(nil), protected...)
+		t.ApprovedBy = *approvedBy
+		if err := f.Save(root); err != nil {
+			fmt.Fprintf(stderr, "pok run: %v\n", err)
+			return cli.ExitFail
+		}
+	}
+	if len(t.Protected) > 0 && strings.TrimSpace(t.ApprovedBy) == "" {
+		return cli.Report(stdout, "run", []cli.Finding{{File: *pd + "/" + progress.FileName,
+			Problem: "task contract protects paths but has no human approval",
+			Fix:     "ask the human to approve the contract and set contract_approved_by"}})
+	}
+	if len(t.Acceptance) == 0 {
+		return cli.Report(stdout, "run", []cli.Finding{{File: *pd + "/" + progress.FileName,
+			Problem: "task " + t.ID + " has no acceptance criteria",
+			Fix:     "run `pok tasks add --acceptance` or add acceptance: to the contract"}})
+	}
+	if strings.TrimSpace(t.Verify) == "" {
+		t.Verify = "./verify"
+	}
+
+	state, err := harness.Run(harness.Options{
+		Root: root, Task: t.ID, Goal: t.Goal, Acceptance: t.Acceptance, Verify: t.Verify,
+		Protected: t.Protected, ApprovedBy: t.ApprovedBy, Attempts: *attempts,
+		AttemptTimeout: *timeout, TimeLimit: *timeLimit, CostLimit: *costLimit,
+		Resume: *resume, ProgressDir: *pd,
+	})
+	if err != nil {
+		fmt.Fprintf(stderr, "pok run: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, harness.Summary(state))
+	switch state.Status {
+	case "verified":
+		return cli.ExitOK
+	case "budget-exhausted", "escalated", "unverified":
+		return cli.ExitFail
+	default:
+		return cli.ExitFail
+	}
 }
 
 // tasksArchive serves the continuity workflow: at the end of a session,

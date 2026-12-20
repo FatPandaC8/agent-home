@@ -4,6 +4,7 @@
 #
 #   ./verify               run every stage, in order
 #   ./verify test lint     run only the named stages
+#   ./verify --fast        format, lint and changed-area tests
 #   ./verify --list        list stages
 #   ./verify -v            print full output of every stage
 #
@@ -36,7 +37,25 @@ stage_types() {
 }
 
 stage_test() {
-  go test ./...
+  if [ "${FAST_MODE:-0}" = 1 ]; then
+    files=$(git diff --name-only HEAD 2>/dev/null; git ls-files --others --exclude-standard 2>/dev/null)
+    set --
+    for f in $files; do
+      case "$f" in
+        *.go)
+          dir=${f%/*}
+          [ "$dir" = "$f" ] && dir=.
+          pkg=./$dir
+          for existing in "$@"; do [ "$existing" = "$pkg" ] && continue; done
+          set -- "$@" "$pkg"
+          ;;
+      esac
+    done
+    [ "$#" -gt 0 ] && go test "$@"
+    [ "$#" -eq 0 ] && go test ./...
+  else
+    go test ./...
+  fi
 }
 
 stage_architecture() {
@@ -60,10 +79,12 @@ set -u
 cd "$(dirname "$0")" || exit 2
 
 verbose=0
+fast=0
 selected=""
 for arg in "$@"; do
   case $arg in
     -v | --verbose) verbose=1 ;;
+    --fast) fast=1 ;;
     -l | --list)
       for s in $STAGES; do printf '%s\n' "$s"; done
       exit 0
@@ -87,7 +108,15 @@ for arg in "$@"; do
       ;;
   esac
 done
-[ -n "$selected" ] || selected=$STAGES
+[ -n "$selected" ] || {
+  if [ "$fast" -eq 1 ]; then
+    selected="format lint test"
+  else
+    selected=$STAGES
+  fi
+}
+FAST_MODE=$fast
+export FAST_MODE
 
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
@@ -121,11 +150,11 @@ for stage in $selected; do
     failed=$((failed + 1))
     printf '%-13s FAIL  (exit %s, %ss)\n' "$stage" "$code" "$secs"
     if [ "$verbose" -eq 1 ]; then
-      sed 's/^/    /' "$tmp/out"
+      sed 's/^/    /' "$tmp/out" | cut -c1-240
     else
       lines=$(wc -l <"$tmp/out")
-      [ "$lines" -gt 40 ] && printf '    … %s earlier lines hidden (./verify -v %s)\n' "$((lines - 40))" "$stage"
-      tail -n 40 "$tmp/out" | sed 's/^/    /'
+      [ "$lines" -gt 20 ] && printf '    … %s earlier lines hidden (./verify -v %s)\n' "$((lines - 20))" "$stage"
+      tail -n 20 "$tmp/out" | cut -c1-240 | sed 's/^/    /'
     fi
     eval "hint=\${hint_$stage:-}"
     [ -n "$hint" ] && printf '    → %s\n' "$hint"

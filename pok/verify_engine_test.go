@@ -110,9 +110,62 @@ stage_b() { test -f verify; }
 
 func TestVerifyLongOutputIsTruncated(t *testing.T) {
 	out, _ := gate(t, `STAGES="a"
-stage_a() { i=0; while [ $i -lt 100 ]; do echo "line $i"; i=$((i+1)); done; false; }
+stage_a() { i=0; while [ $i -lt 50 ]; do echo "line $i"; i=$((i+1)); done; false; }
 `)()
-	if !strings.Contains(out, "60 earlier lines hidden (./verify -v a)") || !strings.Contains(out, "line 99") || strings.Contains(out, "line 59\n") {
+	if !strings.Contains(out, "30 earlier lines hidden (./verify -v a)") || !strings.Contains(out, "line 49") || strings.Contains(out, "line 29\n") {
 		t.Errorf("long output not truncated to the last 40 lines:\n%s", out)
+	}
+}
+
+func TestVerifyFastMode(t *testing.T) {
+	out, code := gate(t, `STAGES="format lint test architecture knowledge"
+stage_format() { echo format; }
+stage_lint() { echo lint; }
+stage_test() { echo test; }
+stage_architecture() { echo architecture; }
+stage_knowledge() { echo knowledge; }
+`)("--fast")
+	if code != 0 {
+		t.Fatalf("fast gate: code=%d\n%s", code, out)
+	}
+	for _, want := range []string{"format", "lint", "test"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("fast output missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "architecture") || strings.Contains(out, "knowledge") {
+		t.Errorf("fast mode ran the full gate:\n%s", out)
+	}
+}
+
+func TestVerifyMutationFailures(t *testing.T) {
+	cases := map[string]string{
+		"failing test":   `echo "src/widget_test.go:12: expected 2, got 1"; false`,
+		"lint error":     `echo "src/widget.go:7: banned API"; false`,
+		"bad graph path": `echo "docs/architecture-graph.md:9: missing module src/missing/"; false`,
+		"missing proof":  `echo "progress/tasks.yaml:3: done task has no verify command"; false`,
+		"protected edit": `echo "verify:1: protected file changed during the run"; false`,
+		"silent stage":   `skip "tool output is not implemented"`,
+	}
+	for name, mutation := range cases {
+		t.Run(name, func(t *testing.T) {
+			stage := strings.ReplaceAll(name, " ", "-")
+			out, code := gate(t, `STAGES="mutation"
+stage_mutation() { `+mutation+`; }
+hint_mutation="fix the listed file and rerun ./verify"`)()
+			if name == "silent stage" {
+				if code != 1 {
+					t.Errorf("silent stage must fail: code=%d\n%s", code, out)
+				}
+			} else {
+				if code != 1 {
+					t.Errorf("%s mutation: code=%d\n%s", name, code, out)
+				}
+				if !strings.Contains(out, ".") || !strings.Contains(out, "→") {
+					t.Errorf("%s mutation lacks file hint or shortest fix:\n%s", name, out)
+				}
+			}
+			_ = stage
+		})
 	}
 }

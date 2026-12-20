@@ -150,6 +150,30 @@ func TestRunAndReport(t *testing.T) {
 	}
 }
 
+func TestProtectedContractRequiresApproval(t *testing.T) {
+	raw := `tasks:
+  - id: contract
+    goal: Change a protected file
+    status: todo
+    acceptance: [change is complete]
+    verify: "./verify"
+    protected: [verify]
+`
+	f, fs := Parse("tasks.yaml", []byte(raw))
+	if len(fs) != 1 || f == nil || !strings.Contains(fs[0].Problem, "without approval") {
+		t.Fatalf("unexpected: %v %v", f, fs)
+	}
+	f.Task("contract").Status = InProgress
+	fs = Check(f)
+	if len(fs) != 1 || !strings.Contains(fs[0].Problem, "without approval") {
+		t.Fatalf("protected contract approval: %v", fs)
+	}
+	f.Task("contract").ApprovedBy = "ana"
+	if fs = Check(f); len(fs) != 0 {
+		t.Fatalf("approved contract: %v", fs)
+	}
+}
+
 func TestSummary(t *testing.T) {
 	var buf bytes.Buffer
 	Summary(&buf, &File{Tasks: []Task{
