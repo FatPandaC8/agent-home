@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck disable=SC2034,SC2329 # stage_* and hint_* are looked up by name
+# shellcheck disable=SC2034,SC2317,SC2329 # stage_* and hint_* are looked up by name
 # verify: agent-home's quality gate. CI runs exactly this.
 #
 #   ./verify               run every stage, in order
