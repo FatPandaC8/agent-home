@@ -12,11 +12,11 @@ This handoff records the current harness state for a new session.
 
 ## This session
 
-- Strengthened the harness-owned completion path and evidence matching.
-- Added human tool approval, vetted catalog, deterministic rule samples and the garden report.
-- Added a research adoption template, source snapshots and a traceability gate.
-- Added plan acceptance coverage and approval snapshots.
-- Added mutation and bypass coverage for gate and rule behavior.
+- Added goal contracts, approval, baseline proof rejection and harness-owned goal state.
+- Added CLI/HTTP/web scenario detection, scenario evidence capture and post-approval scenario locking.
+- Added next, status, handoff, review, improve, note and safe-run command surfaces.
+- Added goal, stuck and budget-aware completion paths plus an honest status inventory.
+- Added trial, orchestrator and extended threat-model documentation.
 
 ## Learned
 
@@ -24,9 +24,9 @@ The fast changed-area test must use `if` branching under `set -e`; a false `&&` 
 
 ## Next step
 
-Commit the staged rebuild, then run `./verify` and `pok tasks --run` from the committed state.
+Run a real three-task trial, then tighten scope enforcement, benchmark baselines and audit coverage against evidence.
 
 ## Open questions and risks
 
-- Native OpenCode, Claude Code and desktop harness hooks remain harness-specific and can only be verified in those environments.
-- Research traceability proves saved text and citations, not factual truth.
+- Real OpenCode, Claude Code and desktop runs remain unverified here.
+- Browser scenario availability depends on Chromium or Chrome on the target machine.

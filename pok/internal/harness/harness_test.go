@@ -14,6 +14,59 @@ type fakeAdapter struct {
 	result Result
 }
 
+func TestGoalContractAndScenarioControl(t *testing.T) {
+	root := t.TempDir()
+	id, err := GoalCreate(root, "Make a verified change")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := GoalResolve(root, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := loadGoal(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Tasks = []GoalTask{{
+		ID: "make-change", Type: "implement", Goal: "Make change",
+		Acceptance: []string{"proof passes"}, Proof: "test -f made.txt",
+		Scope: []string{"*.txt"}, Budget: GoalBudget{Attempts: 2, Minutes: 5},
+	}}
+	g.Scenarios = []Scenario{{
+		ID: "cli-check", Kind: "cli", Steps: "run the command",
+		Script: "scenarios/cli.sh",
+	}}
+	if err := os.MkdirAll(filepath.Join(dir, "scenarios"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "scenarios", "cli.sh"), []byte("#!/bin/sh\ntest -f made.txt\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveGoal(dir, g); err != nil {
+		t.Fatal(err)
+	}
+	if findings, err := GoalCheck(root, dir); err != nil || len(findings) != 0 {
+		t.Fatalf("baseline check should pass: %v %v", findings, err)
+	}
+	hash, err := GoalApprove(root, dir, "human")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hash == "" {
+		t.Fatal("approval hash missing")
+	}
+	if err := GoalApprovalStillValid(root, dir); err != nil {
+		t.Fatalf("approved contract invalid: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "scenarios", "cli.sh"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := GoalApprovalStillValid(root, dir); err == nil {
+		t.Fatal("scenario edit after approval was accepted")
+	}
+}
+
 func (a fakeAdapter) Run(context.Context, string, string) (Result, error) {
 	return a.result, nil
 }

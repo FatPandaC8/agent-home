@@ -196,6 +196,8 @@ agent-home/
     ├── architecture.md           # this file
     ├── architecture-graph.md
     ├── feature-graph.md
+    ├── status.md                 # honest mechanism inventory
+    ├── trial.md                  # real-agent trial protocol
     ├── principles.md             # the five sources, mapped to mechanisms
     ├── contribution.md
     ├── audit.md                  # enforce-or-advise audit

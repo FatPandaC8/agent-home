@@ -50,6 +50,25 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestGoalCommands(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	var out bytes.Buffer
+	if code := run([]string{"goal", "Make", "the", "CLI", "verified"}, &out, &out); code != 0 {
+		t.Fatalf("goal create: %d\n%s", code, out.String())
+	}
+	if code := run([]string{"detect"}, &out, &out); code != 0 {
+		t.Fatalf("detect alias: %d\n%s", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"goal", "check"}, &out, &out); code == 0 {
+		t.Fatalf("empty goal unexpectedly passed:\n%s", out.String())
+	}
+	if code := run([]string{"status", "--json"}, &out, &out); code != 0 {
+		t.Fatalf("status: %d\n%s", code, out.String())
+	}
+}
+
 func TestRunCommandVerified(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)

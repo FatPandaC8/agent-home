@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -70,6 +71,18 @@ Usage:
                                fetch a research source and update ledger.yaml
   pok research check [dir]    verify research traceability and uncertainty
   pok report [--json] [dir]    summarize harness evidence
+  pok goal "<text>"            create a goal contract
+  pok goal check [goal]        reject unprovable or already-passing contracts
+  pok goal approve --by NAME [goal]
+                               human-lock a goal contract and snapshot
+  pok next [goal]              print the next ready sub-task
+  pok status [--json] [goal]   report harness-owned goal state
+  pok handoff [goal] NOTE      append a resumable advisory handoff
+  pok review [goal]            generate a harness-evidence review pack
+  pok improve --report [goal]  cluster evidence patterns without editing
+  pok note TEXT                record a manual intervention
+  pok safe-run [goal]          check unattended-run isolation and budgets
+  pok detect [dir]             alias for repository detection
   pok plan check [--progress-dir D] [dir]
                                check every plan in progress/plans: structure, approval, node states
   pok plan approve --by NAME FILE
@@ -107,6 +120,24 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	case "scan":
 		return scanCmd(args[1:], stdout, stderr)
+	case "detect":
+		return scanCmd(args[1:], stdout, stderr)
+	case "goal":
+		return goalCmd(args[1:], stdout, stderr)
+	case "next":
+		return nextCmd(args[1:], stdout, stderr)
+	case "status":
+		return goalStatusCmd(args[1:], stdout, stderr)
+	case "handoff":
+		return handoffCmd(args[1:], stdout, stderr)
+	case "review":
+		return reviewCmd(args[1:], stdout, stderr)
+	case "improve":
+		return improveCmd(args[1:], stdout, stderr)
+	case "note":
+		return noteCmd(args[1:], stdout, stderr)
+	case "safe-run":
+		return safeRunCmd(args[1:], stdout, stderr)
 	case "adopt":
 		return adoptCmd(args[1:], stdout, stderr)
 	case "tasks":
@@ -262,6 +293,262 @@ func guardCmd(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
+func goalCmd(args []string, stdout, stderr io.Writer) int {
+	root := "."
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "pok goal: expected text, check or approve")
+		return cli.ExitUsage
+	}
+	if args[0] == "check" {
+		id := ""
+		if len(args) > 1 {
+			id = args[1]
+		}
+		dir, err := harness.GoalResolve(root, id)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok goal check: %v\n", err)
+			return cli.ExitFail
+		}
+		findings, err := harness.GoalCheck(root, dir)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok goal check: %v\n", err)
+			return cli.ExitFail
+		}
+		if len(findings) > 0 {
+			for _, f := range findings {
+				fmt.Fprintf(stdout, "%s: %s\n", filepath.Join(dir, "goal.yaml"), f)
+			}
+			fmt.Fprintf(stdout, "goal check: %d problems\n", len(findings))
+			return cli.ExitFail
+		}
+		fmt.Fprintln(stdout, "goal check: ok")
+		return cli.ExitOK
+	}
+	if args[0] == "approve" {
+		fs := flag.NewFlagSet("pok goal approve", flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		by := fs.String("by", "", "human approver name")
+		if err := fs.Parse(args[1:]); err != nil {
+			return cli.ExitUsage
+		}
+		id := ""
+		if fs.NArg() == 1 {
+			id = fs.Arg(0)
+		} else if fs.NArg() > 1 {
+			fmt.Fprintln(stderr, "pok goal approve: expected at most one goal id")
+			return cli.ExitUsage
+		}
+		dir, err := harness.GoalResolve(root, id)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok goal approve: %v\n", err)
+			return cli.ExitFail
+		}
+		hash, err := harness.GoalApprove(root, dir, *by)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok goal approve: %v\n", err)
+			return cli.ExitFail
+		}
+		fmt.Fprintf(stdout, "goal approved: %s\n", hash)
+		return cli.ExitOK
+	}
+	id, err := harness.GoalCreate(root, strings.Join(args, " "))
+	if err != nil {
+		fmt.Fprintf(stderr, "pok goal: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintf(stdout, "goal created: %s\n", id)
+	return cli.ExitOK
+}
+
+func nextCmd(args []string, stdout, stderr io.Writer) int {
+	id := ""
+	if len(args) == 1 {
+		id = args[0]
+	} else if len(args) > 1 {
+		fmt.Fprintln(stderr, "pok next: expected at most one goal id")
+		return cli.ExitUsage
+	}
+	dir, err := harness.GoalResolve(".", id)
+	if err != nil {
+		fmt.Fprintln(stdout, "goal complete")
+		return cli.ExitOK
+	}
+	out, err := harness.GoalNext(".", dir)
+	if err != nil {
+		fmt.Fprintf(stdout, "blocked: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, out)
+	if strings.HasPrefix(out, "blocked") {
+		return cli.ExitFail
+	}
+	return cli.ExitOK
+}
+
+func goalStatusCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok status", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	asJSON := fs.Bool("json", false, "print structured goal status")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	id := ""
+	if fs.NArg() == 1 {
+		id = fs.Arg(0)
+	} else if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "pok status: expected at most one goal id")
+		return cli.ExitUsage
+	}
+	dir, err := harness.GoalResolve(".", id)
+	if err != nil {
+		fmt.Fprintf(stdout, "goal: none\n")
+		return cli.ExitFail
+	}
+	status, err := harness.GoalStatus(".", dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok status: %v\n", err)
+		return cli.ExitFail
+	}
+	if *asJSON {
+		raw, _ := json.MarshalIndent(status, "", "  ")
+		fmt.Fprintln(stdout, string(raw))
+		return cli.ExitOK
+	}
+	tasks, _ := status["tasks"].([]map[string]any)
+	fmt.Fprintf(stdout, "goal: %s\n", status["goal"])
+	fmt.Fprintf(stdout, "state: %v\n", status["state"])
+	for _, t := range tasks {
+		fmt.Fprintf(stdout, "%s: state=%v attempts=%v evidence=%v\n", t["id"], t["state"], t["attempts"], t["evidence"])
+	}
+	return cli.ExitOK
+}
+
+func handoffCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "pok handoff: expected a note")
+		return cli.ExitUsage
+	}
+	id, note := "", strings.Join(args, " ")
+	if len(args) > 1 {
+		if _, err := os.Stat(filepath.Join(harness.GoalDir, args[0])); err == nil {
+			id, note = args[0], strings.Join(args[1:], " ")
+		}
+	}
+	dir, err := harness.GoalResolve(".", id)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok handoff: %v\n", err)
+		return cli.ExitFail
+	}
+	if err := harness.GoalHandoff(".", dir, note); err != nil {
+		fmt.Fprintf(stderr, "pok handoff: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, "handoff: recorded")
+	return cli.ExitOK
+}
+
+func reviewCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 1 {
+		fmt.Fprintln(stderr, "pok review: expected at most one goal id")
+		return cli.ExitUsage
+	}
+	id := ""
+	if len(args) == 1 {
+		id = args[0]
+	}
+	dir, err := harness.GoalResolve(".", id)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok review: %v\n", err)
+		return cli.ExitFail
+	}
+	out, err := harness.GoalReview(".", dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok review: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, out)
+	return cli.ExitOK
+}
+
+func improveCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("pok improve", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	report := fs.Bool("report", false, "print evidence-based improvement suggestions")
+	if err := fs.Parse(args); err != nil {
+		return cli.ExitUsage
+	}
+	if !*report {
+		fmt.Fprintln(stderr, "pok improve: use --report")
+		return cli.ExitUsage
+	}
+	id := ""
+	if fs.NArg() == 1 {
+		id = fs.Arg(0)
+	} else if fs.NArg() > 1 {
+		fmt.Fprintln(stderr, "pok improve: expected at most one goal id")
+		return cli.ExitUsage
+	}
+	dir, err := harness.GoalResolve(".", id)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok improve: %v\n", err)
+		return cli.ExitFail
+	}
+	suggestions, err := harness.GoalImprove(".", dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok improve: %v\n", err)
+		return cli.ExitFail
+	}
+	for _, s := range suggestions {
+		fmt.Fprintf(stdout, "- %s\n", s)
+	}
+	return cli.ExitOK
+}
+
+func noteCmd(args []string, stdout, stderr io.Writer) int {
+	text := strings.Join(args, " ")
+	if strings.TrimSpace(text) == "" {
+		fmt.Fprintln(stderr, "pok note: expected intervention text")
+		return cli.ExitUsage
+	}
+	dir, err := harness.GoalResolve(".", "")
+	if err != nil {
+		fmt.Fprintf(stderr, "pok note: %v\n", err)
+		return cli.ExitFail
+	}
+	if err := harness.GoalNote(".", dir, text); err != nil {
+		fmt.Fprintf(stderr, "pok note: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, "manual intervention: recorded")
+	return cli.ExitOK
+}
+
+func safeRunCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 1 {
+		fmt.Fprintln(stderr, "pok safe-run: expected at most one goal id")
+		return cli.ExitUsage
+	}
+	id := ""
+	if len(args) == 1 {
+		id = args[0]
+	}
+	dir, err := harness.GoalResolve(".", id)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok safe-run: %v\n", err)
+		return cli.ExitFail
+	}
+	out, err := harness.GoalSafeRun(".", dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "pok safe-run: %v\n", err)
+		return cli.ExitFail
+	}
+	fmt.Fprintln(stdout, out)
+	if strings.HasPrefix(out, "REFUSE") {
+		return cli.ExitFail
+	}
+	return cli.ExitOK
+}
+
 func protectCmd(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("pok protect", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -308,8 +595,34 @@ func doneCmd(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	timeout := fs.Duration("timeout", 10*time.Minute, "gate and proof timeout")
 	pd := fs.String("progress-dir", knowledge.DefaultProgressDir, "directory holding tasks.yaml")
+	goalDone := fs.Bool("goal", false, "run all sub-task proofs and the goal-level gate")
 	if err := fs.Parse(args); err != nil {
 		return cli.ExitUsage
+	}
+	if *goalDone {
+		id := ""
+		if fs.NArg() == 1 {
+			id = fs.Arg(0)
+		} else if fs.NArg() > 1 {
+			fmt.Fprintln(stderr, "pok done --goal: expected at most one goal id")
+			return cli.ExitUsage
+		}
+		dir, err := harness.GoalResolve(".", id)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok done --goal: %v\n", err)
+			return cli.ExitFail
+		}
+		ok, out, err := harness.GoalDone(".", dir, *timeout)
+		if err != nil {
+			fmt.Fprintf(stderr, "pok done --goal: %v\n", err)
+			return cli.ExitFail
+		}
+		if !ok {
+			fmt.Fprintf(stdout, "goal: NOT VERIFIED\n%s\n", harness.Tail(out, 20))
+			return cli.ExitFail
+		}
+		fmt.Fprintln(stdout, "goal: VERIFIED")
+		return cli.ExitOK
 	}
 	if fs.NArg() != 1 {
 		fmt.Fprintln(stderr, "pok done: expected one task id")
@@ -317,6 +630,15 @@ func doneCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	root := "."
 	id := fs.Arg(0)
+	ok, out, goalErr := harness.GoalDoneTaskByID(root, id, *timeout)
+	if goalErr == nil {
+		if ok {
+			fmt.Fprintf(stdout, "done: PASS  %s\n", id)
+			return cli.ExitOK
+		}
+		fmt.Fprintf(stdout, "done: FAIL  %s\n%s\n", id, harness.Tail(out, 20))
+		return cli.ExitFail
+	}
 	f, findings := progress.Load(root, *pd+"/"+progress.FileName)
 	if len(findings) > 0 {
 		return cli.Report(stdout, "done", findings)

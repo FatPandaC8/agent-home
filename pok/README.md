@@ -41,6 +41,18 @@ project never needs a checkout of agent-home.
 | `pok done [--timeout T] ID` | Run the full gate and proof, verify the fixed contract, and record harness evidence | task completion |
 | `pok doctor [dir]` | Test guard controls with temporary canaries and label advisory controls | self-install |
 | `pok report [--json] [--ci] [dir]` | Summarize runs or print the latest evidence hash | evidence meter |
+| `pok detect [dir]` | Alias for repository detection | initialization |
+| `pok goal "<text>"` | Create a goal contract and sub-task folder | goal orchestration |
+| `pok goal check [goal]` | Reject missing proofs, passing baselines and scope conflicts | goal orchestration |
+| `pok goal approve --by NAME [goal]` | Human-lock the contract and project snapshot | goal orchestration |
+| `pok next [goal]` | Print the next dependency-ready sub-task | orchestration |
+| `pok status [--json] [goal]` | Print harness-owned task state and evidence | orchestration |
+| `pok handoff [goal] NOTE` | Append an advisory fresh-context handoff | continuity |
+| `pok done --goal [goal]` | Run all sub-task proofs and the full gate | goal completion |
+| `pok review [goal]` | Generate an evidence-derived Markdown review pack | review |
+| `pok improve --report [goal]` | Cluster evidence patterns without editing | self-improvement |
+| `pok note TEXT` | Append a manual intervention to evidence | trial protocol |
+| `pok safe-run [goal]` | Check isolation and per-task budgets | unattended safety |
 | `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |

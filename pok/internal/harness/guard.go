@@ -321,5 +321,14 @@ func Doctor(root string) ([]DoctorResult, error) {
 	} else {
 		results = append(results, DoctorResult{"test stage", "PASS", "verify defines a test stage"})
 	}
+	results = append(results, DoctorResult{"goal isolation", "ADVISORY", "pok safe-run requires an isolated branch or worktree; no goal state is assumed"})
+	results = append(results, DoctorResult{"goal budgets", "ADVISORY", "per-task time and attempt budgets are checked by goal approval"})
+	if _, err := exec.LookPath("chromium"); err == nil {
+		results = append(results, DoctorResult{"scenario capability", "PASS", "CLI and HTTP available; Chromium available for web"})
+	} else if _, err := exec.LookPath("google-chrome"); err == nil {
+		results = append(results, DoctorResult{"scenario capability", "PASS", "CLI and HTTP available; Chrome available for web"})
+	} else {
+		results = append(results, DoctorResult{"scenario capability", "ADVISORY", "CLI and HTTP available; web unavailable because no browser was detected"})
+	}
 	return results, nil
 }

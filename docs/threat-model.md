@@ -19,6 +19,14 @@ This page maps cheats to mechanisms that catch them.
 | Start work before plan approval | Plan snapshot and task base detect a mismatched start | Without git, snapshot is best effort |
 | Change files outside plan scope | Task done scope check compares the diff to touches | Same-user actor can edit git history |
 | Research quote or ledger rewrite | Snapshot hashes and exact quote checks detect changes | Network source truth cannot be proved |
+| Proof passes before work | `pok goal check` runs the proof against the untouched project | Weak but non-trivial proofs are still possible |
+| Edit an approved goal scenario | Scenario hash plus approval contract check detect edits | Same-user local tampering can still change local checks |
+| Hand-write a benchmark number | Harness raw benchmark runs are the only benchmark record | Numeric interpretation and high variance need human review |
+| Audit finding points to a missing line | Finding file and line existence checks reject the citation | Audit factual truth and weak coverage remain unproved |
+| Mark a sub-task done without evidence | `pok done` and evidence hash fields are required | Same shell can alter local cache and task data |
+| Edit the goal list after approval | Goal structure hash is checked against approval | Same-user actor can delete local state |
+| Work outside sub-task scope | Scope is reported and protected overlap is checked | Git diff scope enforcement is not complete for every workflow |
+| Orchestrator claims goal complete | Only `pok done --goal` changes the goal to verified | An agent can stop instead of invoking the harness |
 
 ## Backstop
 
