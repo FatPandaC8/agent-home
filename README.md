@@ -27,6 +27,9 @@ cd your-project
 pok scan                 # what the project already has
 pok adopt --dry-run      # what would be added; nothing is overwritten
 pok adopt
+pok guard install
+pok protect --update
+pok doctor
 ./verify                 # the failures are your adoption checklist
 ```
 

@@ -30,6 +30,7 @@ flowchart LR
 | Repository self-check | `pok/internal/repocheck/` | `pok/internal/repocheck/repocheck_test.go` | `docs/contribution.md` |
 | pok command line | `pok/`, `pok/internal/cli/` | `pok/main_test.go`, `pok/internal/cli/output_test.go` | `tools/README.md` |
 | Autonomous runner and evidence | `pok/internal/harness/` | `pok/internal/harness/` tests | `docs/audit.md`, `pok/README.md` |
+| Guard mode and harness completion | `pok/internal/harness/guard.go`, `pok/main.go` | `pok/internal/harness/harness_test.go`, `pok/main_test.go` | `INSTALL.md`, `docs/threat-model.md` |
 | Imported pstack skills | `skills/*/SKILL.md`, `skills/*/PROVENANCE.md` | untested: prompts for agents; metadata, license and provenance are checked by `pok check repo` (`pok/internal/repocheck/repocheck_test.go`) | `skills/README.md` |
 | Agent workflows | `workflows/` | untested: procedures for agents; structure and links are checked by `pok check repo`, effectiveness by use | `docs/contribution.md` |
 | Engineering template content | `templates/engineering/` | `pok/internal/knowledge/knowledge_test.go` | `templates/engineering/README.md` |

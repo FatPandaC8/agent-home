@@ -135,6 +135,7 @@ agent-home/
 ├── .gitignore
 ├── .markdownlint-cli2.jsonc      # markdown lint rules (lint stage)
 ├── AGENTS.md                     # entry point for agents working on agent-home
+├── INSTALL.md                    # self-install guide for any agent harness
 ├── README.md                     # what agent-home is, quick start
 ├── verify                        # agent-home's own quality gate
 ├── go.mod                        # Go module; its one dependency is declared below
@@ -194,6 +195,7 @@ agent-home/
     ├── principles.md             # the five sources, mapped to mechanisms
     ├── contribution.md
     ├── audit.md                  # enforce-or-advise audit
+    ├── threat-model.md           # cheats and independent backstops
     ├── knowledge-provenance.md   # provenance design
     └── decisions/                # why agent-home is built this way
 ```

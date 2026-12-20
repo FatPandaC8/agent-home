@@ -28,6 +28,12 @@ project never needs a checkout of agent-home.
 | `pok tasks done [--timeout T] ID` | Run the task's proof, check its plan, and check the diff since the base against the plan's `touches` and `progress/protected.yaml`; set it done only if all pass | [task execution](../workflows/task-execution/SKILL.md), step 5 |
 | `pok tasks archive` | Move done tasks to `progress/archive/tasks.yaml` and their completed plans to `progress/archive/plans/` | [continuity](../workflows/continuity/SKILL.md), step 1 |
 | `pok run [--acceptance A]... [--verify CMD] [--protected P]... [--contract-approved-by NAME] TASK` | Create or read a fixed contract, launch OpenCode headlessly, retry with budgets and run the harness-owned final gate | autonomous runner |
+| `pok guard install [dir]` | Install idempotent pre-commit and pre-push hooks that chain existing hooks | guard mode |
+| `pok guard check [dir]` | Run protected-file and full-gate checks | guard mode |
+| `pok protect [--update] [dir]` | Check or explicitly human-update the git-private protection manifest | guard mode |
+| `pok done [--timeout T] ID` | Run the full gate and proof, verify the fixed contract, and record harness evidence | task completion |
+| `pok doctor [dir]` | Test guard controls with temporary canaries and label advisory controls | self-install |
+| `pok report [--json] [--ci] [dir]` | Summarize runs or print the latest evidence hash | evidence meter |
 | `pok plan check [--progress-dir D] [dir]` | Check every plan: structure, approval hash and node states | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan approve --by NAME FILE` | Record the human's approval of correctness and scope, with the structure hash | [task execution](../workflows/task-execution/SKILL.md), step 2 |
 | `pok plan next FILE` | List ready, running, waiting and blocked nodes, and refresh `waiting_on` | [task execution](../workflows/task-execution/SKILL.md), step 3 |
